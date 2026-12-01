@@ -1,7 +1,7 @@
 // Service Worker for Java & Spring Boot SDE-2 Hub
 // Supports offline caching and Safari/Chrome HTTP Range requests (206 Partial Content) for audio
 
-const CACHE_NAME = 'jsb-hub-v3';
+const CACHE_NAME = 'jsb-hub-v4';
 const AUDIO_CACHE = 'jsb-audio-v1';
 
 const CORE_ASSETS = [
