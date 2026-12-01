@@ -2,8 +2,7 @@ window.HUB_SYNC_CONFIG = {
   appId: 'java-springboot-hub',
   appName: 'Java & Spring Boot SDE-2 Hub',
   driveFileName: 'java-springboot-hub-sync.json',
-  // Paste your Google Cloud OAuth 2.0 Web Client ID below once so every user can sign in with 1 click:
-  googleClientId: '',
+  googleClientId: '251377156121-e0o78h7b46goua6cs5gk1457bmuphfqq.apps.googleusercontent.com',
   storagePrefix: 'jsb',
   progressKey: 'jsb-revision-progress',
   themeKey: 'jsb-theme',
