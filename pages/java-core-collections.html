@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Collections, HashMap, ConcurrentHashMap, Strings &amp; Generics — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java" class="active">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#core-java">Core Java &amp; JVM</a>
+      <span class="separator">›</span>
+      <span class="current">02 · Collections, HashMap, CHM &amp; Generics</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge">Track 01 · Core Java &amp; JVM</span>
+      <h1>Collections, HashMap, ConcurrentHashMap, Strings &amp; Generics</h1>
+      <p class="subtitle">
+        At the <strong>SDE-2 (4.5+ YoE)</strong> bar, interviewers skip basic syntax and drill straight into <strong>Java 8+ HashMap treeification math</strong>, why <strong>ConcurrentHashMap</strong> replaced Java 7 Segments with CAS + per-bin locks + <code>CounterCell[]</code> (and how <code>computeIfAbsent</code> deadlocks!), <strong>mutable key leaks</strong>, <strong>Compact Strings</strong>, and <strong>PECS Type Erasure</strong>.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="java-core-collections">
+        <button type="button" class="listen-btn" data-lecture-listen="java-core-collections">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 10m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="java-core-collections" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="java-core-collections">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="java-core-collections">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: HashMap Internals -->
+    <section class="content-section">
+      <h2>🗂️ 1. HashMap (Java 8+ Internals, Bit-Spread &amp; Treeification)</h2>
+      <p>
+        <code>HashMap&lt;K, V&gt;</code> is backed by a lazily initialized array <code>Node&lt;K,V&gt;[] table</code> (default initial capacity <strong>16</strong>, load factor <strong>0.75</strong>, resize threshold <code>16 &times; 0.75 = 12</code>). Every detail of its lookup, collision handling, and resizing is tuned around power-of-two arithmetic.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 350" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="330" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">JAVA 8+ HASHMAP TREEIFICATION &amp; CONCURRENTHASHMAP PER-BIN LOCKING</text>
+
+            <!-- HashMap Panel -->
+            <rect x="24" y="50" width="446" height="274" rx="8" fill="var(--surface)" stroke="var(--action)" stroke-width="1.5"/>
+            <text x="247" y="71" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">HashMap: h ^ (h &gt;&gt;&gt; 16)  &#8594;  (n - 1) &amp; hash</text>
+
+            <!-- Bucket Array -->
+            <rect x="38" y="88" width="84" height="34" rx="4" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="80" y="109" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="10.5">[0] null</text>
+
+            <rect x="38" y="130" width="84" height="44" rx="4" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="80" y="149" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">[1] Head</text>
+            <text x="80" y="164" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">len &lt; 8</text>
+
+            <rect x="38" y="184" width="84" height="62" rx="4" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="80" y="206" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">[2] TreeBin</text>
+            <text x="80" y="222" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">len &#8805; 8 &amp;</text>
+            <text x="80" y="235" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">cap &#8805; 64</text>
+
+            <rect x="38" y="256" width="84" height="34" rx="4" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="80" y="277" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="10.5">[n-1] ...</text>
+
+            <!-- Linked List nodes -->
+            <line x1="122" y1="152" x2="146" y2="152" stroke="var(--action-text)" stroke-width="1.5"/>
+            <rect x="146" y="135" width="76" height="34" rx="4" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="184" y="156" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10">Node A</text>
+            <line x1="222" y1="152" x2="246" y2="152" stroke="var(--action-text)" stroke-width="1.5"/>
+            <rect x="246" y="135" width="76" height="34" rx="4" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="284" y="156" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10">Node B</text>
+            <line x1="322" y1="152" x2="346" y2="152" stroke="var(--action-text)" stroke-width="1.5"/>
+            <rect x="346" y="135" width="108" height="34" rx="4" fill="var(--surface-quiet)" stroke="var(--border)"/>
+            <text x="400" y="156" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">O(n) Tail Insert</text>
+
+            <!-- Red-Black Tree diagram -->
+            <line x1="122" y1="215" x2="225" y2="215" stroke="var(--success)" stroke-width="1.5"/>
+            <circle cx="286" cy="204" r="14" fill="var(--surface-elevated)" stroke="var(--ink)" stroke-width="1.5"/>
+            <text x="286" y="208" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">B</text>
+            <line x1="274" y1="213" x2="242" y2="236" stroke="var(--ink-secondary)" stroke-width="1.3"/>
+            <line x1="298" y1="213" x2="330" y2="236" stroke="var(--ink-secondary)" stroke-width="1.3"/>
+            <circle cx="235" cy="246" r="13" fill="rgba(251,113,133,0.18)" stroke="var(--hld)" stroke-width="1.5"/>
+            <text x="235" y="250" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">R</text>
+            <circle cx="337" cy="246" r="13" fill="rgba(251,113,133,0.18)" stroke="var(--hld)" stroke-width="1.5"/>
+            <text x="337" y="250" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">R</text>
+            <text x="378" y="220" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">O(log n)</text>
+            <text x="378" y="236" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Untreeify at &#8804; 6</text>
+
+            <rect x="146" y="274" width="308" height="36" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="300" y="290" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5">Resize 2x: (e.hash &amp; oldCap) == 0 &#8594; stay at j</text>
+            <text x="300" y="303" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">(e.hash &amp; oldCap) != 0 &#8594; move to j + oldCap</text>
+
+            <!-- ConcurrentHashMap Panel -->
+            <rect x="484" y="50" width="252" height="274" rx="8" fill="var(--surface)" stroke="var(--distributed)" stroke-width="1.5"/>
+            <text x="610" y="71" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">ConcurrentHashMap (Java 8+)</text>
+
+            <rect x="500" y="88" width="220" height="44" rx="5" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="610" y="107" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">get() &#8594; Lock-Free Volatile</text>
+            <text x="610" y="122" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Reads volatile table/val/next directly</text>
+
+            <rect x="500" y="142" width="220" height="44" rx="5" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="610" y="161" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Empty Bin &#8594; CAS Insert</text>
+            <text x="610" y="176" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Zero lock if table[i] == null</text>
+
+            <rect x="500" y="196" width="220" height="52" rx="5" fill="rgba(251,146,60,0.12)" stroke="rgba(251,146,60,0.45)"/>
+            <text x="610" y="216" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Collision &#8594; synchronized(head)</text>
+            <text x="610" y="232" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Per-bin lock only; parallelizes across N bins</text>
+
+            <rect x="500" y="258" width="220" height="52" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="610" y="278" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">baseCount + CounterCell[]</text>
+            <text x="610" y="295" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Striped counters avoid size() contention</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Java 8+ HashMap bucket treeification &amp; high-bit resize vs ConcurrentHashMap lock-free CAS + per-bin synchronization.</div>
+      </div>
+
+      <ul>
+        <li><strong>Bit-Spreading Perturbation <code>h ^ (h &gt;&gt;&gt; 16)</code>:</strong> Since bucket indexing only masks the lowest bits via <code>(n - 1) &amp; hash</code>, keys whose <code>hashCode()</code> differs only in upper bits (e.g., packed timestamps or coordinates) would collide constantly. XORing the upper 16 bits into the lower 16 bits distributes entropy cheaply.</li>
+        <li><strong>Why Capacity Must Be Power of 2:</strong> When <code>n = 2^k</code>, <code>n - 1</code> is a bitmask of all <code>1</code>s, making <code>(n - 1) &amp; hash</code> equivalent to <code>hash % n</code> in a single CPU instruction. Even if you call <code>new HashMap&lt;&gt;(10)</code>, <code>tableSizeFor(10)</code> rounds up to <strong>16</strong>. (Pro tip: in Guava/Java 19+ use <code>HashMap.newHashMap(expectedSize)</code> so you don't trigger a resize at 75%!).</li>
+        <li><strong>Treeification Constants &amp; Why Not Treeify at Capacity 16:</strong>
+          <ul>
+            <li><code>TREEIFY_THRESHOLD = 8</code>: Under a well-distributed hash function (Poisson &lambda; = 0.5), reaching 8 collisions in a single bucket has probability &lt; 1 in 10 million—meaning 8+ elements signals a poor <code>hashCode()</code> or HashDoS attack, justifying Red-Black Tree worst-case <strong>O(log n)</strong> lookup instead of O(n).</li>
+            <li><code>MIN_TREEIFY_CAPACITY = 64</code>: If a bucket hits 8 items while <code>table.length &lt; 64</code>, <code>treeifyBin()</code> <strong>resizes the table instead of building a tree</strong>, because doubling a tiny table usually scatters collisions cheaply.</li>
+            <li><code>UNTREEIFY_THRESHOLD = 6</code>: During resize or removal, a tree collapses back to a linked list only when size drops to <code>&le; 6</code>. The hysteresis gap (6 vs 8) stops pathological thrashing when items are repeatedly added/deleted right at size 7&ndash;8.</li>
+          </ul>
+        </li>
+        <li><strong>High-Bit Resize Optimization &amp; No Java 7 Infinite Loop:</strong> Doubling from <code>oldCap</code> to <code>2 * oldCap</code> adds exactly one bit to the mask. Every node either stays at index <code>j</code> (<code>(e.hash &amp; oldCap) == 0</code>) or jumps to <code>j + oldCap</code> (<code>(e.hash &amp; oldCap) != 0</code>) without recomputing <code>hashCode()</code>. Java 8 also preserves insertion order during resize (tail insertion), eliminating Java 7's multi-threaded reversed-pointer cyclic infinite loop (though unsynchronized <code>HashMap</code> still corrupts data concurrently!).</li>
+      </ul>
+    </section>
+
+    <!-- Section 2: ConcurrentHashMap & Traps -->
+    <section class="content-section">
+      <h2>🔐 2. ConcurrentHashMap (Java 7 vs 8+) &amp; The <code>computeIfAbsent</code> Trap</h2>
+      <p>
+        In Java 7, <code>ConcurrentHashMap</code> partitioned data into fixed <code>Segment[]</code> buckets, each extending <code>ReentrantLock</code> (default 16 segments). That consumed extra memory per segment and still serialized unrelated keys sharing one segment.
+      </p>
+      <p>
+        <strong>Java 8+ completely removed Segments</strong> in favor of a flat CAS-friendly <code>Node&lt;K,V&gt;[]</code> array:
+      </p>
+      <ul>
+        <li><strong>Reads (<code>get</code>):</strong> Completely lock-free via <code>volatile</code> node value/next pointers and <code>VarHandle</code>/<code>Unsafe.getObjectVolatile</code> table reads.</li>
+        <li><strong>Writes (<code>put</code>):</strong> Uses lock-free <strong>CAS</strong> to place a new node into an empty bucket; only acquires <code>synchronized</code> on that bucket's <strong>first node (or <code>TreeBin</code>)</strong> when colliding.</li>
+        <li><strong>Cooperative Resizing:</strong> When resizing, threads drop a special <code>ForwardingNode</code> (<code>hash == MOVED = -1</code>). Any writer hitting a forwarding node helps transfer a stride of buckets in parallel instead of waiting passively!</li>
+        <li><strong>Striped Counters (<code>CounterCell[]</code>):</strong> Instead of hammering a single <code>AtomicLong size</code>, updates increment <code>baseCount</code> via CAS and fall back to thread-hashed <code>@Contended CounterCell[]</code> slots under contention. Prefer <code>mappingCount()</code> over <code>size()</code> when counts may exceed <code>Integer.MAX_VALUE</code>.</li>
+        <li><strong>Why Null Keys &amp; Null Values Are Forbidden:</strong> In a concurrent map, if <code>map.get(key)</code> returned <code>null</code>, you couldn't tell whether the key was absent or mapped to <code>null</code> without calling <code>containsKey(key)</code>—which could race between calls!</li>
+      </ul>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 Critical Trap: <code>computeIfAbsent</code> Recursive Deadlock &amp; Blocking I/O</div>
+        <p>
+          Inside <code>ConcurrentHashMap.computeIfAbsent(key, mappingFn)</code>, the thread locks the target bucket (inserting a temporary <code>ReservationNode</code> if empty) for the entire duration of <code>mappingFn</code>.
+          <strong>Two production killers follow:</strong> (1) Calling <code>map.computeIfAbsent</code> recursively on the same map (e.g., memoized DP/graph traversal) throws <code>IllegalStateException: Recursive update</code> in Java 9+ (or deadlocked infinitely on <code>ReservationNode</code> in early Java 8!), and (2) Making a slow HTTP/DB call inside <code>mappingFn</code> holds the bucket lock—stalling unrelated threads hashing into that same bucket! Always compute slow I/O outside or use Caffeine / <code>CompletableFuture</code> memoization.
+        </p>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — CHM Recursive Trap &amp; Safe Alternative</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.concurrent.<span class="type">ConcurrentHashMap</span>;
+
+<span class="kw">public class</span> <span class="type">ChmTrapDemo</span> {
+    <span class="kw">private static final</span> <span class="type">ConcurrentHashMap</span>&lt;<span class="type">Integer</span>, <span class="type">Integer</span>&gt; memo = <span class="kw">new</span> <span class="type">ConcurrentHashMap</span>&lt;&gt;();
+
+    <span class="comment">// BUG: Java 9+ throws IllegalStateException ("Recursive update") when recursive key</span>
+    <span class="comment">// hashes to same bin or triggers resize while holding the bin/ReservationNode lock!</span>
+    <span class="kw">static int</span> <span class="fn">brokenFib</span>(<span class="type">int</span> n) {
+        <span class="kw">if</span> (n &lt;= <span class="num">1</span>) <span class="kw">return</span> n;
+        <span class="kw">return</span> memo.<span class="fn">computeIfAbsent</span>(n, k -&gt; <span class="fn">brokenFib</span>(k - <span class="num">1</span>) + <span class="fn">brokenFib</span>(k - <span class="num">2</span>));
+    }
+
+    <span class="comment">// SAFE: Check get() first, compute outside the bucket lock, then putIfAbsent()</span>
+    <span class="kw">static int</span> <span class="fn">safeFib</span>(<span class="type">int</span> n) {
+        <span class="kw">if</span> (n &lt;= <span class="num">1</span>) <span class="kw">return</span> n;
+        <span class="type">Integer</span> cached = memo.<span class="fn">get</span>(n);
+        <span class="kw">if</span> (cached != <span class="kw">null</span>) <span class="kw">return</span> cached;
+        <span class="type">int</span> val = <span class="fn">safeFib</span>(n - <span class="num">1</span>) + <span class="fn">safeFib</span>(n - <span class="num">2</span>);
+        <span class="type">Integer</span> prev = memo.<span class="fn">putIfAbsent</span>(n, val);
+        <span class="kw">return</span> prev != <span class="kw">null</span> ? prev : val;
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 3: Other Collections & Iterators -->
+    <section class="content-section">
+      <h2>📚 3. Lists, Trees, LRU Cache &amp; Fail-Fast vs Fail-Safe Iterators</h2>
+      <ul>
+        <li><strong><code>ArrayList</code> vs <code>LinkedList</code>:</strong> <code>ArrayList</code> uses a contiguous <code>Object[]</code> (default capacity 10 on first add, grows by <code>1.5&times;</code> via <code>oldCap + (oldCap &gt;&gt; 1)</code>), giving O(1) indexed access and high L1/L2 CPU cache locality. <code>LinkedList</code> allocates a 24+ byte <code>Node</code> wrapper per element with poor cache locality and O(n) indexed lookup—prefer <code>ArrayList</code> or <code>ArrayDeque</code> (for queues/stacks) almost everywhere.</li>
+        <li><strong><code>CopyOnWriteArrayList</code>:</strong> Every write (<code>add</code>/<code>set</code>/<code>remove</code>) locks, copies the entire backing array, mutates the copy, and swaps the volatile reference. Zero read locking—ideal for tiny listener lists (99.9% reads), catastrophic for write-heavy lists.</li>
+        <li><strong><code>TreeMap</code>:</strong> Red-Black Tree implementing <code>NavigableMap</code> (<code>floorKey</code>, <code>ceilingKey</code>, <code>subMap</code>) in O(log n). <strong>Trap:</strong> Uses <code>compareTo</code>/<code>compare == 0</code> for key uniqueness instead of <code>equals()</code>—keep them consistent!</li>
+        <li><strong><code>LinkedHashMap</code> LRU Mode:</strong> Maintains a doubly-linked list across <code>HashMap</code> entries. Passing <code>accessOrder = true</code> moves accessed entries to the tail; overriding <code>removeEldestEntry()</code> gives an O(1) single-threaded LRU cache. (Java 21 also added <code>SequencedCollection</code> / <code>SequencedMap</code> with <code>getFirst()</code>, <code>getLast()</code>, <code>reversed()</code> across <code>ArrayList</code>, <code>LinkedHashMap</code>, and <code>TreeMap</code>!).</li>
+      </ul>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Map / List</th>
+            <th>Backing Structure</th>
+            <th>Null Keys / Vals</th>
+            <th>Thread Safety</th>
+            <th>Iterator Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>HashMap</strong></td>
+            <td>Bucket array + List / RB-Tree</td>
+            <td>1 null key, N null vals</td>
+            <td>Not thread-safe</td>
+            <td>Fail-Fast (<code>modCount</code> &rarr; CME)</td>
+          </tr>
+          <tr>
+            <td><strong>LinkedHashMap</strong></td>
+            <td>HashMap + Doubly-Linked List</td>
+            <td>1 null key, N null vals</td>
+            <td>Not thread-safe</td>
+            <td>Fail-Fast (insertion or LRU access order)</td>
+          </tr>
+          <tr>
+            <td><strong>TreeMap</strong></td>
+            <td>Red-Black Tree</td>
+            <td>No null key (if natural), N null vals</td>
+            <td>Not thread-safe</td>
+            <td>Fail-Fast (sorted order)</td>
+          </tr>
+          <tr>
+            <td><strong>ConcurrentHashMap</strong></td>
+            <td>CAS bins + per-bin <code>synchronized</code></td>
+            <td><strong>Neither allowed</strong></td>
+            <td>Thread-safe (high concurrency)</td>
+            <td><strong>Weakly Consistent</strong> (no CME, sees post-creation updates)</td>
+          </tr>
+          <tr>
+            <td><strong>CopyOnWriteArrayList</strong></td>
+            <td><code>volatile Object[]</code> copy-on-write</td>
+            <td>Null elements allowed</td>
+            <td>Thread-safe (read-mostly)</td>
+            <td><strong>Fail-Safe Snapshot</strong> (iterates immutable array copy)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="info-box note">
+        <div class="box-title">📌 Fail-Fast (<code>modCount</code>) vs Fail-Safe / Weakly Consistent</div>
+        <p>
+          <strong>Fail-Fast:</strong> Single-threaded collections increment <code>modCount</code> on structural adds/removes (note: calling <code>list.set()</code> or <code>map.put()</code> on an <em>existing</em> key does NOT increment <code>modCount</code>!). An iterator captures <code>expectedModCount = modCount</code> and throws <code>ConcurrentModificationException</code> on mismatch—even inside a single thread if you remove from the list directly inside a <code>for-each</code> loop instead of calling <code>iterator.remove()</code> or <code>list.removeIf()</code>.<br>
+          <strong>Fail-Safe / Weakly Consistent:</strong> <code>CopyOnWriteArrayList</code> iterates over an untouched snapshot array; <code>ConcurrentHashMap</code> iterators never throw CME and reflect mutations visible at or after iterator creation.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 4: equals/hashCode, String Pool & Serialization -->
+    <section class="content-section">
+      <h2>🔑 4. <code>equals()</code>/<code>hashCode()</code> Contract, String Pool &amp; Serialization Traps</h2>
+      <ul>
+        <li><strong>The Contract &amp; Mutable Key Memory Leak:</strong> If <code>a.equals(b)</code> is <code>true</code>, <code>a.hashCode() == b.hashCode()</code> <strong>must</strong> be true (collisions where unequal objects share a hash are valid, though slower). <strong>Mutable Key Trap:</strong> If you insert a mutable object into a <code>HashMap</code> or <code>HashSet</code> and then mutate a field participating in <code>hashCode()</code>, the entry sits in the <em>old</em> bucket while <code>get(key)</code> and <code>remove(key)</code> probe the <em>new</em> bucket—returning <code>null</code> and leaking memory permanently! Always make map keys immutable (<code>String</code>, <code>UUID</code>, <code>record</code>).</li>
+        <li><strong>String Pool &amp; Compact Strings:</strong> Since <strong>Java 7</strong>, the <code>StringTable</code> lives inside the <strong>Main Heap</strong> (not PermGen), allowing GC of unreferenced interned strings—though calling <code>.intern()</code> on unbounded user input bloats the fixed-bucket string table and causes stop-the-world lookup slowdowns. In <strong>Java 9 (JEP 254)</strong>, <code>String</code> replaced <code>char[]</code> (2 bytes/char) with <strong>Compact Strings</strong>: <code>byte[] value</code> + <code>byte coder</code> (<code>LATIN1</code> = 1 byte vs <code>UTF16</code> = 2 bytes), cutting String heap usage nearly in half for ASCII microservices. String <code>+</code> concatenation in Java 9+ compiles to <code>invokedynamic</code> (<code>StringConcatFactory</code>) for one-line expressions, though loops must still use an explicit <code>StringBuilder</code>.</li>
+        <li><strong>Serialization, Singleton Defense &amp; Reflection Traps:</strong> Always declare <code>private static final long serialVersionUID = 1L;</code> so minor field edits don't break rolling deploys with <code>InvalidClassException</code>. Mark secrets/connections <code>transient</code>. Classic Singletons can still be cloned by <code>ObjectInputStream</code> (fix with <code>private Object readResolve() { return INSTANCE; }</code>) OR reflection <code>setAccessible(true)</code>. The bulletproof singleton in Java is a single-element <strong><code>enum Singleton { INSTANCE; }</code></strong>—the JVM forbids reflective enum instantiation and guarantees serialization identity automatically!</li>
+        <li><strong><code>Comparable</code> vs <code>Comparator</code> &amp; Overflow Bug:</strong> <code>Comparable&lt;T&gt;</code> defines a class's single natural order (<code>compareTo</code>); <code>Comparator&lt;T&gt;</code> supplies external/composable strategies (<code>Comparator.comparing(Order::amount).reversed().thenComparing(Order::id)</code>). Never write <code>return a.val - b.val</code>—if <code>a.val = Integer.MIN_VALUE</code> and <code>b.val = 10</code>, integer overflow flips the sign! Always use <code>Integer.compare(a.val, b.val)</code>.</li>
+      </ul>
+    </section>
+
+    <!-- Section 5: Generics, Type Erasure & PECS -->
+    <section class="content-section">
+      <h2>🧬 5. Generics, Type Erasure, Bridge Methods &amp; PECS</h2>
+      <p>
+        Java generics exist purely at compile time for type safety and are removed via <strong>Type Erasure</strong> (unbounded <code>&lt;T&gt;</code> becomes <code>Object</code>; <code>&lt;T extends Number&gt;</code> becomes <code>Number</code>). Because of erasure, you cannot instantiate <code>new T()</code>, run <code>obj instanceof List&lt;String&gt;</code>, create generic arrays <code>new List&lt;String&gt;[10]</code>, or overload two methods differing only in type parameters (<code>process(List&lt;String&gt;)</code> vs <code>process(List&lt;Integer&gt;)</code>).
+      </p>
+      <ul>
+        <li><strong>Bridge Methods:</strong> When <code>class Task implements Comparable&lt;Task&gt;</code> defines <code>compareTo(Task)</code>, it doesn't match the erased interface signature <code>compareTo(Object)</code>. So <code>javac</code> emits a synthetic <em>bridge method</em> <code>public int compareTo(Object o) { return compareTo((Task) o); }</code> to preserve polymorphism!</li>
+        <li><strong>Heap Pollution:</strong> Occurs when a parameterized variable points to an object of a mismatched type (e.g., mixing raw <code>List</code> with <code>List&lt;String&gt;</code>, or generic varargs <code>T... args</code> backed by an <code>Object[]</code>). Use <code>@SafeVarargs</code> only when you never store into or expose the underlying varargs array.</li>
+        <li><strong>PECS (Producer Extends, Consumer Super):</strong> Java generic types are <em>invariant</em> (<code>List&lt;Integer&gt;</code> is NOT a subtype of <code>List&lt;Number&gt;</code>, preventing array-style <code>ArrayStoreException</code>!). Use wildcards to restore flexibility safely:
+          <ul>
+            <li><code>List&lt;? extends Number&gt;</code> (<strong>Producer</strong>): You can safely <strong>read</strong> <code>Number</code> elements, but cannot <code>add()</code> anything except <code>null</code> (the list could be a <code>List&lt;Double&gt;</code> at runtime).</li>
+            <li><code>List&lt;? super Integer&gt;</code> (<strong>Consumer</strong>): You can safely <strong>write</strong> <code>Integer</code> (and subtypes), because the list is at least <code>Integer</code>, <code>Number</code>, or <code>Object</code>; reading returns <code>Object</code>.</li>
+          </ul>
+        </li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — PECS Copy, Mutable Key Trap &amp; LinkedHashMap LRU</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.*;
+
+<span class="kw">public class</span> <span class="type">GenericsAndCollectionsDemo</span> {
+
+    <span class="comment">// PECS in action (matches Collections.copy): src PRODUCES T, dest CONSUMES T</span>
+    <span class="kw">public static</span> &lt;<span class="type">T</span>&gt; <span class="kw">void</span> <span class="fn">copyAll</span>(<span class="type">List</span>&lt;? <span class="kw">super</span> <span class="type">T</span>&gt; dest, <span class="type">List</span>&lt;? <span class="kw">extends</span> <span class="type">T</span>&gt; src) {
+        <span class="kw">for</span> (<span class="type">T</span> item : src) {
+            dest.<span class="fn">add</span>(item); <span class="comment">// Legal: dest is ? super T; src only produces T</span>
+        }
+    }
+
+    <span class="comment">// O(1) Single-threaded LRU Cache using LinkedHashMap accessOrder = true</span>
+    <span class="kw">public static class</span> <span class="type">LruCache</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; <span class="kw">extends</span> <span class="type">LinkedHashMap</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; {
+        <span class="kw">private final int</span> capacity;
+        <span class="kw">public</span> <span class="fn">LruCache</span>(<span class="type">int</span> capacity) {
+            <span class="kw">super</span>(capacity, <span class="num">0.75f</span>, <span class="kw">true</span>); <span class="comment">// true = access order (LRU)</span>
+            <span class="kw">this</span>.capacity = capacity;
+        }
+        @<span class="type">Override</span>
+        <span class="kw">protected boolean</span> <span class="fn">removeEldestEntry</span>(<span class="type">Map.Entry</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; eldest) {
+            <span class="kw">return</span> <span class="fn">size</span>() &gt; capacity;
+        }
+    }
+
+    <span class="kw">static class</span> <span class="type">MutableKey</span> {
+        <span class="type">String</span> id;
+        <span class="fn">MutableKey</span>(<span class="type">String</span> id) { <span class="kw">this</span>.id = id; }
+        @<span class="type">Override</span> <span class="kw">public int</span> <span class="fn">hashCode</span>() { <span class="kw">return</span> Objects.<span class="fn">hash</span>(id); }
+        @<span class="type">Override</span> <span class="kw">public boolean</span> <span class="fn">equals</span>(<span class="type">Object</span> o) {
+            <span class="kw">return</span> o <span class="kw">instanceof</span> <span class="type">MutableKey</span> mk &amp;&amp; Objects.<span class="fn">equals</span>(id, mk.id);
+        }
+    }
+
+    <span class="kw">public static void</span> <span class="fn">main</span>(<span class="type">String</span>[] args) {
+        <span class="type">List</span>&lt;<span class="type">Number</span>&gt; nums = <span class="kw">new</span> <span class="type">ArrayList</span>&lt;&gt;();
+        <span class="fn">copyAll</span>(nums, <span class="type">List</span>.<span class="fn">of</span>(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>)); <span class="comment">// Integer extends Number</span>
+
+        <span class="type">Map</span>&lt;<span class="type">MutableKey</span>, <span class="type">String</span>&gt; leakMap = <span class="kw">new</span> <span class="type">HashMap</span>&lt;&gt;();
+        <span class="type">MutableKey</span> k = <span class="kw">new</span> <span class="type">MutableKey</span>(<span class="str">"A"</span>);
+        leakMap.<span class="fn">put</span>(k, <span class="str">"payload"</span>);
+        k.id = <span class="str">"B"</span>; <span class="comment">// Mutated hash! Map now leaks this entry forever</span>
+        <span class="type">System</span>.out.<span class="fn">println</span>(leakMap.<span class="fn">get</span>(k)); <span class="comment">// Prints null!</span>
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 6: Interview Flashcards -->
+    <section class="content-section">
+      <h2>🎯 6. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: If 9 keys collide in the same HashMap bucket when the map capacity is 16, does that bucket turn into a Red-Black Tree?</div>
+          <div class="answer">
+            <strong>No!</strong> Reaching <code>TREEIFY_THRESHOLD = 8</code> triggers <code>treeifyBin()</code>, which checks <code>tab.length &lt; MIN_TREEIFY_CAPACITY (64)</code> first. Because capacity is only 16, <code>HashMap</code> <strong>resizes (doubles)</strong> the bucket array instead of converting the linked list into a Red-Black Tree. Treeification only happens when a bucket exceeds 8 nodes AND the table length is at least 64.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: Why does <code>ConcurrentHashMap</code> forbid <code>null</code> keys and values while <code>HashMap</code> permits them?</div>
+          <div class="answer">
+            Because in a single-threaded <code>HashMap</code>, you can disambiguate a missing key from a key mapped to <code>null</code> using <code>map.containsKey(key)</code>. In a concurrent map, another thread could insert or delete the key between <code>map.get(k) == null</code> and <code>map.containsKey(k)</code>! Forbidding nulls guarantees that <code>get(k) == null</code> unambiguously means "absent".
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: What happens if you call <code>list.set(0, "new")</code> on an <code>ArrayList</code> while iterating over it with a <code>for-each</code> loop?</div>
+          <div class="answer">
+            <strong>No exception is thrown!</strong> Fail-fast iterators track <em>structural</em> modifications (changes that alter the list's size or backing layout, like <code>add</code>, <code>remove</code>, or <code>clear</code>) via <code>modCount</code>. Replacing an element at an existing index via <code>set()</code> does not change <code>modCount</code>, so the iterator continues normally.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: Why is <code>List&lt;Integer&gt;</code> NOT assignable to <code>List&lt;Number&gt;</code>, whereas <code>Integer[]</code> IS assignable to <code>Number[]</code>?</div>
+          <div class="answer">
+            Java arrays are <strong>covariant and reified</strong> (carrying runtime element type metadata, so assigning a <code>Double</code> into a <code>Number[]</code> backed by <code>Integer[]</code> compiles and explodes at runtime with <code>ArrayStoreException</code>). Java generics are <strong>invariant and erased</strong> at runtime, so the compiler blocks <code>List&lt;Number&gt; nums = ints;</code> at compile time to guarantee type safety—unless you explicitly opt into read-only covariance via <code>List&lt;? extends Number&gt;</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q5: Why did <code>HashMap</code> perform poorly if millions of keys shared identical <code>hashCode()</code> AND did NOT implement <code>Comparable</code>?</div>
+          <div class="answer">
+            Even without <code>Comparable</code>, Java 8+ <code>TreeNode</code> still builds a Red-Black Tree using <code>Class</code> name comparisons and a deterministic <code>tieBreakOrder</code> fallback via <code>System.identityHashCode(k)</code>! Performance stays O(log n) rather than degrading to O(n), though implementing <code>Comparable</code> cleanly makes tree comparisons even faster.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Collections, HashMap, CHM &amp; Generics</h3>
+      <ul>
+        <li><strong>HashMap (Java 8+):</strong> <code>h ^ (h &gt;&gt;&gt; 16)</code> + <code>(n - 1) &amp; hash</code>; treeifies at <code>&ge; 8</code> only when capacity <code>&ge; 64</code>, untreeifies at <code>&le; 6</code>; resizes in-place via <code>(e.hash &amp; oldCap) == 0</code>.</li>
+        <li><strong>ConcurrentHashMap:</strong> Lock-free volatile reads, CAS empty inserts, per-bin <code>synchronized</code> on collisions, <code>CounterCell[]</code> for size; never call slow I/O or recursive map updates inside <code>computeIfAbsent</code>.</li>
+        <li><strong>Contracts &amp; Strings:</strong> Never mutate fields used in <code>hashCode()</code> while a key sits in a map; Java 9 Compact Strings save ~50% heap using <code>byte[] + coder</code>.</li>
+        <li><strong>Generics:</strong> Type erasure emits synthetic bridge methods; follow <strong>PECS</strong> (<code>? extends T</code> to read/produce, <code>? super T</code> to write/consume).</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="jvm-internals.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">01 · JVM Internals, ClassLoaders, JMM &amp; GC</span>
+      </a>
+      <a href="modern-java.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">03 · Java 8–21/25, Records &amp; Streams API</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 02 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

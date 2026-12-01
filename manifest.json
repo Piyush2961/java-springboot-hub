@@ -1,0 +1,26 @@
+{
+  "name": "Java & Spring Boot SDE-2 Hub",
+  "short_name": "JavaHub",
+  "description": "Senior Java 21, Spring Boot 3, Concurrency, Distributed Systems, Live Coding & HLD Interview Mastery with Audio Lectures",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#010102",
+  "theme_color": "#010102",
+  "orientation": "any",
+  "categories": ["education", "developer", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

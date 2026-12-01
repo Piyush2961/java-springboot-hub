@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real-Time KYC Verification Pipeline &amp; Document Service — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld" class="active">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#hld">HLD &amp; Resume</a>
+      <span class="separator">›</span>
+      <span class="current">23 · Real-Time KYC Pipeline &amp; Document Service</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge hld">Track 06 · HLD &amp; Resume</span>
+      <h1>Real-Time KYC Verification Pipeline &amp; Document Service</h1>
+      <p class="subtitle">
+        Deep-dive system design anchored directly in <strong>Piyush Kumar's SWE-2 work at GoTo Group (OneKYC Team)</strong>: slashing Know-Your-Driver (KYD) verification latency from <strong>days to seconds</strong>, and architecting a <strong>standalone Document Service</strong> from scratch for central KMS-encrypted storage, virus scanning, and secure async compliance retrieval.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="hld-kyc-document">
+        <button type="button" class="listen-btn" data-lecture-listen="hld-kyc-document">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 10m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="hld-kyc-document" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="hld-kyc-document">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="hld-kyc-document">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: Requirements & Scale -->
+    <section class="content-section">
+      <h2>📐 1. Requirements, Scale &amp; Resume Impact Framing</h2>
+      <p>
+        In a System Design interview anchored to your <strong>GoTo OneKYC</strong> experience, start by framing both halves of the architecture cleanly: (1) the <strong>Standalone Document Service</strong> that ingests, scans, encrypts, and serves identity artifacts safely, and (2) the <strong>Real-Time KYD Verification Orchestrator</strong> that fans out vendor checks and drives deterministic auto-approval in seconds instead of multi-day manual back-office queues.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Requirement Type</th>
+            <th>Concrete Specification</th>
+            <th>Architectural Consequence</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Scale &amp; Throughput</strong></td>
+            <td>100k+ daily driver/merchant verifications; ~2–5 QPS steady, <strong>50–100 QPS peak bursts</strong> during city launch promos; 3–4 docs per driver (~400k docs/day).</td>
+            <td>Stateless Spring Boot pods behind HPA + partitioned Kafka topics + bounded vendor bulkheads.</td>
+          </tr>
+          <tr>
+            <td><strong>Latency SLA (Fast Path)</strong></td>
+            <td><strong>p99 decision &lt; 3 seconds</strong> for clean auto-approvable submissions (slashed from multi-day batch + manual ops queues).</td>
+            <td>Parallel fan-out via Java 21 Virtual Threads / <code>WebClient</code> + strict <code>1.5s–1.8s</code> per-vendor timeouts + rules engine STP.</td>
+          </tr>
+          <tr>
+            <td><strong>Payload &amp; Memory Safety</strong></td>
+            <td>High-resolution IDs, driver licenses, and selfie liveness videos up to <strong>10–15 MB per file</strong> across 10k concurrent uploads.</td>
+            <td><strong>Zero proxy uploads through JVM heap!</strong> Direct-to-Azure-Blob SAS write URLs + reactive streaming for virus scan/hashing.</td>
+          </tr>
+          <tr>
+            <td><strong>Security &amp; PII Compliance</strong></td>
+            <td>Strict GDPR/PDPA-grade PII rules: no unauthenticated public URLs, at-rest KMS envelope encryption, immutable access audit trail.</td>
+            <td>Per-document Data Encryption Key (DEK) wrapped by Key Vault KEK + short-lived scoped read SAS + mandatory audit record.</td>
+          </tr>
+          <tr>
+            <td><strong>Correctness &amp; State Integrity</strong></td>
+            <td>Zero lost KYD submissions and zero illegal backward state transitions on duplicate Kafka events or late vendor webhooks.</td>
+            <td>Optimistic-lock SQL state machine + <strong>Transactional Outbox + Debezium CDC</strong>.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="info-box note">
+        <div class="box-title">📊 Back-of-the-Envelope Storage &amp; Bandwidth Math</div>
+        <p>
+          <strong>Daily Storage:</strong> 100k verifications &times; 3 artifacts (ID front, vehicle doc, selfie) &times; ~3 MB avg = <strong>~900 GB/day (~328 TB/year)</strong> in Azure Blob Cool/Hot tiers (lifecycle tiering after 30 days to Cold/Archive for 5–7 year regulatory retention).<br>
+          <strong>Why Blob-Direct Upload Is Non-Negotiable:</strong> 10,000 concurrent mobile clients uploading 10 MB files simultaneously equals <strong>100 GB of transient payload</strong>. Streaming those bytes through Spring MVC <code>MultipartFile</code> buffers would trigger instant Kubernetes <code>OOMKilled</code> (Exit 137) and saturate pod ingress NICs.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 2: Architecture Diagram -->
+    <section class="content-section">
+      <h2>🏗️ 2. End-to-End HLD Architecture (Document Service + KYD Pipeline)</h2>
+      <p>
+        Notice the clean separation of concerns: the <strong>Upload / Document Plane</strong> isolates binary bytes inside Azure Blob Storage and KMS envelope encryption, while the <strong>Verification Orchestration Plane</strong> reacts to verified document events via Kafka and drives parallel vendor execution under tight SLA budgets.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 860 520" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr-action" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--action-text)"/>
+              </marker>
+              <marker id="arr-hld" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--hld)"/>
+              </marker>
+              <marker id="arr-spring" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--spring)"/>
+              </marker>
+              <marker id="arr-dist" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--distributed)"/>
+              </marker>
+              <marker id="arr-data" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data)"/>
+              </marker>
+            </defs>
+
+            <!-- Outer Frame -->
+            <rect x="8" y="8" width="844" height="504" rx="12" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="430" y="32" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">GOTO ONEKYC: STANDALONE DOCUMENT SERVICE &amp; REAL-TIME KYD PIPELINE</text>
+
+            <!-- Lane 1 Container: Document Service & Direct SAS Upload -->
+            <rect x="24" y="48" width="812" height="196" rx="10" fill="var(--surface)" stroke="var(--data)" stroke-opacity="0.5" stroke-width="1.2"/>
+            <text x="40" y="68" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">PLANE A · STANDALONE DOCUMENT SERVICE (ZERO JVM HEAP BINARY PROXYING)</text>
+
+            <!-- Mobile App -->
+            <rect x="38" y="86" width="110" height="62" rx="7" fill="var(--surface-elevated)" stroke="var(--border-strong)"/>
+            <text x="93" y="112" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="11.5" font-weight="700">Driver App</text>
+            <text x="93" y="128" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9.5">ID + Selfie</text>
+
+            <!-- API Gateway -->
+            <rect x="178" y="86" width="116" height="62" rx="7" fill="var(--surface-elevated)" stroke="var(--action-border)"/>
+            <text x="236" y="110" text-anchor="middle" fill="var(--action-text)" font-family="Inter, sans-serif" font-size="11" font-weight="700">API Gateway</text>
+            <text x="236" y="126" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9">JWT · Rate Limit</text>
+
+            <!-- Upload Init -->
+            <rect x="322" y="86" width="136" height="62" rx="7" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="390" y="108" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Doc Init API</text>
+            <text x="390" y="124" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">Issues 90s Write SAS</text>
+            <text x="390" y="138" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">+ doc_id + Policy</text>
+
+            <!-- Azure Blob Storage -->
+            <rect x="38" y="170" width="212" height="58" rx="7" fill="rgba(56,189,248,0.12)" stroke="var(--data)"/>
+            <text x="144" y="193" text-anchor="middle" fill="var(--data)" font-family="Inter, sans-serif" font-size="11.5" font-weight="700">Azure Blob Storage (Raw/Enc)</text>
+            <text x="144" y="211" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">Direct PUT over TLS · Event Grid</text>
+
+            <!-- Standalone Document Service -->
+            <rect x="300" y="168" width="290" height="64" rx="7" fill="var(--surface-elevated)" stroke="var(--spring)"/>
+            <text x="445" y="188" text-anchor="middle" fill="var(--spring)" font-family="Inter, sans-serif" font-size="11.5" font-weight="700">Standalone Document Service</text>
+            <text x="445" y="205" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">1. Stream ClamAV Scan  2. KMS Envelope Enc</text>
+            <text x="445" y="220" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.8">3. SHA-256 + Signed-URL Async Retrieval</text>
+
+            <!-- Metadata DB & Compliance -->
+            <rect x="626" y="86" width="194" height="56" rx="7" fill="var(--surface-elevated)" stroke="var(--border-strong)"/>
+            <text x="723" y="109" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Compliance / Ops Clients</text>
+            <text x="723" y="126" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9">RBAC + 30s Read SAS + Audit</text>
+
+            <rect x="626" y="168" width="194" height="64" rx="7" fill="rgba(61,214,99,0.1)" stroke="var(--spring)"/>
+            <text x="723" y="191" text-anchor="middle" fill="var(--spring)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Doc Metadata &amp; Audit DB</text>
+            <text x="723" y="208" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.8">MySQL/Mongo: enc_dek, sha256</text>
+            <text x="723" y="222" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">+ Immutable PII Access Log</text>
+
+            <!-- Plane A Arrows -->
+            <line x1="148" y1="117" x2="174" y2="117" stroke="var(--action-text)" stroke-width="1.6" marker-end="url(#arr-action)"/>
+            <line x1="294" y1="117" x2="318" y2="117" stroke="var(--action-text)" stroke-width="1.6" marker-end="url(#arr-action)"/>
+            <path d="M 93 148 L 93 166" stroke="var(--data)" stroke-width="1.7" marker-end="url(#arr-data)"/>
+            <text x="100" y="161" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="8.5">PUT binary</text>
+            <line x1="250" y1="199" x2="296" y2="199" stroke="var(--spring)" stroke-width="1.6" marker-end="url(#arr-spring)"/>
+            <text x="273" y="192" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">BlobEvt</text>
+            <line x1="590" y1="200" x2="622" y2="200" stroke="var(--spring)" stroke-width="1.6" marker-end="url(#arr-spring)"/>
+            <line x1="723" y1="142" x2="723" y2="164" stroke="var(--data)" stroke-width="1.5" marker-end="url(#arr-data)"/>
+
+            <!-- Lane 2 Container: KYD Orchestrator & Outbox CDC -->
+            <rect x="24" y="260" width="812" height="238" rx="10" fill="var(--surface)" stroke="var(--hld)" stroke-opacity="0.5" stroke-width="1.2"/>
+            <text x="40" y="280" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">PLANE B · KYD ORCHESTRATION ENGINE (DAYS → &lt;3s P99) &amp; OUTBOX CDC</text>
+
+            <!-- Kafka doc.ready trigger -->
+            <rect x="38" y="304" width="136" height="58" rx="7" fill="rgba(251,146,60,0.12)" stroke="var(--distributed)"/>
+            <text x="106" y="328" text-anchor="middle" fill="var(--distributed)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Kafka: doc.ready</text>
+            <text x="106" y="345" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">Key = driver_id</text>
+
+            <!-- Arrow from Doc Service down to Kafka -->
+            <path d="M 380 232 L 380 250 L 106 250 L 106 300" stroke="var(--distributed)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-dist)"/>
+
+            <!-- KYD Orchestrator -->
+            <rect x="206" y="294" width="234" height="104" rx="8" fill="rgba(251,113,133,0.12)" stroke="var(--hld)" stroke-width="1.5"/>
+            <text x="323" y="316" text-anchor="middle" fill="var(--hld)" font-family="Inter, sans-serif" font-size="11.5" font-weight="700">KYD Verification Orchestrator</text>
+            <text x="323" y="335" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9">Java 21 StructuredTaskScope</text>
+            <text x="323" y="352" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.8">+ Resilience4j TimeLimiter &amp; CB</text>
+            <rect x="218" y="362" width="210" height="26" rx="4" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="323" y="379" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">UPLOADED → OCR → LIVENESS → AML → DECISION</text>
+
+            <!-- 3 Parallel External Vendors -->
+            <rect x="480" y="290" width="166" height="36" rx="6" fill="var(--surface-elevated)" stroke="var(--border-strong)"/>
+            <text x="563" y="312" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">OCR Extraction API (1.2s)</text>
+
+            <rect x="480" y="334" width="166" height="36" rx="6" fill="var(--surface-elevated)" stroke="var(--border-strong)"/>
+            <text x="563" y="356" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">Face + Liveness API (1.5s)</text>
+
+            <rect x="480" y="378" width="166" height="36" rx="6" fill="var(--surface-elevated)" stroke="var(--border-strong)"/>
+            <text x="563" y="400" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">Gov Registry + AML (1.5s)</text>
+
+            <!-- MySQL State + Outbox -->
+            <rect x="206" y="422" width="234" height="62" rx="7" fill="var(--surface-elevated)" stroke="var(--data)"/>
+            <text x="323" y="444" text-anchor="middle" fill="var(--data)" font-family="Inter, sans-serif" font-size="11" font-weight="700">MySQL InnoDB (ACID Tx)</text>
+            <text x="323" y="460" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.8">kyc_workflows (@Version) + outbox_events</text>
+            <text x="323" y="474" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">Atomic optimistic lock update</text>
+
+            <!-- Debezium CDC + Downstream -->
+            <rect x="480" y="428" width="142" height="54" rx="7" fill="rgba(251,146,60,0.12)" stroke="var(--distributed)"/>
+            <text x="551" y="451" text-anchor="middle" fill="var(--distributed)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Debezium CDC</text>
+            <text x="551" y="468" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.8">Kafka: kyc.decisions</text>
+
+            <rect x="658" y="294" width="162" height="188" rx="7" fill="var(--surface-elevated)" stroke="var(--spring)"/>
+            <text x="739" y="318" text-anchor="middle" fill="var(--spring)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Downstream Consumers</text>
+            <text x="739" y="344" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">✓ Driver Activation</text>
+            <text x="739" y="368" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">✓ Push / Webhook Alert</text>
+            <text x="739" y="392" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">⚠ Manual Review Queue</text>
+            <text x="739" y="418" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">(~5-10% low-confidence</text>
+            <text x="739" y="432" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">or vendor timeout cases)</text>
+            <text x="739" y="462" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">90%+ Auto-Approved &lt;3s</text>
+
+            <!-- Async Vendor Webhook back to Orchestrator -->
+            <rect x="38" y="408" width="136" height="66" rx="7" fill="var(--surface-elevated)" stroke="var(--border-strong)"/>
+            <text x="106" y="430" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="10.5" font-weight="700">Vendor Webhooks</text>
+            <text x="106" y="447" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">HMAC Verified + Idempotent</text>
+            <text x="106" y="461" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">Slow AML / Async Resumes</text>
+
+            <!-- Plane B Arrows -->
+            <line x1="174" y1="334" x2="202" y2="334" stroke="var(--distributed)" stroke-width="1.6" marker-end="url(#arr-dist)"/>
+            <line x1="174" y1="435" x2="202" y2="375" stroke="var(--action-text)" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arr-action)"/>
+            <line x1="440" y1="322" x2="476" y2="308" stroke="var(--hld)" stroke-width="1.5" marker-end="url(#arr-hld)"/>
+            <line x1="440" y1="348" x2="476" y2="352" stroke="var(--hld)" stroke-width="1.5" marker-end="url(#arr-hld)"/>
+            <line x1="440" y1="374" x2="476" y2="396" stroke="var(--hld)" stroke-width="1.5" marker-end="url(#arr-hld)"/>
+            <line x1="323" y1="398" x2="323" y2="418" stroke="var(--data)" stroke-width="1.6" marker-end="url(#arr-data)"/>
+            <line x1="440" y1="454" x2="476" y2="454" stroke="var(--distributed)" stroke-width="1.6" marker-end="url(#arr-dist)"/>
+            <line x1="622" y1="454" x2="654" y2="430" stroke="var(--spring)" stroke-width="1.6" marker-end="url(#arr-spring)"/>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Complete GoTo OneKYC Architecture separating Zero-Heap Document Storage (Plane A) from Parallel KYD Orchestration + Outbox CDC (Plane B).</div>
+      </div>
+
+      <h3>How Exactly Did Latency Drop From Days to Seconds?</h3>
+      <ol>
+        <li><strong>Removed Batch &amp; Manual Back-Office Bottleneck:</strong> Replaced nightly CSV/back-office review queues with an event-driven Kafka + state-machine pipeline triggered milliseconds after upload completion.</li>
+        <li><strong>Direct-to-Blob Uploads:</strong> Offloaded multi-megabyte binary uploads directly onto Azure Blob Storage via scoped SAS URLs so API pods only process sub-kilobyte JSON metadata.</li>
+        <li><strong>Serial Sum &rarr; Parallel Max:</strong> Executed OCR, Liveness/Face Match, and Gov Registry/AML checks concurrently using non-blocking I/O &amp; Virtual Threads, cutting external round-trip time from <code>T_ocr + T_face + T_gov</code> (~4.5s+) down to <code>max(T_ocr, T_face, T_gov)</code> (~1.4s).</li>
+        <li><strong>Automated Straight-Through Rules Engine:</strong> Auto-approved submissions exceeding strict confidence thresholds (e.g., Liveness &ge; 0.95, Face Similarity &ge; 0.90, exact Gov ID match, AML clear), routing only ~5–10% borderline cases to human ops queues.</li>
+      </ol>
+    </section>
+
+    <!-- Section 3: State Machine & Optimistic Lock Transitions -->
+    <section class="content-section">
+      <h2>🔄 3. KYD Verification State Machine &amp; Concurrency Safety</h2>
+      <p>
+        In distributed verification pipelines, vendor webhooks arrive out of order, Kafka guarantees <em>at-least-once</em> delivery, and ops agents may click "Approve" while a late vendor callback arrives. Without strict state invariants, a late failure webhook can illegally overwrite an already <code>APPROVED</code> driver!
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>State</th>
+            <th>Allowed Next States</th>
+            <th>Trigger / Guard Condition</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>UPLOADED</code></td>
+            <td><code>DOC_VERIFIED</code>, <code>REJECTED_INVALID_DOC</code></td>
+            <td>ClamAV clean + valid image/PDF magic bytes + KMS encryption complete.</td>
+          </tr>
+          <tr>
+            <td><code>DOC_VERIFIED</code></td>
+            <td><code>CHECKS_IN_PROGRESS</code></td>
+            <td>Orchestrator claims workflow via optimistic lock &amp; fans out OCR, Liveness, AML.</td>
+          </tr>
+          <tr>
+            <td><code>CHECKS_IN_PROGRESS</code></td>
+            <td><code>OCR_EXTRACTED</code>, <code>LIVENESS_CHECK</code>, <code>AML_MATCHING</code>, <code>PENDING_VENDOR_WEBHOOK</code></td>
+            <td>Partial vendor results stored atomically in JSON snapshot column (never re-run paid OCR on AML retry!).</td>
+          </tr>
+          <tr>
+            <td><code>AML_MATCHING</code></td>
+            <td><code>APPROVED</code>, <code>MANUAL_REVIEW</code>, <code>REJECTED</code></td>
+            <td>Rules Engine evaluates combined OCR + Liveness + Gov ID + AML scores; terminal transitions are immutable.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — Parallel Fan-Out with StructuredTaskScope &amp; Resilience4j</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@Service</span>
+<span class="kw">public class</span> <span class="type">KycOrchestrationService</span> {
+
+    <span class="kw">private final</span> <span class="type">OcrVendorClient</span> ocrClient;
+    <span class="kw">private final</span> <span class="type">LivenessVendorClient</span> livenessClient;
+    <span class="kw">private final</span> <span class="type">AmlGovClient</span> amlGovClient;
+    <span class="kw">private final</span> <span class="type">KycWorkflowTransitionService</span> transitionService;
+
+    <span class="kw">public</span> <span class="type">KycDecision</span> <span class="fn">verifySubmission</span>(<span class="type">KycWorkflow</span> wf) {
+        <span class="type">Instant</span> deadline = <span class="type">Instant</span>.<span class="fn">now</span>().<span class="fn">plusMillis</span>(<span class="num">2200</span>); <span class="comment">// Hard budget inside 3s p99 SLA</span>
+
+        <span class="kw">try</span> (<span class="kw">var</span> scope = <span class="kw">new</span> <span class="type">StructuredTaskScope</span>()) {
+            <span class="comment">// Fan out concurrently on Virtual Threads; each client is wrapped in Resilience4j CB + TimeLimiter</span>
+            <span class="type">Subtask</span>&lt;<span class="type">VendorOutcome</span>&lt;<span class="type">OcrResult</span>&gt;&gt; ocrTask =
+                scope.<span class="fn">fork</span>(() -&gt; <span class="fn">safeCall</span>(() -&gt; ocrClient.<span class="fn">extractId</span>(wf.<span class="fn">getIdDocId</span>())));
+            <span class="type">Subtask</span>&lt;<span class="type">VendorOutcome</span>&lt;<span class="type">LivenessResult</span>&gt;&gt; liveTask =
+                scope.<span class="fn">fork</span>(() -&gt; <span class="fn">safeCall</span>(() -&gt; livenessClient.<span class="fn">verifySelfie</span>(wf.<span class="fn">getSelfieDocId</span>(), wf.<span class="fn">getIdDocId</span>())));
+            <span class="type">Subtask</span>&lt;<span class="type">VendorOutcome</span>&lt;<span class="type">AmlResult</span>&gt;&gt; amlTask =
+                scope.<span class="fn">fork</span>(() -&gt; <span class="fn">safeCall</span>(() -&gt; amlGovClient.<span class="fn">screenIdentity</span>(wf.<span class="fn">getNationalIdHash</span>())));
+
+            scope.<span class="fn">joinUntil</span>(deadline);
+
+            <span class="type">VendorOutcome</span>&lt;<span class="type">OcrResult</span>&gt; ocr = ocrTask.<span class="fn">get</span>();
+            <span class="type">VendorOutcome</span>&lt;<span class="type">LivenessResult</span>&gt; live = liveTask.<span class="fn">get</span>();
+            <span class="type">VendorOutcome</span>&lt;<span class="type">AmlResult</span>&gt; aml = amlTask.<span class="fn">get</span>();
+
+            <span class="comment">// Persist partial vendor checkpoints + decide APPROVED vs MANUAL_REVIEW atomically</span>
+            <span class="kw">return</span> transitionService.<span class="fn">applyCheckResults</span>(wf.<span class="fn">getId</span>(), wf.<span class="fn">getVersion</span>(), ocr, live, aml);
+        } <span class="kw">catch</span> (<span class="type">TimeoutException</span> ex) {
+            <span class="comment">// SLA deadline hit: degrade gracefully to async webhook/manual queue without throwing away succeeded checks</span>
+            <span class="kw">return</span> transitionService.<span class="fn">markPendingManualOrWebhook</span>(wf.<span class="fn">getId</span>(), wf.<span class="fn">getVersion</span>());
+        } <span class="kw">catch</span> (<span class="type">InterruptedException</span> ex) {
+            <span class="type">Thread</span>.<span class="fn">currentThread</span>().<span class="fn">interrupt</span>();
+            <span class="kw">throw new</span> <span class="type">IllegalStateException</span>(<span class="str">"KYC verification interrupted"</span>, ex);
+        }
+    }
+
+    <span class="kw">private</span> &lt;T&gt; <span class="type">VendorOutcome</span>&lt;T&gt; <span class="fn">safeCall</span>(<span class="type">Supplier</span>&lt;T&gt; call) {
+        <span class="kw">try</span> {
+            <span class="kw">return</span> <span class="type">VendorOutcome</span>.<span class="fn">success</span>(call.<span class="fn">get</span>());
+        } <span class="kw">catch</span> (<span class="type">Exception</span> ex) {
+            <span class="comment">// Never let one vendor's 503 abort sibling checks that already succeeded!</span>
+            <span class="kw">return</span> <span class="type">VendorOutcome</span>.<span class="fn">degraded</span>(ex.<span class="fn">getMessage</span>());
+        }
+    }
+}</pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java / JPA — Optimistic Lock State Transition + Atomic Outbox CDC</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">public interface</span> <span class="type">KycWorkflowRepository</span> <span class="kw">extends</span> <span class="type">JpaRepository</span>&lt;<span class="type">KycWorkflow</span>, <span class="type">UUID</span>&gt; {
+
+    <span class="kw">@Modifying</span>
+    <span class="kw">@Query</span>(<span class="str">"""
+        UPDATE KycWorkflow k
+           SET k.status = :next,
+               k.version = k.version + 1,
+               k.decisionSnapshotJson = :snapshot,
+               k.updatedAt = CURRENT_TIMESTAMP
+         WHERE k.id = :id
+           AND k.status = :expected
+           AND k.version = :ver
+        """</span>)
+    <span class="kw">int</span> <span class="fn">compareAndSwapState</span>(<span class="kw">@Param</span>(<span class="str">"id"</span>) <span class="type">UUID</span> id,
+                            <span class="kw">@Param</span>(<span class="str">"expected"</span>) <span class="type">KycStatus</span> expected,
+                            <span class="kw">@Param</span>(<span class="str">"next"</span>) <span class="type">KycStatus</span> next,
+                            <span class="kw">@Param</span>(<span class="str">"ver"</span>) <span class="kw">long</span> ver,
+                            <span class="kw">@Param</span>(<span class="str">"snapshot"</span>) <span class="type">String</span> snapshot);
+}
+
+<span class="kw">@Transactional</span>
+<span class="kw">public</span> <span class="type">KycDecision</span> <span class="fn">applyCheckResults</span>(<span class="type">UUID</span> id, <span class="kw">long</span> expectedVer, ...) {
+    <span class="type">KycStatus</span> target = rulesEngine.<span class="fn">evaluate</span>(ocr, live, aml);
+    <span class="kw">int</span> updated = kycRepo.<span class="fn">compareAndSwapState</span>(id, <span class="type">KycStatus</span>.CHECKS_IN_PROGRESS, target, expectedVer, snapshot);
+    <span class="kw">if</span> (updated == <span class="num">0</span>) {
+        <span class="comment">// Duplicate Kafka delivery or concurrent webhook already transitioned this row — treat idempotently!</span>
+        <span class="kw">return</span> kycRepo.<span class="fn">findById</span>(id).<span class="fn">map</span>(<span class="type">KycDecision</span>::fromEntity).<span class="fn">orElseThrow</span>();
+    }
+    <span class="comment">// Same local ACID transaction -> Debezium CDC streams outbox_events reliably to Kafka</span>
+    outboxRepo.<span class="fn">save</span>(<span class="type">OutboxEvent</span>.<span class="fn">of</span>(<span class="str">"KYC_WORKFLOW"</span>, id.<span class="fn">toString</span>(), <span class="str">"kyc."</span> + target.<span class="fn">name</span>().<span class="fn">toLowerCase</span>(), payload));
+    <span class="kw">return new</span> <span class="type">KycDecision</span>(id, target);
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 4: Standalone Document Service Security & Retrieval -->
+    <section class="content-section">
+      <h2>🔐 4. Standalone Document Service: Envelope Encryption &amp; Async Retrieval</h2>
+      <p>
+        Building the <strong>Document Service from scratch</strong> means solving three distinct problems: zero-heap ingestion, malware/tamper inspection, and fine-grained PII retrieval for internal KYC &amp; legal compliance systems.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Direct SAS Upload Issuance &amp; Audited Retrieval Token Flow</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@Service</span>
+<span class="kw">public class</span> <span class="type">DocumentSasService</span> {
+
+    <span class="comment">// Step 1: Issue write-only SAS URL valid for 90s scoped to a single blob path</span>
+    <span class="kw">public</span> <span class="type">UploadGrant</span> <span class="fn">issueUploadGrant</span>(<span class="type">String</span> ownerId, <span class="type">DocType</span> docType, <span class="type">String</span> sha256) {
+        <span class="type">UUID</span> docId = <span class="type">UUID</span>.<span class="fn">randomUUID</span>();
+        <span class="type">String</span> blobKey = <span class="str">"kyc/%s/%s"</span>.<span class="fn">formatted</span>(ownerId, docId);
+        metadataRepo.<span class="fn">insertPending</span>(docId, ownerId, docType, blobKey, sha256);
+
+        <span class="type">BlobSasSignatureValues</span> sasValues = <span class="kw">new</span> <span class="type">BlobSasSignatureValues</span>(
+                <span class="type">OffsetDateTime</span>.<span class="fn">now</span>().<span class="fn">plusSeconds</span>(<span class="num">90</span>),
+                <span class="kw">new</span> <span class="type">BlobSasPermission</span>().<span class="fn">setCreatePermission</span>(<span class="kw">true</span>).<span class="fn">setWritePermission</span>(<span class="kw">true</span>))
+            .<span class="fn">setProtocol</span>(<span class="type">SasProtocol</span>.HTTPS_ONLY)
+            .<span class="fn">setContentType</span>(<span class="str">"image/jpeg"</span>);
+
+        <span class="type">String</span> uploadUrl = blobContainerClient.<span class="fn">getBlobClient</span>(blobKey).<span class="fn">generateSas</span>(sasValues);
+        <span class="kw">return new</span> <span class="type">UploadGrant</span>(docId, uploadUrl, <span class="num">90</span>);
+    }
+
+    <span class="comment">// Step 2: Downstream service asks for retrieval -> RBAC + PII Audit + Async/Short-Lived Read SAS</span>
+    <span class="kw">public</span> <span class="type">RetrievalResponse</span> <span class="fn">requestDocumentAccess</span>(<span class="type">UUID</span> docId, <span class="type">ServicePrincipal</span> caller, <span class="type">String</span> purposeCode) {
+        policyEnforcer.<span class="fn">assertAuthorized</span>(caller, docId, purposeCode);
+        <span class="type">DocumentMeta</span> meta = metadataRepo.<span class="fn">findVerifiedOrThrow</span>(docId);
+
+        <span class="comment">// Mandatory immutable PII access audit trail BEFORE returning access</span>
+        auditRepo.<span class="fn">recordAccess</span>(docId, caller.<span class="fn">serviceName</span>(), caller.<span class="fn">actorId</span>(), purposeCode, <span class="type">Instant</span>.<span class="fn">now</span>());
+
+        <span class="kw">if</span> (meta.<span class="fn">getScanStatus</span>() == <span class="type">ScanStatus</span>.PENDING_DECRYPTION) {
+            <span class="comment">// Async preparation: return 202 + jobId, notify via callback/poll once decrypted staging blob is ready</span>
+            <span class="kw">return</span> <span class="type">RetrievalResponse</span>.<span class="fn">acceptedAsync</span>(asyncPrepWorker.<span class="fn">enqueue</span>(docId, caller.<span class="fn">callbackUrl</span>()));
+        }
+
+        <span class="type">String</span> shortReadSas = <span class="fn">generateReadOnlySas</span>(meta.<span class="fn">getEncryptedBlobKey</span>(), <span class="type">Duration</span>.<span class="fn">ofSeconds</span>(<span class="num">30</span>));
+        <span class="kw">return</span> <span class="type">RetrievalResponse</span>.<span class="fn">ready</span>(shortReadSas, <span class="num">30</span>);
+    }
+}</pre>
+      </div>
+
+      <div class="info-box tip">
+        <div class="box-title">🛡️ Why KMS Envelope Encryption Beats Static Shared Keys</div>
+        <p>
+          Instead of encrypting all 328 TB of driver IDs with a single AES key, the Document Service generates a unique <strong>256-bit Data Encryption Key (DEK)</strong> per uploaded document, encrypts the streamed blob using AES-GCM, wraps the DEK using an <strong>Azure Key Vault KEK</strong> (Key Encryption Key), and stores only the encrypted DEK inside document metadata. Rotating the KEK in Key Vault requires zero bulk re-encryption of historical blobs!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 5: Worst-Case Grill Q&As -->
+    <section class="content-section">
+      <h2>🔥 5. Worst-Case Bar-Raiser Grill Q&amp;As</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: How exactly did you slash KYD verification latency from days to seconds without sacrificing fraud accuracy?</div>
+          <div class="answer">
+            Four concrete changes worked together: (1) Eliminated manual ops queue batching via real-time Kafka event orchestration; (2) Removed upload gateway bottlenecks using direct-to-Azure-Blob SAS PUTs; (3) Replaced sequential vendor REST calls with parallel fan-out (Java concurrency + Resilience4j timeouts), reducing total vendor latency from the sum (~4.5s+) to the slowest single check (~1.4s); and (4) Encoded deterministic auto-approval thresholds (high OCR confidence + liveness + exact national ID &amp; AML match) so 90%+ clean submissions clear instantly while only genuine edge cases go to manual reviewers.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: What happens if Vendor A (OCR) succeeds in 400ms, but Vendor B (Gov Registry / Liveness) times out at 1.8s?</div>
+          <div class="answer">
+            Never abort the workflow or discard Vendor A's result—OCR calls cost real money per hit! Wrap each vendor call individually in Resilience4j <code>TimeLimiter</code> + <code>CircuitBreaker</code> + <code>safeCall</code> isolation. Persist Vendor A's succeeded extraction inside the <code>kyc_workflows</code> JSON snapshot, transition the workflow to <code>PENDING_VENDOR_WEBHOOK</code> (or trigger a bounded retry / secondary backup vendor adapter if pre-configured), and fall back to <code>MANUAL_REVIEW</code> if the SLA window expires. When Vendor B's async webhook or retry resolves, the orchestrator resumes cleanly without re-calling OCR.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: How do you prevent Spring Boot heap OOM on 10,000 concurrent 10MB ID &amp; selfie video uploads?</div>
+          <div class="answer">
+            Never terminate multi-megabyte binary streams inside Spring MVC <code>@RequestParam MultipartFile</code> or <code>byte[]</code> arrays—10,000 &times; 10MB = 100GB, which guarantees Kubernetes <code>OOMKilled</code> (Exit 137). Instead, API pods issue a 90-second write-only Azure Blob SAS URL (&lt;1KB JSON). Mobile clients PUT bytes straight to Azure Blob edge nodes. Inside the background Document Service, use reactive streaming (<code>BlobAsyncClient</code> / <code>Flux&lt;DataBuffer&gt;</code>) with fixed 64KB chunked buffers through ClamAV and AES-GCM streaming encryption, capping Netty off-heap memory via <code>-XX:MaxDirectMemorySize</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: How do downstream compliance &amp; ops services retrieve sensitive documents securely?</div>
+          <div class="answer">
+            Downstream services never know raw Blob Storage keys or hold permanent URLs. They call the Document Service using mTLS / OAuth2 service JWTs plus a mandatory <code>purpose_code</code> and <code>actor_id</code>. The Document Service enforces RBAC/ABAC policy, writes an immutable PII audit record first, and either streams decrypted bytes on-the-fly with dynamic watermarking for ops UIs or returns a <strong>202 Accepted async job</strong> that prepares a 30-second IP/scope-bound read-only SAS URL once KMS decryption finishes.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — GoTo OneKYC &amp; Document Service</h3>
+      <ul>
+        <li><strong>Zero-Heap Ingestion:</strong> Direct Azure Blob SAS write URLs keep 10MB+ binaries completely off Spring Boot JVM heap.</li>
+        <li><strong>Standalone Document Service:</strong> Blob Event &rarr; streaming ClamAV scan &rarr; per-doc DEK wrapped by Key Vault KEK &rarr; RBAC + immutable PII audit + async retrieval.</li>
+        <li><strong>Sub-3s Fast Path:</strong> Parallel fan-out (OCR + Liveness + Gov/AML) via Virtual Threads / <code>StructuredTaskScope</code> + Resilience4j isolation + rules-based auto-approval.</li>
+        <li><strong>Zero Lost/Corrupt State:</strong> Compare-and-swap optimistic SQL updates + partial vendor snapshots + Transactional Outbox with Debezium CDC.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="coding-java-dsa-tricky.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">22 · Tricky Java Puzzles &amp; Streams</span>
+      </a>
+      <a href="hld-global-payments.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">24 · Global Payment Gateway, Wallet &amp; Ledger</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 23 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

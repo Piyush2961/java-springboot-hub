@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MySQL InnoDB, B+Tree, MVCC, Gap Locks, Deadlocks &amp; Sharding — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data" class="active">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#data">Data &amp; Persistence</a>
+      <span class="separator">›</span>
+      <span class="current">12 · MySQL InnoDB, B+Tree, MVCC, Gap Locks &amp; Sharding</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge data">Track 03 · Data &amp; Persistence</span>
+      <h1>MySQL InnoDB, B+Tree, MVCC, Gap Locks &amp; Sharding</h1>
+      <p class="subtitle">
+        SDE-2 interviews dig beneath SQL syntax straight into the <strong>InnoDB Storage Engine</strong>: how the <strong>Buffer Pool, Redo WAL, Undo Logs, and Doublewrite Buffer</strong> survive crashes, why random <code>UUID()</code> destroys <strong>B+Tree</strong> throughput, how <strong>MVCC <code>ReadView</code></strong> implements isolation, why <strong>Gap Locks</strong> cause phantom deadlocks, and how to run <strong>Expand &amp; Contract</strong> zero-downtime migrations.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="mysql-innodb-internals">
+        <button type="button" class="listen-btn" data-lecture-listen="mysql-innodb-internals">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 9m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="mysql-innodb-internals" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="mysql-innodb-internals">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="mysql-innodb-internals">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1 -->
+    <section class="content-section">
+      <h2>🏛️ 1. InnoDB Storage Engine Architecture (In-Memory vs On-Disk)</h2>
+      <p>
+        MySQL separates SQL parsing/optimization (Server Layer) from storage mechanics (Engine Layer). <strong>InnoDB</strong> guarantees ACID durability at high throughput by writing sequentially to logs in memory/disk first instead of flushing random 16KB data pages synchronously on every commit.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 330" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="310" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">MYSQL INNODB ENGINE ARCHITECTURE — MEMORY vs DISK CRASH SAFETY</text>
+
+            <!-- In-Memory Box -->
+            <rect x="26" y="50" width="708" height="122" rx="8" fill="var(--surface)" stroke="var(--data)" stroke-width="1.5"/>
+            <text x="380" y="70" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">IN-MEMORY STRUCTURES (RAM — 70-80% Dedicated DB RAM)</text>
+
+            <rect x="44" y="84" width="210" height="72" rx="6" fill="rgba(56, 189, 248, 0.1)" stroke="var(--data)"/>
+            <text x="149" y="106" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">Buffer Pool (16KB Pages)</text>
+            <text x="149" y="124" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">Data + Index Pages · Midpoint LRU</text>
+            <text x="149" y="142" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Dirty Pages flushed async</text>
+
+            <rect x="268" y="84" width="144" height="72" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="340" y="106" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">Change Buffer</text>
+            <text x="340" y="124" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">Buffers non-unique</text>
+            <text x="340" y="140" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">2nd-index random I/O</text>
+
+            <rect x="426" y="84" width="146" height="72" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="499" y="106" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">Adaptive Hash (AHI)</text>
+            <text x="499" y="124" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">Auto O(1) hash over</text>
+            <text x="499" y="140" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">hot B+Tree pages</text>
+
+            <rect x="586" y="84" width="132" height="72" rx="6" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="652" y="106" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">Log Buffer</text>
+            <text x="652" y="124" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">Redo WAL staging</text>
+            <text x="652" y="140" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">fsync on COMMIT</text>
+
+            <!-- Arrows Memory -> Disk -->
+            <line x1="149" y1="156" x2="149" y2="196" stroke="var(--warning)" stroke-width="1.8"/>
+            <polygon points="144,196 149,204 154,196" fill="var(--warning)"/>
+            <text x="220" y="185" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="9.5">1. Seq Flush -&gt; 2. .ibd</text>
+
+            <line x1="652" y1="156" x2="622" y2="196" stroke="var(--success)" stroke-width="2"/>
+            <polygon points="618,193 617,203 627,199" fill="var(--success)"/>
+            <text x="678" y="185" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="9.5">WAL fsync=1</text>
+
+            <!-- On-Disk Box -->
+            <rect x="26" y="206" width="708" height="100" rx="8" fill="var(--surface)" stroke="var(--distributed)" stroke-width="1.5"/>
+            <text x="380" y="226" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">ON-DISK STRUCTURES (CRASH RECOVERY &amp; MVCC DURABILITY)</text>
+
+            <rect x="44" y="238" width="160" height="54" rx="5" fill="rgba(251, 191, 36, 0.1)" stroke="var(--warning)"/>
+            <text x="124" y="259" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Doublewrite Buffer</text>
+            <text x="124" y="277" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Prevents 16KB torn pages</text>
+
+            <rect x="218" y="238" width="156" height="54" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="296" y="259" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Tablespaces (.ibd)</text>
+            <text x="296" y="277" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Clustered + 2nd B+Trees</text>
+
+            <rect x="388" y="238" width="156" height="54" rx="5" fill="rgba(56, 189, 248, 0.1)" stroke="var(--data)"/>
+            <text x="466" y="259" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Undo Logs (MVCC)</text>
+            <text x="466" y="277" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Rollback + Old row versions</text>
+
+            <rect x="558" y="238" width="160" height="54" rx="5" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="638" y="259" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Redo Log (WAL)</text>
+            <text x="638" y="277" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Physical page WAL recovery</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: InnoDB In-Memory &amp; On-Disk architecture—turning random updates into sequential Redo WAL durability.</div>
+      </div>
+
+      <ul>
+        <li><strong>Redo Log (WAL) vs Binlog:</strong> Redo Log is InnoDB-specific, physical ("byte offset X on page Y changed to Z"), circular fixed-size crash recovery log flushed on commit (<code>innodb_flush_log_at_trx_commit=1</code>). MySQL <strong>Binlog</strong> is Server-layer logical/row replication log used for read replicas and Debezium CDC, coordinated via internal <strong>Two-Phase Commit (2PC)</strong> so crash recovery and replicas never diverge.</li>
+        <li><strong>Doublewrite Buffer:</strong> OS filesystem blocks are 4KB, while InnoDB pages are 16KB. If power cuts mid-flush after writing 8KB, the page is corrupted ("torn page") and Redo logs cannot replay onto a broken page! InnoDB writes dirty pages sequentially to the Doublewrite Buffer first, then writes to <code>.ibd</code> files.</li>
+      </ul>
+    </section>
+
+    <!-- Section 2 -->
+    <section class="content-section">
+      <h2>🌳 2. B+Tree Mechanics: Clustered vs Secondary Index &amp; Random UUID Bloat</h2>
+      <p>
+        InnoDB organizes every table as a <strong>Clustered B+Tree</strong> (typically height 3–4, holding ~20M+ rows in just 3–4 page hops!). Understanding how Primary Keys and Secondary Indexes link explains why primary key choice makes or breaks write throughput.
+      </p>
+
+      <ul>
+        <li><strong>Clustered Index (Primary Key):</strong> Leaf pages store the <strong>complete row tuple</strong> sorted by PK. Every InnoDB table has exactly one Clustered Index (your explicit <code>PRIMARY KEY</code>, else first non-null <code>UNIQUE</code> index, else an internal 6-byte global sequence <code>DB_ROW_ID</code>).</li>
+        <li><strong>Secondary Index:</strong> A separate B+Tree whose leaf nodes store ONLY <code>(IndexedColumn(s), PrimaryKeyValue)</code>—NOT a physical disk pointer! Querying <code>WHERE email = 'a@b.com'</code> searches the <code>email</code> B+Tree to get <code>id = 42</code>, then performs a <strong>second B+Tree lookup</strong> into the Clustered Index (bookmark lookup)—UNLESS all selected columns live in the index itself (<strong>Covering Index</strong>)!</li>
+      </ul>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 Why Random <code>UUID()</code> / UUIDv4 Destroys MySQL Performance</div>
+        <p>
+          <strong>1. B+Tree Page Splits &amp; Fragmentation:</strong> Monotonic IDs (<code>AUTO_INCREMENT</code>, <strong>Snowflake 64-bit</strong>, or time-ordered <strong>UUIDv7</strong>) always append sequentially at the rightmost leaf page (~90–95% fill factor). Random UUIDv4 inserts land in random middle leaf pages, causing frequent <strong>50% page splits</strong>, ~50–70% bloated tables, random disk I/O, and Buffer Pool cache misses.<br>
+          <strong>2. Secondary Index Bloat:</strong> Because <em>every</em> Secondary Index embeds the full Primary Key in its leaf nodes, a 36-byte <code>CHAR(36)</code> UUID inflates every single secondary index on your table! If you need globally unique IDs in MySQL, store a time-ordered <strong>UUIDv7 / Snowflake <code>BIGINT</code></strong> (or <code>BINARY(16)</code>) as PK, or keep <code>BIGINT AUTO_INCREMENT</code> as Clustered PK plus a <code>UNIQUE</code> external UUID!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 3 -->
+    <section class="content-section">
+      <h2>🔍 3. Composite Index Leftmost Prefix Rule &amp; <code>EXPLAIN ANALYZE</code></h2>
+      <p>
+        A composite index on <code>(merchant_id, status, created_at)</code> is sorted lexicographically by <code>merchant_id</code>, then <code>status</code>, then <code>created_at</code>. By the <strong>Leftmost Prefix Rule</strong>, it accelerates queries filtering <code>(merchant_id)</code>, <code>(merchant_id, status)</code>, or <code>(merchant_id, status, created_at)</code>—stopping range optimization after the first range column (<code>&gt;</code>, <code>&lt;</code>, <code>BETWEEN</code>)! Skipping <code>merchant_id</code> to query <code>WHERE status = 'PAID'</code> cannot use the leftmost B+Tree ordering.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">SQL — Index-Killing Anti-Patterns &amp; EXPLAIN ANALYZE Verification</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">-- BAD 1: Function on indexed column disables B+Tree lookup -&gt; Full Scan!</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> payments <span class="kw">WHERE</span> <span class="fn">YEAR</span>(created_at) = <span class="num">2026</span>;
+<span class="comment">-- FIX 1: SARGable half-open range preserves index usage</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> payments <span class="kw">WHERE</span> created_at &gt;= <span class="str">'2026-01-01'</span> <span class="kw">AND</span> created_at &lt; <span class="str">'2027-01-01'</span>;
+
+<span class="comment">-- BAD 2: Implicit type cast on VARCHAR column `phone` (casts every row to INT!)</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> users <span class="kw">WHERE</span> phone = <span class="num">9876543210</span>;   <span class="comment">-- FIX: phone = '9876543210'</span>
+
+<span class="comment">-- BAD 3: Leading wildcard LIKE '%txn_123' breaks B+Tree prefix</span>
+
+<span class="comment">-- Inspect real execution timings &amp; row counts in MySQL 8.0.18+:</span>
+<span class="kw">EXPLAIN ANALYZE</span>
+<span class="kw">SELECT</span> id, status <span class="kw">FROM</span> payments
+<span class="kw">WHERE</span> merchant_id = <span class="str">'m_99'</span> <span class="kw">AND</span> status = <span class="str">'CAPTURED'</span> <span class="kw">ORDER BY</span> created_at <span class="kw">DESC LIMIT</span> <span class="num">20</span>;</pre>
+      </div>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th><code>EXPLAIN</code> Field</th>
+            <th>Healthy Values</th>
+            <th>Warning / Red Flag</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>type</code> (Access Method)</td>
+            <td><code>const</code> (PK/Unique), <code>eq_ref</code>, <code>ref</code>, <code>range</code></td>
+            <td><code>index</code> (scans whole index tree) or <code>ALL</code> (full table scan!)</td>
+          </tr>
+          <tr>
+            <td><code>key</code> / <code>key_len</code></td>
+            <td>Shows chosen index &amp; exact prefix byte length matched</td>
+            <td><code>NULL</code> (no index used) or shorter <code>key_len</code> than expected</td>
+          </tr>
+          <tr>
+            <td><code>Extra</code></td>
+            <td><code>Using index</code> (Covering!), <code>Using index condition</code> (ICP)</td>
+            <td><code>Using filesort</code> (sort misses index), <code>Using temporary</code> (temp table on disk)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 4 -->
+    <section class="content-section">
+      <h2>🕰️ 4. MVCC Under the Hood (<code>DB_TRX_ID</code>, Undo Chain &amp; <code>ReadView</code>)</h2>
+      <p>
+        Multi-Version Concurrency Control (MVCC) lets readers never block writers and writers never block snapshot readers. Every InnoDB clustered row quietly carries two hidden system fields: <strong><code>DB_TRX_ID</code></strong> (6-byte ID of the last transaction that mutated the row) and <strong><code>DB_ROLL_PTR</code></strong> (7-byte pointer to the previous version in the <strong>Undo Log</strong> linked list).
+      </p>
+
+      <ul>
+        <li><strong>How <code>ReadView</code> Checks Visibility:</strong> When a transaction runs a snapshot <code>SELECT</code>, InnoDB captures a <code>ReadView</code> containing: <code>m_ids</code> (currently active uncommitted transaction IDs), <code>up_limit_id</code> (minimum active ID in <code>m_ids</code>), <code>low_limit_id</code> (next transaction ID to be assigned), and <code>creator_trx_id</code> (self).</li>
+        <li><strong>Version Chain Walk:</strong> For any row encountered:
+          <ol>
+            <li>If <code>DB_TRX_ID == creator_trx_id</code> or <code>DB_TRX_ID &lt; up_limit_id</code> &rarr; committed before snapshot (or modified by self): <strong>VISIBLE</strong>.</li>
+            <li>If <code>DB_TRX_ID &gt;= low_limit_id</code> or <code>DB_TRX_ID IN m_ids</code> &rarr; uncommitted or started after snapshot: <strong>NOT VISIBLE</strong> &rarr; follow <code>DB_ROLL_PTR</code> backward into Undo Log until an earlier visible version is found!</li>
+          </ol>
+        </li>
+        <li><strong><code>READ COMMITTED</code> vs <code>REPEATABLE READ</code> (MySQL Default):</strong>
+          <ul>
+            <li>Under <strong><code>READ COMMITTED</code></strong>, InnoDB creates a <strong>fresh <code>ReadView</code> on every single <code>SELECT</code></strong>—so you immediately see rows committed by other transactions since your previous statement.</li>
+            <li>Under <strong><code>REPEATABLE READ</code></strong>, InnoDB creates <strong>one <code>ReadView</code> on the first <code>SELECT</code></strong> and reuses it across the entire transaction—guaranteeing repeatable snapshot reads!</li>
+          </ul>
+        </li>
+      </ul>
+
+      <div class="info-box warning">
+        <div class="box-title">⚠️ Snapshot Read vs Current Read Gotcha</div>
+        <p>
+          Plain <code>SELECT</code> is a <strong>Snapshot Read</strong> (uses <code>ReadView</code> + Undo Log). However, <code>SELECT ... FOR UPDATE</code>, <code>UPDATE</code>, and <code>DELETE</code> perform a <strong>Current Read</strong>—reading and locking the <em>latest committed</em> row regardless of <code>REPEATABLE READ</code>! Never read a stale balance via plain <code>SELECT</code> and overwrite it blindly; use atomic conditional SQL or <code>SELECT ... FOR UPDATE</code>.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 5 -->
+    <section class="content-section">
+      <h2>🔒 5. Record Locks, Gap Locks, Deadlocks &amp; Zero-Downtime Scale</h2>
+      <p>
+        Under MySQL's default <code>REPEATABLE READ</code>, locking reads (<code>FOR UPDATE</code>, <code>UPDATE</code>, <code>DELETE</code>) use three lock types on index records to prevent phantom rows:
+      </p>
+      <ul>
+        <li><strong>Record Lock:</strong> Locks an exact existing index record (e.g., <code>id = 10</code>).</li>
+        <li><strong>Gap Lock:</strong> Locks the open gap <em>between</em> index records (e.g., <code>(10, 20)</code>) so no concurrent transaction can <code>INSERT 15</code>. Crucial detail: <strong>two transactions CAN hold Gap Locks on the same gap simultaneously</strong>—Gap Locks only conflict with <strong>Insert Intention Locks</strong> when someone actually tries to insert!</li>
+        <li><strong>Next-Key Lock:</strong> Combination of Record Lock + preceding Gap Lock, e.g. <code>(10, 20]</code>. (Downgrades to a pure Record Lock when querying an exact unique/PK equality that hits an existing row!)</li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">SQL — Classic Gap-Lock Deadlock &amp; SHOW ENGINE INNODB STATUS</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">-- Suppose `orders` has unique index `ref` with existing values 'A' and 'Z'.</span>
+<span class="comment">-- Tx 1 and Tx 2 both run idempotent "check-then-insert" under REPEATABLE READ:</span>
+<span class="comment">-- T1: SELECT * FROM orders WHERE ref = 'M1' FOR UPDATE; -- Missing -&gt; holds Gap Lock ('A', 'Z')</span>
+<span class="comment">-- T2: SELECT * FROM orders WHERE ref = 'M2' FOR UPDATE; -- Missing -&gt; ALSO holds Gap Lock ('A', 'Z')!</span>
+<span class="comment">-- T3: Tx 1 runs INSERT INTO orders(ref) VALUES ('M1');  -- Waits for T2's Gap Lock!</span>
+<span class="comment">-- T4: Tx 2 runs INSERT INTO orders(ref) VALUES ('M2');  -- Waits for T1's Gap Lock -&gt; DEADLOCK (1213)!</span>
+
+<span class="comment">-- Inspect exact colliding locks &amp; SQL statements in production:</span>
+<span class="kw">SHOW ENGINE INNODB STATUS</span>\G   <span class="comment">-- Look for: LATEST DETECTED DEADLOCK</span></pre>
+      </div>
+
+      <div class="info-box tip">
+        <div class="box-title">💡 Eliminating Gap-Lock Deadlocks + Migrations, Replication Lag &amp; Sharding</div>
+        <p>
+          <strong>1. Switch Isolation to <code>READ COMMITTED</code>:</strong> With <code>binlog_format=ROW</code>, switching high-concurrency services to <code>READ COMMITTED</code> disables Gap Locks (except FK/duplicate-key checks) and releases unmatched row locks early—eliminating Gap-Lock and <code>INSERT ... ON DUPLICATE KEY UPDATE</code> deadlocks! (Or replace check-then-insert with <code>INSERT IGNORE</code> / unique constraint catch!)<br>
+          <strong>2. Zero-Downtime Migrations (Expand &amp; Contract):</strong> Never rename/drop columns directly with Flyway/Liquibase while old pods still run. <em>Expand:</em> add nullable new column (<code>ALGORITHM=INSTANT</code> in MySQL 8), dual-write, backfill in batches. <em>Switch:</em> read from new column. <em>Contract:</em> stop writing old column, then drop it safely (use <code>gh-ost</code> / <code>pt-online-schema-change</code> for heavy table rebuilds).<br>
+          <strong>3. Replication Lag (Read-Your-Own-Writes):</strong> Asynchronous read replicas lag by milliseconds to seconds. Route immediate post-write reads (after KYC update or payment capture) to the <strong>Primary</strong> (or track GTID/short Redis write flag) instead of a replica.<br>
+          <strong>4. Horizontal Sharding Keys:</strong> Partition by high-cardinality, query-aligned keys like <strong><code>tenant_id</code></strong> or <strong><code>account_id</code></strong> so single-customer transactions stay on one shard without slow distributed joins or hotspots.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 6: Interview Flashcards -->
+    <section class="content-section">
+      <h2>🎯 6. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Your table has an index on <code>(status, created_at)</code>. Why does <code>EXPLAIN</code> still show <code>type: ALL</code> on <code>WHERE status = 'PENDING' AND YEAR(created_at) = 2026</code> or why did <code>phone = 9999999999</code> scan 10M rows?</div>
+          <div class="answer">
+            Wrapping an indexed column inside a function (<code>YEAR(created_at)</code>) prevents B+Tree range traversal because values in the tree are sorted by raw timestamps, not computed years—rewrite as <code>created_at &gt;= '2026-01-01' AND created_at &lt; '2027-01-01'</code>. Similarly, comparing a numeric literal against a <code>VARCHAR</code> <code>phone</code> column triggers implicit <code>CAST(phone AS DOUBLE)</code> on every row, invalidating the index!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: Explain how two transactions running <code>SELECT ... FOR UPDATE</code> on DIFFERENT non-existent keys can deadlock in InnoDB.</div>
+          <div class="answer">
+            Under MySQL's default <code>REPEATABLE READ</code>, locking a non-existent key acquires a <strong>Gap Lock</strong> on the entire surrounding index interval. Gap Locks are mutually compatible—so both Tx 1 and Tx 2 acquire Gap Locks on the same gap. When both then try to <code>INSERT</code> their distinct keys, each requests an Insert Intention Lock blocked by the sibling's Gap Lock, causing an immediate circular deadlock (Error 1213). Switching to <code>READ COMMITTED</code> or doing direct <code>INSERT</code> removes the gap lock!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: What is a Covering Index in InnoDB, and how do you spot it in <code>EXPLAIN</code>?</div>
+          <div class="answer">
+            A Covering Index contains every column requested in both the <code>WHERE</code> clause and the <code>SELECT</code> projection (remembering that InnoDB Secondary Indexes automatically include the Primary Key in leaf nodes!). Because all required fields live in the Secondary B+Tree leaf, InnoDB skips the second lookup into the Clustered Index entirely—reported in <code>EXPLAIN</code> as <strong><code>Extra: Using index</code></strong>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: How does InnoDB survive a sudden OS power crash if dirty pages in the Buffer Pool have not been flushed to <code>.ibd</code> files yet, or if a 16KB page was half-written?</div>
+          <div class="answer">
+            Two mechanisms work together: (1) On recovery, InnoDB inspects the <strong>Doublewrite Buffer</strong>—if any <code>.ibd</code> page is torn (half-written 16KB across 4KB OS blocks), InnoDB restores the clean 16KB copy from the Doublewrite area first. (2) Then InnoDB replays sequential physical records from the <strong>Redo Log (WAL)</strong> forward from the last checkpoint, and rolls back uncommitted transactions using <strong>Undo Logs</strong>!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — MySQL InnoDB Internals</h3>
+      <ul>
+        <li><strong>Architecture:</strong> Buffer Pool + Change Buffer + AHI + Log Buffer in RAM; Redo WAL (crash recovery), Undo Logs (MVCC/rollback), and Doublewrite Buffer (torn-page guard) on disk.</li>
+        <li><strong>B+Trees:</strong> Clustered leaf = full row; Secondary leaf = PK value; avoid random UUIDv4 PKs (use <code>AUTO_INCREMENT</code>, Snowflake, or UUIDv7); verify Covering Indexes via <code>EXPLAIN ANALYZE</code>.</li>
+        <li><strong>MVCC &amp; Locks:</strong> <code>ReadView</code> walks <code>DB_ROLL_PTR</code> Undo chain; <code>REPEATABLE READ</code> reuses one <code>ReadView</code> and uses Next-Key/Gap Locks; switch to <code>READ COMMITTED</code> to eliminate gap-lock deadlocks.</li>
+        <li><strong>Ops &amp; Scale:</strong> Expand &amp; Contract migrations via Flyway/Liquibase, primary routing for read-your-own-writes, and <code>tenant_id</code>/<code>account_id</code> sharding keys.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="transactions-locking.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">11 · @Transactional, Optimistic/Pessimistic Locks &amp; HikariCP</span>
+      </a>
+      <a href="mongodb-nosql.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">13 · MongoDB Modeling, ESR Indexing &amp; Seek Paging</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 12 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

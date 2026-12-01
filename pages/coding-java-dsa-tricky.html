@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tricky Java Output Puzzles, BigDecimal &amp; 12 Streams Challenges — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding" class="active">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#coding">Live Coding</a>
+      <span class="separator">›</span>
+      <span class="current">22 · Tricky Java Output Puzzles, BigDecimal &amp; 12 Streams Challenges</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge coding">Track 05 · Live Coding</span>
+      <h1>Tricky Java Puzzles, BigDecimal &amp; 12 Streams</h1>
+      <p class="subtitle">
+        Rapid-fire code-review and live-coding rounds probe subtle JVM semantics and functional fluency: <strong>12 classic Java &amp; Spring production traps</strong> (from <code>0.1 + 0.2 != 0.3</code> and <code>ConcurrentHashMap</code> bin-lock deadlocks to <code>@Async void</code> silent errors) paired with a complete <strong>12-question Java Streams suite</strong>.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="coding-java-dsa-tricky">
+        <button type="button" class="listen-btn" data-lecture-listen="coding-java-dsa-tricky">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 10m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="coding-java-dsa-tricky" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="coding-java-dsa-tricky">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="coding-java-dsa-tricky">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: Traps 1-6 -->
+    <section class="content-section">
+      <h2>🧩 1. Part A (Traps 1–6): JVM, Overloading, Strings &amp; Hash Keys</h2>
+      <p>
+        In "What does this print?" and PR-review rounds, interviewers present 8–10 lines of deceptively innocent Java code that triggers subtle compile-time resolution rules, boxing caches, or memory leaks.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="230" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">FOUR HIGH-FREQUENCY JAVA MEMORY &amp; SEMANTIC TRAPS</text>
+
+            <rect x="24" y="54" width="166" height="164" rx="7" fill="var(--surface)" stroke="var(--action)" stroke-width="1.4"/>
+            <text x="107" y="76" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Integer Cache</text>
+            <text x="107" y="102" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10">-128 .. 127 =&gt; == true</text>
+            <text x="107" y="124" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10">128 == 128 =&gt; false</text>
+            <text x="107" y="160" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Fix: Objects.equals()</text>
+
+            <rect x="204" y="54" width="166" height="164" rx="7" fill="var(--surface)" stroke="var(--coding)" stroke-width="1.4"/>
+            <text x="287" y="76" text-anchor="middle" fill="var(--coding)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">String Folding</text>
+            <text x="287" y="102" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10">"a"+"b" -&gt; Pool</text>
+            <text x="287" y="124" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10">var+"b" -&gt; Heap</text>
+            <text x="287" y="160" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Fix: .equals() always</text>
+
+            <rect x="384" y="54" width="170" height="164" rx="7" fill="var(--surface)" stroke="var(--warning)" stroke-width="1.4"/>
+            <text x="469" y="76" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Mutable Set Key</text>
+            <text x="469" y="102" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">add() hashes bucket 3</text>
+            <text x="469" y="124" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5">mutate -&gt; hash bucket 9</text>
+            <text x="469" y="160" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Orphaned Heap Leak!</text>
+
+            <rect x="568" y="54" width="168" height="164" rx="7" fill="var(--surface)" stroke="var(--hld)" stroke-width="1.4"/>
+            <text x="652" y="76" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Fintech Float Bug</text>
+            <text x="652" y="102" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5">0.1 + 0.2 = 0.30000004</text>
+            <text x="652" y="124" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="9.5">BigDecimal("0.1")</text>
+            <text x="652" y="160" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Or long minorUnits</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Memory &amp; precision traps tested repeatedly in Java code-review and live debugging interviews.</div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — Classic Traps 1–6 (Boxing, Overloading, Strings, finally, HashSet, Init Order)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">// TRAP 1: Integer Cache (-128..127)</span>
+<span class="type">Integer</span> a = <span class="num">127</span>, b = <span class="num">127</span>;
+<span class="type">Integer</span> c = <span class="num">128</span>, d = <span class="num">128</span>;
+<span class="type">System</span>.out.<span class="fn">println</span>(a == b);      <span class="comment">// true  (cached inside IntegerCache)</span>
+<span class="type">System</span>.out.<span class="fn">println</span>(c == d);      <span class="comment">// false (two distinct Heap Integer objects!)</span>
+<span class="type">System</span>.out.<span class="fn">println</span>(c.<span class="fn">equals</span>(d)); <span class="comment">// true  (ALWAYS use .equals() for boxed wrappers!)</span>
+
+<span class="comment">// TRAP 2: Method Overloading Specificity on null</span>
+<span class="kw">static</span> <span class="kw">void</span> <span class="fn">foo</span>(<span class="type">Object</span> o) { <span class="type">System</span>.out.<span class="fn">println</span>(<span class="str">"Object"</span>); }
+<span class="kw">static</span> <span class="kw">void</span> <span class="fn">foo</span>(<span class="type">String</span> s) { <span class="type">System</span>.out.<span class="fn">println</span>(<span class="str">"String"</span>); }
+<span class="comment">// foo(null); -&gt; prints "String" (most specific subtype wins!)</span>
+<span class="comment">// BUT add `static void foo(StringBuilder sb)` -&gt; COMPILE ERROR: reference to foo is ambiguous!</span>
+
+<span class="comment">// TRAP 3: String '+' Compile-Time Constant Folding vs Runtime Heap Concatenation</span>
+<span class="type">String</span> s1 = <span class="str">"java"</span> + <span class="str">"21"</span>; <span class="comment">// Folded by javac into String Pool literal "java21"</span>
+<span class="type">String</span> prefix = <span class="str">"java"</span>;
+<span class="type">String</span> s2 = prefix + <span class="str">"21"</span>; <span class="comment">// Runtime StringConcatFactory (invokedynamic) -&gt; new Heap String!</span>
+<span class="type">System</span>.out.<span class="fn">println</span>(s1 == <span class="str">"java21"</span>); <span class="comment">// true</span>
+<span class="type">System</span>.out.<span class="fn">println</span>(s2 == <span class="str">"java21"</span>); <span class="comment">// false!</span>
+
+<span class="comment">// TRAP 4: finally Overriding return &amp; Swallowing Exceptions</span>
+<span class="kw">static</span> <span class="kw">int</span> <span class="fn">trickyFinally</span>() {
+    <span class="kw">try</span> {
+        <span class="kw">if</span> (<span class="kw">true</span>) <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalStateException</span>(<span class="str">"Boom!"</span>);
+        <span class="kw">return</span> <span class="num">1</span>;
+    } <span class="kw">finally</span> {
+        <span class="kw">return</span> <span class="num">2</span>; <span class="comment">// PRINTS 2 and SILENTLY SWALLOWS IllegalStateException! Never return in finally!</span>
+    }
+}
+
+<span class="comment">// TRAP 5: Mutable Key Corrupting HashSet / HashMap</span>
+<span class="kw">final</span> <span class="kw">class</span> <span class="type">MutableUser</span> {
+    <span class="type">String</span> id;
+    <span class="type">MutableUser</span>(<span class="type">String</span> id) { <span class="kw">this</span>.id = id; }
+    <span class="type">@Override</span> <span class="kw">public</span> <span class="kw">int</span> <span class="fn">hashCode</span>() { <span class="kw">return</span> <span class="type">Objects</span>.<span class="fn">hashCode</span>(id); }
+    <span class="type">@Override</span> <span class="kw">public</span> <span class="kw">boolean</span> <span class="fn">equals</span>(<span class="type">Object</span> o) {
+        <span class="kw">return</span> o <span class="kw">instanceof</span> <span class="type">MutableUser</span> u &amp;&amp; <span class="type">Objects</span>.<span class="fn">equals</span>(id, u.id);
+    }
+}
+<span class="type">Set</span>&lt;<span class="type">MutableUser</span>&gt; set = <span class="kw">new</span> <span class="type">HashSet</span>&lt;&gt;();
+<span class="type">MutableUser</span> u = <span class="kw">new</span> <span class="type">MutableUser</span>(<span class="str">"u1"</span>);
+set.<span class="fn">add</span>(u);
+u.id = <span class="str">"u2"</span>; <span class="comment">// Hash bucket changed after insert!</span>
+<span class="type">System</span>.out.<span class="fn">println</span>(set.<span class="fn">contains</span>(u)); <span class="comment">// false! Cannot even remove(u) -&gt; permanent memory leak!</span>
+
+<span class="comment">// TRAP 6: Static &amp; Instance Initialization Order in Inheritance</span>
+<span class="kw">class</span> <span class="type">Parent</span> {
+    <span class="kw">static</span> { <span class="type">System</span>.out.<span class="fn">print</span>(<span class="str">"1:ParentStatic "</span>); }
+    { <span class="type">System</span>.out.<span class="fn">print</span>(<span class="str">"3:ParentInst "</span>); }
+    <span class="type">Parent</span>() { <span class="type">System</span>.out.<span class="fn">print</span>(<span class="str">"4:ParentCtor "</span>); }
+}
+<span class="kw">class</span> <span class="type">Child</span> <span class="kw">extends</span> <span class="type">Parent</span> {
+    <span class="kw">static</span> { <span class="type">System</span>.out.<span class="fn">print</span>(<span class="str">"2:ChildStatic "</span>); }
+    { <span class="type">System</span>.out.<span class="fn">print</span>(<span class="str">"5:ChildInst "</span>); }
+    <span class="type">Child</span>() { <span class="type">System</span>.out.<span class="fn">print</span>(<span class="str">"6:ChildCtor"</span>); }
+}
+<span class="comment">// new Child() outputs: 1:ParentStatic 2:ChildStatic 3:ParentInst 4:ParentCtor 5:ChildInst 6:ChildCtor</span></pre>
+      </div>
+    </section>
+
+    <!-- Section 2: Traps 7-12 -->
+    <section class="content-section">
+      <h2>🚨 2. Part A (Traps 7–12): Money Precision, Concurrency &amp; Spring Gotchas</h2>
+      <p>
+        Traps 7 through 12 represent real production incidents—silent financial rounding drift, <code>ConcurrentHashMap</code> bin-lock deadlocks, dropped <code>@Async</code> failures, frozen prototype beans, and <code>ThreadLocal</code> pool leaks.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 / Spring Boot 3 — Traps 7–12 (BigDecimal, CHM, @Async, Prototype, Lists, ThreadLocal)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.math.<span class="type">BigDecimal</span>;
+<span class="kw">import</span> java.math.<span class="type">RoundingMode</span>;
+<span class="kw">import</span> java.util.*;
+<span class="kw">import</span> java.util.concurrent.<span class="type">CompletableFuture</span>;
+<span class="kw">import</span> java.util.concurrent.<span class="type">ConcurrentHashMap</span>;
+<span class="kw">import</span> org.springframework.beans.factory.<span class="type">ObjectProvider</span>;
+<span class="kw">import</span> org.springframework.context.annotation.<span class="type">Scope</span>;
+<span class="kw">import</span> org.springframework.scheduling.annotation.<span class="type">Async</span>;
+<span class="kw">import</span> org.springframework.stereotype.<span class="type">Service</span>;
+
+<span class="comment">// TRAP 7: Double 0.1 + 0.2 != 0.3 Money Precision Bug!</span>
+<span class="kw">double</span> bad = <span class="num">0.1</span> + <span class="num">0.2</span>; <span class="comment">// 0.30000000000000004 (IEEE-754 binary floating-point rounding error!)</span>
+<span class="comment">// BAD: new BigDecimal(0.1) preserves binary float inaccuracy -&gt; 0.10000000000000000555...</span>
+<span class="comment">// GOOD: Construct BigDecimal from String OR store integer minor units (long cents/paise)!</span>
+<span class="type">BigDecimal</span> a = <span class="kw">new</span> <span class="type">BigDecimal</span>(<span class="str">"0.1"</span>);
+<span class="type">BigDecimal</span> b = <span class="kw">new</span> <span class="type">BigDecimal</span>(<span class="str">"0.2"</span>);
+<span class="type">BigDecimal</span> tax = <span class="kw">new</span> <span class="type">BigDecimal</span>(<span class="str">"2.555"</span>).<span class="fn">setScale</span>(<span class="num">2</span>, <span class="type">RoundingMode</span>.<span class="type">HALF_EVEN</span>); <span class="comment">// 2.56 Banker's Rounding</span>
+<span class="kw">long</span> exactMinorUnits = <span class="num">10L</span> + <span class="num">20L</span>; <span class="comment">// 30 cents/paise — zero rounding drift, fastest CPU math</span>
+
+<span class="comment">// TRAP 8: ConcurrentHashMap Null Rejection &amp; Recursive computeIfAbsent Deadlock/Crash</span>
+<span class="type">ConcurrentHashMap</span>&lt;<span class="type">String</span>, <span class="type">String</span>&gt; chm = <span class="kw">new</span> <span class="type">ConcurrentHashMap</span>&lt;&gt;();
+<span class="comment">// chm.put("k", null); -&gt; NullPointerException! (null would make get() ambiguous under concurrency)</span>
+<span class="comment">// "Aa" and "BB" both have hashCode() == 2112 -&gt; same hash bin!</span>
+<span class="comment">// Calling chm.computeIfAbsent("Aa", k -&gt; chm.put("BB", "v")) throws IllegalStateException: Recursive update!</span>
+
+<span class="comment">// TRAP 9: Spring @Async void Swallowing Exceptions Silently</span>
+<span class="type">@Service</span>
+<span class="kw">class</span> <span class="type">AuditMailer</span> {
+    <span class="type">@Async</span> <span class="comment">// Runs on TaskExecutor thread; HTTP caller NEVER sees RuntimeException thrown here!</span>
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">sendVoid</span>(<span class="type">String</span> msg) { <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalStateException</span>(<span class="str">"SMTP down"</span>); }
+
+    <span class="comment">// FIX: Return CompletableFuture&lt;Void&gt; OR configure global AsyncUncaughtExceptionHandler!</span>
+    <span class="type">@Async</span>
+    <span class="kw">public</span> <span class="type">CompletableFuture</span>&lt;<span class="type">Void</span>&gt; <span class="fn">sendAsync</span>(<span class="type">String</span> msg) {
+        <span class="kw">return</span> <span class="type">CompletableFuture</span>.<span class="fn">completedFuture</span>(<span class="kw">null</span>);
+    }
+}
+
+<span class="comment">// TRAP 10: Spring Singleton Holding @Scope("prototype") Bean Once</span>
+<span class="type">@Service</span>
+<span class="kw">class</span> <span class="type">CheckoutFacade</span> {
+    <span class="comment">// BUG: Injecting PrototypeBean directly injects ONE frozen instance at app startup!</span>
+    <span class="comment">// FIX: Inject ObjectProvider&lt;PrototypeBean&gt; and call provider.getObject() per request</span>
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">ObjectProvider</span>&lt;<span class="type">RequestContextBean</span>&gt; protoProvider;
+    <span class="type">CheckoutFacade</span>(<span class="type">ObjectProvider</span>&lt;<span class="type">RequestContextBean</span>&gt; protoProvider) {
+        <span class="kw">this</span>.protoProvider = protoProvider;
+    }
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">handle</span>() {
+        <span class="type">RequestContextBean</span> fresh = protoProvider.<span class="fn">getObject</span>(); <span class="comment">// Fresh prototype per call!</span>
+    }
+}
+
+<span class="comment">// TRAP 11: Arrays.asList() vs List.of()</span>
+<span class="type">String</span>[] raw = {<span class="str">"a"</span>, <span class="str">"b"</span>};
+<span class="type">List</span>&lt;<span class="type">String</span>&gt; fixed = <span class="type">Arrays</span>.<span class="fn">asList</span>(raw);
+fixed.<span class="fn">set</span>(<span class="num">0</span>, <span class="str">"z"</span>); <span class="comment">// SUCCEEDS and mutates raw[0] -&gt; "z"!</span>
+<span class="comment">// fixed.add("c"); -&gt; UnsupportedOperationException! (Allows nulls, fixed size)</span>
+<span class="type">List</span>&lt;<span class="type">String</span>&gt; immutable = <span class="type">List</span>.<span class="fn">of</span>(<span class="str">"a"</span>, <span class="str">"b"</span>); <span class="comment">// Unmodifiable, NO nulls (List.of(null) -&gt; NPE!)</span>
+
+<span class="comment">// TRAP 12: ThreadLocal Leak in Fixed Thread Pools (Missing remove())</span>
+<span class="kw">class</span> <span class="type">TenantContext</span> {
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">final</span> <span class="type">ThreadLocal</span>&lt;<span class="type">String</span>&gt; <span class="type">TENANT</span> = <span class="kw">new</span> <span class="type">ThreadLocal</span>&lt;&gt;();
+    <span class="kw">public</span> <span class="kw">static</span> <span class="kw">void</span> <span class="fn">withTenant</span>(<span class="type">String</span> tenantId, <span class="type">Runnable</span> work) {
+        <span class="type">TENANT</span>.<span class="fn">set</span>(tenantId);
+        <span class="kw">try</span> {
+            work.<span class="fn">run</span>();
+        } <span class="kw">finally</span> {
+            <span class="type">TENANT</span>.<span class="fn">remove</span>(); <span class="comment">// MANDATORY! Pooled threads never die &amp; leak tenantId to next request!</span>
+        }
+    }
+}</pre>
+      </div>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>List Factory / Wrapper</th>
+            <th>Allows <code>null</code>?</th>
+            <th><code>set()</code> Allowed?</th>
+            <th><code>add()</code> / <code>remove()</code>?</th>
+            <th>Backed by Original Array?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>Arrays.asList(arr)</code></strong></td>
+            <td>Yes</td>
+            <td>Yes (mutates <code>arr</code>!)</td>
+            <td>No (<code>UnsupportedOperationException</code>)</td>
+            <td><strong>Yes</strong> (bidirectional mutation!)</td>
+          </tr>
+          <tr>
+            <td><strong><code>List.of(a, b)</code></strong></td>
+            <td><strong>No</strong> (throws NPE even on <code>contains(null)</code>)</td>
+            <td>No</td>
+            <td>No</td>
+            <td>No (truly unmodifiable copy)</td>
+          </tr>
+          <tr>
+            <td><strong><code>Collections.unmodifiableList(list)</code></strong></td>
+            <td>Yes (if underlying allows)</td>
+            <td>No (read-only view)</td>
+            <td>No</td>
+            <td>Yes (mutations to source list reflect in view!)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 3: Streams 1-6 -->
+    <section class="content-section">
+      <h2>🌊 3. Part B (1–6): Java Streams Live Coding Suite — Grouping &amp; Windows</h2>
+      <p>
+        All 12 Streams solutions below compile cleanly on Java 21 without external dependencies and highlight collector composition, comparator tie-breaking, and downstream reductions.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — StreamsSuitePart1.java (Problems 1–6: Anagrams, Top-K, Sliding Window, Grouping)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.*;
+<span class="kw">import</span> java.util.function.<span class="type">Function</span>;
+<span class="kw">import</span> java.util.stream.*;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">StreamsSuitePart1</span> {
+    <span class="kw">public</span> <span class="kw">record</span> <span class="type">Employee</span>(<span class="type">String</span> name, <span class="type">String</span> dept, <span class="kw">int</span> age, <span class="kw">long</span> salary) {}
+
+    <span class="comment">// 1. Group Anagrams (Preserving insertion group order via LinkedHashMap)</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">List</span>&lt;<span class="type">List</span>&lt;<span class="type">String</span>&gt;&gt; <span class="fn">groupAnagrams</span>(<span class="type">List</span>&lt;<span class="type">String</span>&gt; words) {
+        <span class="kw">return</span> <span class="kw">new</span> <span class="type">ArrayList</span>&lt;&gt;(words.<span class="fn">stream</span>()
+                .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">groupingBy</span>(
+                        w -&gt; w.<span class="fn">chars</span>().<span class="fn">sorted</span>()
+                                .<span class="fn">collect</span>(<span class="type">StringBuilder</span>::<span class="kw">new</span>, <span class="type">StringBuilder</span>::appendCodePoint, <span class="type">StringBuilder</span>::append)
+                                .<span class="fn">toString</span>(),
+                        <span class="type">LinkedHashMap</span>::<span class="kw">new</span>,
+                        <span class="type">Collectors</span>.<span class="fn">toList</span>()
+                )).<span class="fn">values</span>());
+    }
+
+    <span class="comment">// 2. Top-K Frequent Elements (Sorted count desc, tie-broken lexicographically)</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">List</span>&lt;<span class="type">String</span>&gt; <span class="fn">topKFrequent</span>(<span class="type">List</span>&lt;<span class="type">String</span>&gt; items, <span class="kw">int</span> k) {
+        <span class="kw">return</span> items.<span class="fn">stream</span>()
+                .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">groupingBy</span>(<span class="type">Function</span>.<span class="fn">identity</span>(), <span class="type">Collectors</span>.<span class="fn">counting</span>()))
+                .<span class="fn">entrySet</span>().<span class="fn">stream</span>()
+                .<span class="fn">sorted</span>(<span class="type">Map</span>.<span class="type">Entry</span>.&lt;<span class="type">String</span>, <span class="type">Long</span>&gt;<span class="fn">comparingByValue</span>(<span class="type">Comparator</span>.<span class="fn">reverseOrder</span>())
+                        .<span class="fn">thenComparing</span>(<span class="type">Map</span>.<span class="type">Entry</span>.<span class="fn">comparingByKey</span>()))
+                .<span class="fn">limit</span>(k)
+                .<span class="fn">map</span>(<span class="type">Map</span>.<span class="type">Entry</span>::getKey)
+                .<span class="fn">toList</span>();
+    }
+
+    <span class="comment">// 3. Sliding Window Average of Size k (Note: use O(N) prefix-sum if k is large!)</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">List</span>&lt;<span class="type">Double</span>&gt; <span class="fn">slidingWindowAverage</span>(<span class="kw">int</span>[] nums, <span class="kw">int</span> k) {
+        <span class="kw">if</span> (k &lt;= <span class="num">0</span> || k &gt; nums.length) <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Invalid window k"</span>);
+        <span class="kw">return</span> <span class="type">IntStream</span>.<span class="fn">rangeClosed</span>(<span class="num">0</span>, nums.length - k)
+                .<span class="fn">mapToObj</span>(i -&gt; <span class="type">Arrays</span>.<span class="fn">stream</span>(nums, i, i + k).<span class="fn">average</span>().<span class="fn">orElse</span>(<span class="num">0.0</span>))
+                .<span class="fn">toList</span>();
+    }
+
+    <span class="comment">// 4. Word Frequency Sorted Count Desc, Alphabetical Ties</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">List</span>&lt;<span class="type">Map</span>.<span class="type">Entry</span>&lt;<span class="type">String</span>, <span class="type">Long</span>&gt;&gt; <span class="fn">sortedWordFrequency</span>(<span class="type">String</span> sentence) {
+        <span class="kw">return</span> <span class="type">Arrays</span>.<span class="fn">stream</span>(sentence.<span class="fn">toLowerCase</span>(<span class="type">Locale</span>.<span class="type">ROOT</span>).<span class="fn">split</span>(<span class="str">"[^a-z0-9]+"</span>))
+                .<span class="fn">filter</span>(s -&gt; !s.<span class="fn">isBlank</span>())
+                .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">groupingBy</span>(<span class="type">Function</span>.<span class="fn">identity</span>(), <span class="type">Collectors</span>.<span class="fn">counting</span>()))
+                .<span class="fn">entrySet</span>().<span class="fn">stream</span>()
+                .<span class="fn">sorted</span>(<span class="type">Map</span>.<span class="type">Entry</span>.&lt;<span class="type">String</span>, <span class="type">Long</span>&gt;<span class="fn">comparingByValue</span>().<span class="fn">reversed</span>()
+                        .<span class="fn">thenComparing</span>(<span class="type">Map</span>.<span class="type">Entry</span>.<span class="fn">comparingByKey</span>()))
+                .<span class="fn">toList</span>();
+    }
+
+    <span class="comment">// 5. Multi-Level groupingBy (Department -&gt; Age Bracket -&gt; Employee Names)</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">List</span>&lt;<span class="type">String</span>&gt;&gt;&gt; <span class="fn">groupByDeptAndAgeTier</span>(<span class="type">List</span>&lt;<span class="type">Employee</span>&gt; emps) {
+        <span class="kw">return</span> emps.<span class="fn">stream</span>()
+                .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">groupingBy</span>(
+                        <span class="type">Employee</span>::dept,
+                        <span class="type">Collectors</span>.<span class="fn">groupingBy</span>(
+                                e -&gt; e.<span class="fn">age</span>() &lt; <span class="num">30</span> ? <span class="str">"UNDER_30"</span> : <span class="str">"30_PLUS"</span>,
+                                <span class="type">Collectors</span>.<span class="fn">mapping</span>(<span class="type">Employee</span>::name, <span class="type">Collectors</span>.<span class="fn">toList</span>())
+                        )
+                ));
+    }
+
+    <span class="comment">// 6. Partitioning &amp; Downstream Summary Statistics (Single Pass)</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">Map</span>&lt;<span class="type">Boolean</span>, <span class="type">LongSummaryStatistics</span>&gt; <span class="fn">partitionHighEarners</span>(<span class="type">List</span>&lt;<span class="type">Employee</span>&gt; emps) {
+        <span class="kw">return</span> emps.<span class="fn">stream</span>()
+                .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">partitioningBy</span>(
+                        e -&gt; e.<span class="fn">salary</span>() &gt;= <span class="num">120_000L</span>,
+                        <span class="type">Collectors</span>.<span class="fn">summarizingLong</span>(<span class="type">Employee</span>::salary)
+                ));
+    }
+}</pre>
+      </div>
+
+      <div class="info-box tip">
+        <div class="box-title">💡 Algorithmic Follow-Up on Problem 3 (Sliding Window Average)</div>
+        <p>
+          For small windows, <code>IntStream.rangeClosed(0, nums.length - k)</code> reads clearly in 3 lines—but runs in <code>O(N &times; k)</code> time. If an interviewer asks for <code>O(N)</code> on massive arrays, maintain a running <code>double windowSum</code> (add <code>nums[i]</code>, subtract <code>nums[i - k]</code>) or compute a prefix-sum array first!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 4: Streams 7-12 -->
+    <section class="content-section">
+      <h2>⚡ 4. Part B (7–12): Custom Collectors, <code>teeing</code>, Map Merge &amp; Deduplication</h2>
+      <p>
+        Senior interviewers push beyond <code>filter</code> and <code>map</code>—expect questions requiring a parallel-safe custom <code>Collector</code>, single-pass <code>Collectors.teeing</code>, map merging, multi-level flattening, and order-preserving deduplication.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — StreamsSuitePart2.java (Problems 7–12: Custom Collector, teeing, Merging, Dedup)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.time.<span class="type">Instant</span>;
+<span class="kw">import</span> java.util.*;
+<span class="kw">import</span> java.util.function.<span class="type">BinaryOperator</span>;
+<span class="kw">import</span> java.util.function.<span class="type">Function</span>;
+<span class="kw">import</span> java.util.stream.*;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">StreamsSuitePart2</span> {
+    <span class="kw">public</span> <span class="kw">record</span> <span class="type">Employee</span>(<span class="type">String</span> name, <span class="type">String</span> dept, <span class="kw">int</span> age, <span class="kw">long</span> salary) {}
+    <span class="kw">public</span> <span class="kw">record</span> <span class="type">MinMax</span>(<span class="kw">long</span> min, <span class="kw">long</span> max) {}
+    <span class="kw">public</span> <span class="kw">record</span> <span class="type">OrderItem</span>(<span class="type">String</span> sku, <span class="kw">long</span> priceCents, <span class="kw">int</span> qty) {}
+    <span class="kw">public</span> <span class="kw">record</span> <span class="type">Order</span>(<span class="type">String</span> customerId, <span class="type">List</span>&lt;<span class="type">OrderItem</span>&gt; items) {}
+    <span class="kw">public</span> <span class="kw">record</span> <span class="type">Txn</span>(<span class="type">String</span> txnId, <span class="kw">long</span> amountCents, <span class="type">Instant</span> updatedAt) {}
+
+    <span class="comment">// 7. Custom Thread-Safe Parallel Collector -&gt; Immutable List</span>
+    <span class="kw">public</span> <span class="kw">static</span> &lt;<span class="type">T</span>&gt; <span class="type">Collector</span>&lt;<span class="type">T</span>, <span class="type">ArrayList</span>&lt;<span class="type">T</span>&gt;, <span class="type">List</span>&lt;<span class="type">T</span>&gt;&gt; <span class="fn">toImmutableList</span>() {
+        <span class="kw">return</span> <span class="type">Collector</span>.<span class="fn">of</span>(
+                <span class="type">ArrayList</span>::<span class="kw">new</span>,
+                <span class="type">ArrayList</span>::add,
+                (left, right) -&gt; { left.<span class="fn">addAll</span>(right); <span class="kw">return</span> left; }, <span class="comment">// Parallel combiner!</span>
+                <span class="type">Collections</span>::unmodifiableList
+        );
+    }
+
+    <span class="comment">// 8. Collectors.teeing (Single-Pass Min &amp; Max without consuming stream twice!)</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">MinMax</span> <span class="fn">salaryRange</span>(<span class="type">List</span>&lt;<span class="type">Employee</span>&gt; emps) {
+        <span class="kw">return</span> emps.<span class="fn">stream</span>().<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">teeing</span>(
+                <span class="type">Collectors</span>.<span class="fn">minBy</span>(<span class="type">Comparator</span>.<span class="fn">comparingLong</span>(<span class="type">Employee</span>::salary)),
+                <span class="type">Collectors</span>.<span class="fn">maxBy</span>(<span class="type">Comparator</span>.<span class="fn">comparingLong</span>(<span class="type">Employee</span>::salary)),
+                (minOpt, maxOpt) -&gt; <span class="kw">new</span> <span class="type">MinMax</span>(
+                        minOpt.<span class="fn">map</span>(<span class="type">Employee</span>::salary).<span class="fn">orElse</span>(<span class="num">0L</span>),
+                        maxOpt.<span class="fn">map</span>(<span class="type">Employee</span>::salary).<span class="fn">orElse</span>(<span class="num">0L</span>)
+                )
+        ));
+    }
+
+    <span class="comment">// 9. Merging Two Maps Cleanly (Stream.concat + toMap AND Map.merge)</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">Long</span>&gt; <span class="fn">mergeCurrencyTotals</span>(<span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">Long</span>&gt; a, <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">Long</span>&gt; b) {
+        <span class="comment">// Functional stream approach:</span>
+        <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">Long</span>&gt; viaStream = <span class="type">Stream</span>.<span class="fn">concat</span>(a.<span class="fn">entrySet</span>().<span class="fn">stream</span>(), b.<span class="fn">entrySet</span>().<span class="fn">stream</span>())
+                .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">toMap</span>(<span class="type">Map</span>.<span class="type">Entry</span>::getKey, <span class="type">Map</span>.<span class="type">Entry</span>::getValue, <span class="type">Long</span>::sum));
+        <span class="comment">// Equivalent imperative Map.merge:</span>
+        <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">Long</span>&gt; viaMerge = <span class="kw">new</span> <span class="type">HashMap</span>&lt;&gt;(a);
+        b.<span class="fn">forEach</span>((currency, amt) -&gt; viaMerge.<span class="fn">merge</span>(currency, amt, <span class="type">Long</span>::sum));
+        <span class="kw">return</span> viaStream;
+    }
+
+    <span class="comment">// 10. Flattening Nested Orders -&gt; Top N Highest-Spending Customers</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">List</span>&lt;<span class="type">Map</span>.<span class="type">Entry</span>&lt;<span class="type">String</span>, <span class="type">Long</span>&gt;&gt; <span class="fn">topSpendingCustomers</span>(<span class="type">List</span>&lt;<span class="type">Order</span>&gt; orders, <span class="kw">int</span> n) {
+        <span class="kw">return</span> orders.<span class="fn">stream</span>()
+                .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">groupingBy</span>(
+                        <span class="type">Order</span>::customerId,
+                        <span class="type">Collectors</span>.<span class="fn">summingLong</span>(o -&gt; o.<span class="fn">items</span>().<span class="fn">stream</span>()
+                                .<span class="fn">mapToLong</span>(i -&gt; i.<span class="fn">priceCents</span>() * i.<span class="fn">qty</span>()).<span class="fn">sum</span>())
+                ))
+                .<span class="fn">entrySet</span>().<span class="fn">stream</span>()
+                .<span class="fn">sorted</span>(<span class="type">Map</span>.<span class="type">Entry</span>.&lt;<span class="type">String</span>, <span class="type">Long</span>&gt;<span class="fn">comparingByValue</span>().<span class="fn">reversed</span>())
+                .<span class="fn">limit</span>(n)
+                .<span class="fn">toList</span>();
+    }
+
+    <span class="comment">// 11. First Non-Repeating Character (LinkedHashMap preserves insertion order!)</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">Optional</span>&lt;<span class="type">Character</span>&gt; <span class="fn">firstNonRepeatingChar</span>(<span class="type">String</span> input) {
+        <span class="kw">return</span> input.<span class="fn">chars</span>()
+                .<span class="fn">mapToObj</span>(c -&gt; (<span class="kw">char</span>) c)
+                .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">groupingBy</span>(<span class="type">Function</span>.<span class="fn">identity</span>(), <span class="type">LinkedHashMap</span>::<span class="kw">new</span>, <span class="type">Collectors</span>.<span class="fn">counting</span>()))
+                .<span class="fn">entrySet</span>().<span class="fn">stream</span>()
+                .<span class="fn">filter</span>(e -&gt; e.<span class="fn">getValue</span>() == <span class="num">1L</span>)
+                .<span class="fn">map</span>(<span class="type">Map</span>.<span class="type">Entry</span>::getKey)
+                .<span class="fn">findFirst</span>();
+    }
+
+    <span class="comment">// 12. Deduplicate Records by Key Keeping Latest Timestamp</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">Txn</span>&gt; <span class="fn">latestTransactionPerId</span>(<span class="type">List</span>&lt;<span class="type">Txn</span>&gt; txns) {
+        <span class="kw">return</span> txns.<span class="fn">stream</span>()
+                .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">toMap</span>(
+                        <span class="type">Txn</span>::txnId,
+                        <span class="type">Function</span>.<span class="fn">identity</span>(),
+                        <span class="type">BinaryOperator</span>.<span class="fn">maxBy</span>(<span class="type">Comparator</span>.<span class="fn">comparing</span>(<span class="type">Txn</span>::updatedAt))
+                ));
+    }
+}</pre>
+      </div>
+
+      <div class="info-box note">
+        <div class="box-title">ℹ️ Why <code>LinkedHashMap::new</code> Matters in Anagrams &amp; First Unique Char</div>
+        <p>
+          Standard <code>Collectors.groupingBy(classifier)</code> uses a <code>HashMap</code> under the hood, discarding encounter order completely. Passing <code>LinkedHashMap::new</code> as the map factory preserves the exact first-seen character order in Problem 11 (<code>firstNonRepeatingChar</code>) and deterministic group order in Problem 1!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 5: Flashcards -->
+    <section class="content-section">
+      <h2>🎯 5. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Why does fintech Java code NEVER use <code>new BigDecimal(0.1)</code> even when using <code>BigDecimal</code>?</div>
+          <div class="answer">
+            Because passing a <code>double</code> literal <code>0.1</code> passes the exact IEEE-754 binary approximation (<code>0.100000000000000005551115123...</code>) straight into the constructor! Always construct via <code>new BigDecimal("0.1")</code> or <code>BigDecimal.valueOf(0.1)</code> (which uses <code>Double.toString</code>), or store exact <code>long</code> minor units (cents/paise).
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: Why did <code>chm.computeIfAbsent("Aa", k -&gt; chm.put("BB", "v"))</code> throw <code>IllegalStateException: Recursive update</code>?</div>
+          <div class="answer">
+            <code>"Aa".hashCode()</code> and <code>"BB".hashCode()</code> both evaluate to <code>2112</code>, mapping them to the exact same hash bucket! Since <code>ConcurrentHashMap</code> locks per bucket bin during <code>computeIfAbsent</code>, attempting to modify another key landing in the same bin on the same thread detects re-entrant bin mutation and throws <code>IllegalStateException</code> (preventing deadlock).
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: In <code>Collector.of(...)</code>, what breaks if you write a combiner like <code>(left, right) -&gt; left</code> when used on <code>parallelStream()</code>?</div>
+          <div class="answer">
+            During parallel execution, the stream splits elements across multiple worker threads, each creating its own accumulator container via the supplier. A broken combiner drops every worker's partial results except <code>left</code>! Always merge <code>left.addAll(right); return left;</code> when building parallel-safe collectors.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: How do Java 21 <code>ScopedValue</code>s (preview) improve upon <code>ThreadLocal</code> for request/tenant context propagation?</div>
+          <div class="answer">
+            <code>ThreadLocal</code> is mutable, requires manual <code>finally { remove(); }</code> cleanup to avoid pool leaks, and copies parent maps expensively across millions of Virtual Threads. <code>ScopedValue</code> is immutable, strictly bounded to a dynamic lexical block (<code>ScopedValue.where(KEY, val).run(...)</code>), automatically unbinds when the block exits, and shares cleanly across structured child Virtual Threads in O(1) memory!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Tricky Traps &amp; Streams Suite</h3>
+      <ul>
+        <li><strong>Equality &amp; Precision:</strong> Always use <code>.equals()</code> on boxed wrappers and Strings; use <code>new BigDecimal("...")</code> + <code>HALF_EVEN</code> or <code>long minorUnits</code> for money.</li>
+        <li><strong>Collections &amp; Concurrency:</strong> Never mutate map/set keys; guard <code>ThreadLocal</code> with <code>finally { remove(); }</code>; remember <code>ConcurrentHashMap</code> rejects nulls and recursive same-bin updates.</li>
+        <li><strong>Spring Gotchas:</strong> Return <code>CompletableFuture</code> on <code>@Async</code> for error visibility; inject <code>ObjectProvider&lt;T&gt;</code> when reading prototype beans from singletons.</li>
+        <li><strong>Streams Fluency:</strong> Master <code>LinkedHashMap</code> order preservation, multi-level <code>groupingBy</code>, <code>Collectors.teeing</code>, parallel-safe <code>Collector.of</code>, and <code>toMap</code> merge conflicts.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="coding-spring-machine.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">21 · Idempotent Payment API, @RateLimited &amp; Outbox</span>
+      </a>
+      <a href="hld-kyc-document.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">23 · Real-Time KYC Pipeline &amp; Document Service</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 22 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

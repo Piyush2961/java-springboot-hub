@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SDE-2 War Stories, Prod Incidents &amp; Worst-Case Grill Sheet — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld" class="active">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#hld">HLD &amp; Resume</a>
+      <span class="separator">›</span>
+      <span class="current">26 · SDE-2 War Stories, Prod Incidents &amp; Worst-Case Grill Sheet</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge hld">Track 06 · HLD &amp; Resume</span>
+      <h1>SDE-2 War Stories, Prod Incidents &amp; Worst-Case Grill Sheet</h1>
+      <p class="subtitle">
+        Your final Bar-Raiser command center: <strong>8 Worst-Case Production Incident War Rooms</strong> with exact diagnostic commands &amp; fixes, <strong>Piyush Kumar's Resume STAR Story Bank</strong> (GoTo OneKYC + Majid Al Futtaim Payments) with follow-up tradeoff defenses, and a <strong>30-Question "No Mercy" Rapid-Fire Grill Checklist</strong>.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="behavioral-troubleshooting">
+        <button type="button" class="listen-btn" data-lecture-listen="behavioral-troubleshooting">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 10m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="behavioral-troubleshooting" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="behavioral-troubleshooting">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="behavioral-troubleshooting">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: 8 Production Incident War Rooms -->
+    <section class="content-section">
+      <h2>🚨 1. Part 1 — 8 Worst-Case Production Incident War Rooms</h2>
+      <p>
+        Bar-raiser interviewers rarely ask textbook definitions—they drop you into a broken production cluster at 2 AM and watch whether you inspect telemetry systematically before guessing. Master the exact diagnostic commands, metrics, root causes, and structural fixes for all 8 failures below.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 860 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="8" width="844" height="264" rx="12" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="430" y="32" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">2 AM PRODUCTION INCIDENT TRIAGE MAP (SYMPTOM → METRIC → ROOT CAUSE → FIX)</text>
+
+            <rect x="24" y="52" width="194" height="96" rx="7" fill="rgba(251,113,133,0.1)" stroke="var(--hld)"/>
+            <text x="121" y="74" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">1. OOMKilled (Exit 137)</text>
+            <text x="121" y="93" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Heap 60% → RSS &gt; cgroup</text>
+            <text x="121" y="111" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">jcmd VM.native_memory</text>
+            <text x="121" y="130" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="8.2">Cap DirectMem/Metaspace</text>
+
+            <rect x="234" y="52" width="194" height="96" rx="7" fill="var(--surface-elevated)" stroke="var(--distributed)"/>
+            <text x="331" y="74" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">2. VT + HikariCP Exhaust</text>
+            <text x="331" y="93" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">5k VTs flood 20-conn pool</text>
+            <text x="331" y="111" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">hikaricp.connections.pending</text>
+            <text x="331" y="130" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="8.2">Semaphore + JEP 491/Lock</text>
+
+            <rect x="444" y="52" width="194" height="96" rx="7" fill="var(--surface-elevated)" stroke="var(--action-border)"/>
+            <text x="541" y="74" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">3. Kafka Rebalance Storm</text>
+            <text x="541" y="93" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">max.poll.interval exceeded</text>
+            <text x="541" y="111" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">CommitFailedException</text>
+            <text x="541" y="130" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="8.2">CooperativeSticky + DLT</text>
+
+            <rect x="654" y="52" width="182" height="96" rx="7" fill="var(--surface-elevated)" stroke="var(--data)"/>
+            <text x="745" y="74" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">4. InnoDB Gap Deadlock</text>
+            <text x="745" y="93" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Next-Key gap locks collide</text>
+            <text x="745" y="111" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">SHOW ENGINE INNODB STATUS</text>
+            <text x="745" y="130" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="8.2">Unique Index + Sort IDs</text>
+
+            <rect x="24" y="162" width="194" height="96" rx="7" fill="var(--surface-elevated)" stroke="var(--hld)"/>
+            <text x="121" y="184" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">5. Redis Cache Stampede</text>
+            <text x="121" y="203" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Hot key expires → DB 100%</text>
+            <text x="121" y="221" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">cache_miss spike + DB CPU</text>
+            <text x="121" y="240" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="8.2">SingleFlight + TTL Jitter</text>
+
+            <rect x="234" y="162" width="194" height="96" rx="7" fill="var(--surface-elevated)" stroke="var(--distributed)"/>
+            <text x="331" y="184" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">6. Slow Vendor Cascade</text>
+            <text x="331" y="203" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">200 Tomcat threads hang</text>
+            <text x="331" y="221" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">/health fails → Pod crashloop</text>
+            <text x="331" y="240" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="8.2">Bulkhead + Timeout + 8081</text>
+
+            <rect x="444" y="162" width="194" height="96" rx="7" fill="var(--surface-elevated)" stroke="var(--action-border)"/>
+            <text x="541" y="184" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">7. Silent Proxy Bypass</text>
+            <text x="541" y="203" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">this.method() skips CGLIB</text>
+            <text x="541" y="221" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">Partial commits / sync block</text>
+            <text x="541" y="240" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="8.2">Collaborator Bean + ArchUnit</text>
+
+            <rect x="654" y="162" width="182" height="96" rx="7" fill="var(--surface-elevated)" stroke="var(--data)"/>
+            <text x="745" y="184" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">8. 48-Hour Heap Leak</text>
+            <text x="745" y="203" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Old Gen floor climbs steady</text>
+            <text x="745" y="221" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">JFR + MAT Dominator Tree</text>
+            <text x="745" y="240" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="8.2">Fix ThreadLocal/Tag leak</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Eight Production War-Room Failures Mapped From Symptom to Metric, Root Cause, and Structural Fix.</div>
+      </div>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Incident &amp; Symptom</th>
+            <th>Diagnostic Commands / Signals</th>
+            <th>Root Cause</th>
+            <th>Permanent Structural Fix</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. K8s <code>OOMKilled</code> (Exit 137) at 60% Heap</strong></td>
+            <td><code>kubectl describe pod</code> (<code>OOMKilled</code>), Grafana container RSS vs <code>jvm_memory_used</code>, <code>jcmd &lt;pid&gt; VM.native_memory summary</code></td>
+            <td>Linux cgroup enforces <strong>Total RSS</strong> = Heap + Metaspace + Stacks (<code>-Xss</code> &times; threads) + Netty Direct Buffers + JIT Code Cache.</td>
+            <td>Set <code>-XX:MaxRAMPercentage=70.0</code>, cap <code>-XX:MaxDirectMemorySize</code> &amp; <code>-XX:MaxMetaspaceSize</code>, stream huge files, adopt Virtual Threads.</td>
+          </tr>
+          <tr>
+            <td><strong>2. Virtual Threads &rarr; HikariCP Outage</strong><br>(<code>Connection is not available</code>)</td>
+            <td><code>hikaricp.connections.pending</code> spikes, <code>jdk.VirtualThreadPinned</code> JFR events, <code>jcmd &lt;pid&gt; Thread.dump_to_file -format=json</code></td>
+            <td>Removing Tomcat's 200-thread cap lets 5,000+ Virtual Threads swarm a 20-conn Hikari pool simultaneously + carrier pinning inside pre-JEP-491 <code>synchronized</code> JDBC paths.</td>
+            <td>Throttle DB/external gateways with a <strong>Concurrency Semaphore / Bulkhead</strong>, upgrade to JDK 24+ (JEP 491) or swap <code>synchronized</code> &rarr; <code>ReentrantLock</code>, keep pool sized sensibly.</td>
+          </tr>
+          <tr>
+            <td><strong>3. Kafka Endless Rebalance Storm</strong><br>(<code>CommitFailedException</code> &amp; Lag)</td>
+            <td>Broker/consumer logs showing frequent group generations, <code>kafka-consumer-groups.sh --describe</code>, poll interval telemetry.</td>
+            <td>Slow HTTP/DB calls exceed <code>max.poll.interval.ms</code> (5m) or GC pauses miss <code>session.timeout.ms</code>; eager <code>RangeAssignor</code> pauses all partitions repeatedly.</td>
+            <td>Switch to <code>CooperativeStickyAssignor</code>, cap <code>max.poll.records</code>, offload slow retries to non-blocking <code>@RetryableTopic</code> + DLT, enable static membership.</td>
+          </tr>
+          <tr>
+            <td><strong>4. MySQL Gap-Lock Deadlock Storm</strong><br>(<code>ERROR 1213 Deadlock found</code>)</td>
+            <td><code>SHOW ENGINE INNODB STATUS\G</code> (<code>LATEST DETECTED DEADLOCK</code> section), Hikari active query metrics.</td>
+            <td>Under <code>REPEATABLE READ</code>, non-unique/range <code>FOR UPDATE</code> acquires Next-Key Gap locks; concurrent inserts or unsorted multi-row updates deadlock.</td>
+            <td>Query exact unique indexes (record lock only), sort multi-account IDs ascending before locking, keep external HTTP strictly outside <code>@Transactional</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>5. Redis Hot-Key Expiry Stampede</strong><br>(DB CPU hits 100%)</td>
+            <td>Redis <code>keyspace_misses</code> spike + exact TTL=0 timestamp alignment + identical slow SQL queries flooding MySQL.</td>
+            <td>Viral key expires simultaneously across 50 pods; 5,000 concurrent threads miss Redis and execute identical heavy DB queries simultaneously.</td>
+            <td>Single-flight mutex/Caffeine <code>AsyncLoadingCache</code>, staggered TTL jitter (<code>base + rand(0,60s)</code>), probabilistic early refresh, L1 Caffeine in front of Redis.</td>
+          </tr>
+          <tr>
+            <td><strong>6. Slow Vendor Cascade</strong><br>(<code>/health</code> &amp; <code>/cart</code> fail)</td>
+            <td>Thread dump showing 200 Tomcat worker threads <code>RUNNABLE</code>/<code>TIMED_WAITING</code> in socket reads to Cybersource/KYC vendor.</td>
+            <td>Missing socket timeouts + shared Tomcat worker pool; slow PSP blocks all 200 threads, starving K8s <code>/actuator/health</code> probes &rarr; cluster restart cascade.</td>
+            <td>Set strict 1–3s timeouts, wrap PSP calls in <strong>Resilience4j Bulkhead + CircuitBreaker</strong>, bind Actuator onto isolated <code>management.server.port=8081</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>7. Silent <code>@Transactional</code> / <code>@Async</code> Corruption</strong></td>
+            <td>Partial commits left in DB on exception; <code>@Async</code> executing on HTTP thread; <code>TransactionSynchronizationManager.isActualTransactionActive() == false</code>.</td>
+            <td>Self-invocation (<code>this.innerMethod()</code>) bypasses Spring CGLIB proxy, OR checked exception caught/thrown without <code>rollbackFor = Exception.class</code>.</td>
+            <td>Extract method into separate Spring collaborator bean, declare <code>rollbackFor = Exception.class</code>, enforce rules with ArchUnit tests in CI.</td>
+          </tr>
+          <tr>
+            <td><strong>8. 48-Hour Steadily Growing Heap Leak</strong></td>
+            <td>Old Gen floor fails to drop after Full GC; <code>jcmd &lt;pid&gt; GC.class_histogram</code> deltas + <code>JFR.start</code> + Eclipse MAT <strong>Dominator Tree</strong>.</td>
+            <td>Unbounded static/cache maps, uncleaned <code>ThreadLocal</code> values on pooled threads, unclosed streams, or high-cardinality Micrometer tags (e.g., <code>userId</code>).</td>
+            <td>Drain one canary pod cleanly before heap dump, trace GC Root in MAT, replace unbounded maps with bounded Caffeine caches and low-cardinality metric tags.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Bash / SQL — Exact War-Room Triage Commands (Memorize These!)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment"># K8s Exit 137 / Heap Leak / Pinning Triage</span>
+kubectl describe pod &lt;pod&gt; | grep -A5 -E <span class="str">"State|Reason|Exit Code"</span>
+jcmd &lt;pid&gt; VM.native_memory summary
+jcmd &lt;pid&gt; JFR.start name=warroom duration=60s settings=profile filename=/tmp/prod.jfr
+jcmd &lt;pid&gt; Thread.dump_to_file -format=json /tmp/vthreads.json
+
+<span class="comment"># Kafka Rebalance &amp; Lag Triage</span>
+kafka-consumer-groups.sh --bootstrap-server &lt;broker&gt; --describe --group payment-worker
+
+<span class="comment"># MySQL InnoDB Deadlock &amp; Long Transaction Triage</span>
+mysql -e <span class="str">"SHOW ENGINE INNODB STATUS\G"</span> | grep -A40 <span class="str">"LATEST DETECTED DEADLOCK"</span>
+mysql -e <span class="str">"SELECT * FROM information_schema.innodb_trx WHERE TIME_TO_SEC(TIMEDIFF(NOW(), trx_started)) &gt; 5\G"</span></pre>
+      </div>
+    </section>
+
+    <!-- Section 2: Piyush Kumar's Resume STAR Story Bank -->
+    <section class="content-section">
+      <h2>⭐ 2. Part 2 — Piyush Kumar's Resume STAR Story Bank</h2>
+      <p>
+        Deliver every behavioral &amp; architecture deep-dive answer in <strong>90–120 seconds</strong> cleanly: Situation, Task, Action, Quantified Result—followed immediately by the exact follow-up tradeoff defense senior interviewers probe.
+      </p>
+
+      <div class="info-box note">
+        <div class="box-title">🚀 Story 1 · GoTo Group (OneKYC) — Real-Time Driver KYD Pipeline (Days &rarr; Seconds)</div>
+        <p>
+          <strong>Situation:</strong> At GoTo Group on the OneKYC team, driver and merchant onboarding checks relied on legacy batch jobs and manual back-office verification queues, taking days to approve new supply.<br>
+          <strong>Task:</strong> Architect and ship a real-time Know-Your-Driver verification pipeline targeting 100k+ daily checks with sub-3-second p99 automated decisions.<br>
+          <strong>Action:</strong> Designed an event-driven Kafka orchestration pipeline triggered on upload completion. Replaced sequential external API calls with parallel fan-out across OCR, Liveness/Face Match, and Government/AML checks guarded by Resilience4j timeouts and circuit breakers, backed by an optimistic-lock SQL state machine + Outbox CDC and deterministic confidence-score auto-approval rules.<br>
+          <strong>Result:</strong> Slashed verification turnaround from <strong>days to seconds</strong>, auto-approving over 90% of clean drivers instantly while routing only borderline ~5–10% submissions to human ops.<br>
+          <strong>Follow-Up Tradeoff Defense:</strong> <em>"Why orchestration over choreography?"</em> Multi-vendor KYC needs strict overall SLA deadlines, partial result checkpointing (so you don't re-pay OCR if AML times out), and unified audit visibility in one state machine.
+        </p>
+      </div>
+
+      <div class="info-box tip">
+        <div class="box-title">🔐 Story 2 · GoTo Group (OneKYC) — Standalone Document Service From Scratch</div>
+        <p>
+          <strong>Situation:</strong> Identity documents (up to 10–15MB images/videos) were duplicated across teams, risking Spring Boot heap OOMs during onboarding surges and lacking centralized PII encryption and access auditing.<br>
+          <strong>Task:</strong> Architect and build a standalone Document Service from scratch with central secure storage and asynchronous retrieval.<br>
+          <strong>Action:</strong> Implemented 90-second write-only Azure Blob SAS URLs so mobile apps upload straight to Blob Storage without touching JVM heap. Built an async Event/Kafka worker streaming uploads via <code>BlobAsyncClient</code> through ClamAV malware scanning and per-document KMS envelope encryption (AES-GCM DEK wrapped by Key Vault KEK), plus RBAC/ABAC audited async signed-URL retrieval for compliance teams.<br>
+          <strong>Result:</strong> Eliminated upload-driven pod OOMs under 10k-concurrent bursts, enforced 100% immutable PII access auditing, and allowed key rotation without re-encrypting hundreds of terabytes.<br>
+          <strong>Follow-Up Tradeoff Defense:</strong> <em>"How do you prevent compliance from reading an unscanned document?"</em> Documents enter in <code>PENDING_SCAN</code>; retrieval APIs gate access until ClamAV + envelope encryption commit <code>VERIFIED</code>, or return HTTP <code>202 Accepted</code> for async prep.
+        </p>
+      </div>
+
+      <div class="info-box warning">
+        <div class="box-title">💳 Story 3 · Majid Al Futtaim — Global 11-Country Payments, Wallet Top-Up &amp; Cart Bundling</div>
+        <p>
+          <strong>Situation:</strong> Scaling digital retail checkout across 11 MENA/global markets required unified orchestration for Credit Card Wallet Top-Ups (Cybersource &amp; Checkout.com) alongside conversion-lifting checkout incentives.<br>
+          <strong>Task:</strong> Deliver the multi-country payment integration, Wallet Top-Up service, and Cart Bundling + Free Delivery engine.<br>
+          <strong>Action:</strong> Built a Strategy PSP Router selecting Cybersource, Checkout.com, or local acquirers by country, currency, and card BIN—isolated via per-PSP Resilience4j Bulkheads. Backed Wallet Top-Ups with <code>Idempotency-Key</code> locks, integer minor-unit amounts (handling both 2-decimal AED/SAR and 3-decimal KWD/BHD/OMR), an append-only Double-Entry Ledger, Timeout-as-Unknown active reconciliation, and Redis-cached Cart Bundling/Free Delivery rules.<br>
+          <strong>Result:</strong> Launched cleanly across <strong>11 countries</strong> with zero double-charge incidents; Cart Bundling &amp; Free Delivery drove <strong>+30% AOV and +20% revenue</strong>.<br>
+          <strong>Follow-Up Tradeoff Defense:</strong> <em>"Why never auto-failover mid-flight on Cybersource timeout?"</em> A read timeout can occur <em>after</em> Cybersource captured the card; failover is safe only pre-dispatch when a breaker is already OPEN, whereas in-flight timeouts enter <code>UNKNOWN</code> recon.
+        </p>
+      </div>
+
+      <div class="info-box important">
+        <div class="box-title">📊 Story 4 · Majid Al Futtaim — BNPL, Resend OTP, Partial Refunds &amp; New Relic Observability</div>
+        <p>
+          <strong>Situation:</strong> Customers needed BNPL installments with reliable OTP confirmation and instant partial refunds, while ops lacked fast country-level gateway visibility.<br>
+          <strong>Task:</strong> Implement BNPL, Resend-OTP reliability, partial refund tracking, and New Relic multi-country dashboards.<br>
+          <strong>Action:</strong> Integrated BNPL behind an isolated Bulkhead, guarded Resend-OTP with Redis 30s cooldowns + hourly caps + priority Kafka OTP lanes, protected concurrent partial refunds with atomic SQL checks (<code>captured_minor - refunded_minor &gt;= req</code>), and shipped Micrometer/New Relic dashboards tagged by <code>{country, psp, decline_reason}</code>.<br>
+          <strong>Result:</strong> Stopped SMS-pumping bot abuse, prevented over-refund race conditions, and cut regional gateway outage MTTD to <strong>under 2 minutes</strong>.<br>
+          <strong>Follow-Up Tradeoff Defense:</strong> <em>"Why tag metrics by country instead of global averages?"</em> Huge UAE volume hides an Egypt 3DS drop-off in global error rates; dimensional tags isolate single-country regressions immediately.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 3: 30-Question No-Mercy Worst-Case Grill Sheet -->
+    <section class="content-section">
+      <h2>⚡ 3. Part 3 — 30-Question "No Mercy" Worst-Case Grill Checklist</h2>
+      <p>
+        Run through all 30 rapid-fire prompts before every interview loop. Each answer is distilled to the exact precision Bar-Raisers listen for.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Worst-Case Question</th>
+            <th>Winning SDE-2 One-Line Answer</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>01</td><td>Heap at 60% yet K8s <code>OOMKilled</code> (137)?</td><td>Linux cgroup limits total RSS (Heap + Metaspace + Stacks + Direct Buffers + Code Cache), not just <code>-Xmx</code>.</td></tr>
+          <tr><td>02</td><td>Does <code>volatile</code> fix <code>count++</code>?</td><td>No—guarantees visibility &amp; ordering via Happens-Before, NOT compound atomicity; use <code>AtomicInteger</code>/<code>LongAdder</code>.</td></tr>
+          <tr><td>03</td><td>Can two identical classes exist in one JVM?</td><td>Yes—class identity is <code>(FQN, DefiningClassLoader)</code>; crossing them throws <code>ClassCastException</code>.</td></tr>
+          <tr><td>04</td><td>G1GC vs Generational ZGC?</td><td>G1GC for balanced &lt;16GB APIs (~50-200ms pauses); ZGC (<code>-XX:+UseZGC -XX:+ZGenerational</code>) for &lt;1ms p99.9 or huge heaps.</td></tr>
+          <tr><td>05</td><td>G1GC Full GC triggers?</td><td>To-Space Exhausted evacuation failure, Humongous objects (&gt;50% region size), Metaspace full, or <code>System.gc()</code>.</td></tr>
+          <tr><td>06</td><td>Virtual Threads vs Platform Threads?</td><td>VTs mount/unmount onto carrier threads on blocking I/O; never pool VTs, use Semaphores for DB caps, beware Java 21 <code>synchronized</code> pinning (fixed in JDK 24 JEP 491).</td></tr>
+          <tr><td>07</td><td><code>HashMap</code> worst-case &amp; concurrency bug?</td><td>Java 8 treeifies bucket &ge;8 (when cap &ge;64) to O(log n) RB-tree; concurrent unsynchronized writes lose updates / corrupt state.</td></tr>
+          <tr><td>08</td><td><code>BigDecimal(0.1)</code> vs <code>"0.1"</code>?</td><td><code>new BigDecimal(0.1)</code> passes binary float inaccuracy; always use <code>BigDecimal.valueOf</code> or integer minor units.</td></tr>
+          <tr><td>09</td><td>Why does <code>this.save()</code> skip <code>@Transactional</code>?</td><td>Self-invocation bypasses Spring CGLIB proxy; move into collaborator bean.</td></tr>
+          <tr><td>10</td><td><code>@Transactional</code> checked exception trap?</td><td>Default rolls back ONLY on <code>RuntimeException</code>/<code>Error</code>; add <code>rollbackFor = Exception.class</code>.</td></tr>
+          <tr><td>11</td><td>Why set <code>spring.jpa.open-in-view=false</code>?</td><td>OSIV holds scarce HikariCP DB connections open during view/JSON serialization and hides accidental lazy N+1 queries.</td></tr>
+          <tr><td>12</td><td><code>JOIN FETCH</code> + <code>Pageable</code> bug?</td><td>Hibernate logs HHH90003004 and loads ALL rows into JVM memory to paginate; fix via two-step ID query or <code>@BatchSize</code>.</td></tr>
+          <tr><td>13</td><td><code>REQUIRES_NEW</code> pool deadlock?</td><td>Outer txn holds conn 1 while inner <code>REQUIRES_NEW</code> blocks waiting for conn 2 when Hikari pool is full = instant self-deadlock!</td></tr>
+          <tr><td>14</td><td>Prototype bean injected into Singleton?</td><td>Injected once at startup; use <code>ObjectProvider&lt;T&gt;</code> or request scope instead of stale shared instance.</td></tr>
+          <tr><td>15</td><td>Spring Security <code>OncePerRequestFilter</code> order?</td><td>Register JWT filter via <code>addFilterBefore(jwt, UsernamePasswordAuthenticationFilter.class)</code> without double-registering as raw Servlet Filter.</td></tr>
+          <tr><td>16</td><td>Random UUIDv4 as InnoDB PK?</td><td>Breaks clustered B+Tree locality causing constant page splits &amp; buffer pool thrashing; use UUIDv7 or Snowflake.</td></tr>
+          <tr><td>17</td><td>MongoDB ESR index rule?</td><td>Equality fields first, Sort fields second, Range fields last—avoids in-memory sort limit &amp; enables covered queries.</td></tr>
+          <tr><td>18</td><td><code>OFFSET 1000000</code> pagination slowness?</td><td>Scans and discards 1M rows; replace with keyset/seek pagination (<code>WHERE (created_at, id) &lt; (?, ?)</code>).</td></tr>
+          <tr><td>19</td><td><code>FOR UPDATE SKIP LOCKED</code> use case?</td><td>Multi-pod Outbox / Recon workers claiming independent rows with zero lock contention.</td></tr>
+          <tr><td>20</td><td>Why DB writes + Kafka send inside one method fail?</td><td>Dual-Write problem: DB commits then Kafka fails (or vice versa); fix via Transactional Outbox + Debezium CDC.</td></tr>
+          <tr><td>21</td><td>Why <code>OptimisticLockException</code> needs <code>@Version</code>?</td><td>Prevents lost updates across read-modify-write cycles without holding pessimistic DB locks during user think time.</td></tr>
+          <tr><td>22</td><td>Kafka <code>acks=all</code> + <code>min.insync.replicas=2</code>?</td><td>Guarantees RF=3 topic survives 1 broker loss without silent committed-record data loss.</td></tr>
+          <tr><td>23</td><td><code>CooperativeStickyAssignor</code> vs Eager?</td><td>Incrementally revokes only moving partitions instead of stopping all consumers across the cluster during deploy/rebalance.</td></tr>
+          <tr><td>24</td><td>Redisson distributed lock GC pause bug?</td><td>30s pause can expire lease; pair lock with monotonic <strong>Fencing Token</strong> checked by storage/DB!</td></tr>
+          <tr><td>25</td><td>Resilience4j decorator order?</td><td>Outer-to-inner default: <code>Retry(CircuitBreaker(RateLimiter(TimeLimiter(Bulkhead(call)))))</code>—avoid retrying into an OPEN breaker!</td></tr>
+          <tr><td>26</td><td>Snowflake clock skew defense?</td><td>Block up to 5ms drift; halt/rotate backup worker bits on big NTP backward jumps so duplicate IDs never emit.</td></tr>
+          <tr><td>27</td><td>KYC 10,000 concurrent 10MB uploads?</td><td>Issue 90s Azure Blob write SAS URLs so binaries bypass Spring Boot heap, then stream scan + KMS envelope encrypt async.</td></tr>
+          <tr><td>28</td><td>PSP timeout after charging card?</td><td>Timeout = <code>UNKNOWN</code>, never <code>FAILED</code> and never cross-PSP retry; resolve via webhook + Active Status Recon cron.</td></tr>
+          <tr><td>29</td><td>Redis Cluster Lua <code>CROSSSLOT</code> error?</td><td>Use hash tags like <code>rl:{userId}:route</code> so all keys accessed in Lua map to the same slot.</td></tr>
+          <tr><td>30</td><td>Slow merchant webhook blocking 500 others?</td><td>Per-merchant CircuitBreaker + Semaphore + strict timeouts + Exponential Backoff with Full Jitter + DLQ.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 4: Final Interactive Flashcards -->
+    <section class="content-section">
+      <h2>🎯 4. Final Bar-Raiser Rehearsal Flashcards (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Your interviewer asks: "Walk me through the hardest production bug you solved or prevented on Payments/KYC." How do you structure it?</div>
+          <div class="answer">
+            Use a crisp 90-second arc: (1) <strong>Blast Radius &amp; Symptom</strong> (e.g., potential double-charges on Cybersource read timeouts or upload OOMs under 10MB KYC bursts), (2) <strong>Root Cause Insight</strong> (treating timeouts as failures or buffering binaries in JVM heap), (3) <strong>Structural Engineering Fix</strong> (Timeout-as-Unknown + Active Recon + Double-Entry Ledger, or Direct Blob SAS + ClamAV streaming + KMS DEK/KEK), and (4) <strong>Measured Outcome</strong> (zero double charges across 11 countries, or days-to-seconds KYC SLA).
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: If you turn on Java 21 Virtual Threads in Spring Boot 3.2+, why must you immediately monitor HikariCP and <code>synchronized</code> blocks?</div>
+          <div class="answer">
+            Because Virtual Threads scale inbound concurrency from ~200 Tomcat threads to 10,000+ concurrent handlers effortlessly—meaning they instantly saturate a 20-connection HikariCP database pool unless throttled by a Semaphore/Bulkhead! Also, pre-JDK-24 (before JEP 491), entering a <code>synchronized</code> block while doing JDBC/network I/O pins the underlying carrier OS thread, collapsing scalability.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: Why should Actuator <code>/actuator/health</code> run on a separate <code>management.server.port</code> in Kubernetes?</div>
+          <div class="answer">
+            When a downstream PSP or DB slows down and saturates the main Tomcat/Netty worker pool on port 8080, Kubernetes liveness and readiness probes on that same port time out! K8s marks healthy-JVM pods unready and restarts them, shifting traffic onto remaining pods and causing a cluster-wide cascading outage. Binding Actuator to port <code>8081</code> keeps health telemetry isolated.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: During an interview live-troubleshooting round, what is the FIRST rule before proposing a fix?</div>
+          <div class="answer">
+            <strong>Verify blast radius and inspect live evidence first!</strong> Ask for: (1) scope (1 pod vs 1 country vs global), (2) recent deploys/config flips, and (3) exact layer metrics (HTTP 5xx/latency, JVM heap/GC/native RSS, thread dump/JFR, Hikari pending connections, Kafka consumer lag, InnoDB locks). Never jump straight to "increase heap" or "restart pods" without isolating the bottleneck.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Ready for Any SDE-2 Bar-Raiser</h3>
+      <ul>
+        <li><strong>Incident Triage Discipline:</strong> Correlate blast radius &rarr; JVM/DB/Kafka metrics &rarr; <code>jcmd</code>/<code>INNODB STATUS</code> &rarr; mitigate bleed &rarr; land structural fix.</li>
+        <li><strong>Resume Ownership:</strong> Lead confidently with concrete numbers—GoTo OneKYC (days &rarr; seconds, standalone Doc Service) and MAF (+30% AOV, +20% revenue, 11 countries, &lt;2m MTTD).</li>
+        <li><strong>No-Surprise Fundamentals:</strong> Virtual Thread Semaphores, Outbox CDC, Timeout-as-Unknown, Double-Entry Ledgers, Bulkheads, and Full Jitter carry every design round.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="hld-rate-limiter-notifications.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">25 · Distributed Rate Limiter, Webhooks &amp; Snowflake IDs</span>
+      </a>
+      <a href="../index.html" class="nav-btn next">
+        <span class="nav-label">Complete →</span>
+        <span class="nav-title">Home — Java &amp; Spring Boot Hub</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 26 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

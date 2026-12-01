@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DispatcherServlet, ProblemDetail &amp; RestClient vs WebClient — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring" class="active">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#spring">Spring Internals</a>
+      <span class="separator">›</span>
+      <span class="current">07 · DispatcherServlet, ProblemDetail &amp; RestClient vs WebClient</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge spring">Track 02 · Spring Internals</span>
+      <h1>DispatcherServlet, ProblemDetail &amp; RestClient vs WebClient</h1>
+      <p class="subtitle">
+        Mastering Spring Web requires tracing every hop from raw Tomcat sockets through <code>Filter</code>, <code>DispatcherServlet</code>, <code>HandlerInterceptor</code>, and <code>@RestControllerAdvice</code>. In Spring Boot 3.4/3.5, pair that with <strong>RFC 9457 <code>ProblemDetail</code></strong>, fluent <strong><code>RestClient</code> + Virtual Threads</strong>, declarative <strong><code>@HttpExchange</code></strong>, validated <code>@ConfigurationProperties</code>, and <strong><code>TaskDecorator</code> MDC propagation</strong>.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="spring-mvc-clients">
+        <button type="button" class="listen-btn" data-lecture-listen="spring-mvc-clients">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 10m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="spring-mvc-clients" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="spring-mvc-clients">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="spring-mvc-clients">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1 -->
+    <section class="content-section">
+      <h2>🌐 1. Full DispatcherServlet Request Lifecycle</h2>
+      <p>
+        Spring MVC implements the <strong>Front Controller</strong> pattern: every incoming HTTP request enters the Servlet container (Tomcat/Jetty/Undertow), traverses Servlet <code>Filter</code>s, and lands inside <code>DispatcherServlet.doDispatch()</code>, which orchestrates handler resolution, interception, message conversion, controller execution, and global error translation.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 365" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="345" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">SPRING MVC REQUEST LIFECYCLE (SERVLET CONTAINER → DISPATCHERSERVLET → AOP)</text>
+
+            <!-- Row 1: Ingress -->
+            <rect x="24" y="54" width="88" height="46" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="68" y="81" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">HTTP Client</text>
+
+            <path d="M112 77 H138" stroke="var(--action)" stroke-width="1.8"/>
+            <rect x="140" y="50" width="142" height="54" rx="6" fill="var(--surface-elevated)" stroke="var(--distributed)" stroke-width="1.4"/>
+            <text x="211" y="72" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Servlet Filter Chain</text>
+            <text x="211" y="90" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">CORS · Security · RateLimit</text>
+
+            <path d="M282 77 H308" stroke="var(--action)" stroke-width="1.8"/>
+            <rect x="310" y="50" width="148" height="54" rx="6" fill="var(--action-tint)" stroke="var(--action-border)" stroke-width="1.4"/>
+            <text x="384" y="72" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">DispatcherServlet</text>
+            <text x="384" y="90" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Front Controller (doDispatch)</text>
+
+            <path d="M458 77 H484" stroke="var(--action)" stroke-width="1.8"/>
+            <rect x="486" y="50" width="248" height="54" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="610" y="72" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">HandlerMapping &amp; HandlerAdapter</text>
+            <text x="610" y="90" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Resolves @RequestMapping HandlerMethod</text>
+
+            <!-- Arrow down to Row 2 -->
+            <path d="M610 104 V134" stroke="var(--spring)" stroke-width="1.8"/>
+
+            <!-- Row 2: Interceptors & Controller -->
+            <rect x="494" y="136" width="240" height="58" rx="6" fill="var(--success-tint)" stroke="var(--success-border)" stroke-width="1.4"/>
+            <text x="614" y="158" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">HandlerInterceptor.preHandle()</text>
+            <text x="614" y="177" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Tenant ctx · Authz · false aborts chain</text>
+
+            <path d="M494 165 H468" stroke="var(--spring)" stroke-width="1.8"/>
+            <rect x="260" y="136" width="206" height="58" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="363" y="158" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">HttpMessageConverter + @Valid</text>
+            <text x="363" y="177" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Jackson JSON ↔ DTO + Bean Validation</text>
+
+            <path d="M260 165 H234" stroke="var(--spring)" stroke-width="1.8"/>
+            <rect x="24" y="136" width="208" height="58" rx="6" fill="var(--surface)" stroke="var(--spring)" stroke-width="1.5"/>
+            <text x="128" y="158" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">@RestController → Spring AOP</text>
+            <text x="128" y="177" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">@Service · @Transactional · @AuditLog</text>
+
+            <!-- Arrow down to Row 3 (Response / Exception path) -->
+            <path d="M128 194 V224" stroke="var(--action)" stroke-width="1.8"/>
+
+            <!-- Row 3: postHandle, ControllerAdvice, afterCompletion -->
+            <rect x="24" y="226" width="218" height="58" rx="6" fill="rgba(251,113,133,0.1)" stroke="rgba(251,113,133,0.45)" stroke-width="1.4"/>
+            <text x="133" y="248" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">@RestControllerAdvice (if ex)</text>
+            <text x="133" y="267" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Maps Exception → RFC 9457 ProblemDetail</text>
+
+            <path d="M242 255 H268" stroke="var(--action)" stroke-width="1.8"/>
+            <rect x="270" y="226" width="222" height="58" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="381" y="248" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">postHandle() → Write JSON</text>
+            <text x="381" y="267" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Skipped if exception occurred before return</text>
+
+            <path d="M492 255 H518" stroke="var(--action)" stroke-width="1.8"/>
+            <rect x="520" y="226" width="214" height="58" rx="6" fill="var(--surface-elevated)" stroke="var(--spring)"/>
+            <text x="627" y="248" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">afterCompletion() → Filter</text>
+            <text x="627" y="267" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Always runs (if preHandle=true); MDC clear</text>
+
+            <!-- Bottom Trap Banner -->
+            <rect x="24" y="300" width="710" height="38" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="379" y="324" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="10">TRAP: Exceptions thrown inside a Servlet Filter bypass @RestControllerAdvice — handle via AuthenticationEntryPoint or HandlerExceptionResolver!</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Complete Spring MVC request lifecycle showing exact boundaries of Servlet Filters, DispatcherServlet, HandlerInterceptors, MessageConverters, AOP, and ControllerAdvice.</div>
+      </div>
+    </section>
+
+    <!-- Section 2 -->
+    <section class="content-section">
+      <h2>⚖️ 2. Filter vs HandlerInterceptor vs Spring AOP</h2>
+      <p>
+        Choosing the wrong interception mechanism creates fragile hacks—such as trying to read HTTP headers inside an AOP Aspect or trying to inspect <code>@Transactional</code> method annotations inside a raw Servlet Filter.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>Servlet <code>Filter</code> (<code>OncePerRequestFilter</code>)</th>
+            <th><code>HandlerInterceptor</code> (Spring MVC)</th>
+            <th>Spring AOP (<code>@Aspect</code>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Specification &amp; Layer</strong></td>
+            <td>Jakarta Servlet API (runs before <code>DispatcherServlet</code>)</td>
+            <td>Spring Web MVC (runs inside <code>DispatcherServlet</code>)</td>
+            <td>Spring Core / AspectJ proxy around any Spring Bean</td>
+          </tr>
+          <tr>
+            <td><strong>Knows Target Controller Method?</strong></td>
+            <td><strong>No</strong> (sees raw URI/HttpServletRequest only)</td>
+            <td><strong>Yes!</strong> Receives <code>HandlerMethod</code> (can inspect custom annotations)</td>
+            <td><strong>Yes!</strong> Receives <code>ProceedingJoinPoint</code>, method args &amp; return value</td>
+          </tr>
+          <tr>
+            <td><strong>Mutate Request / Response Stream?</strong></td>
+            <td><strong>Yes</strong> (wrap with <code>ContentCachingRequestWrapper</code> / Gzip)</td>
+            <td>Limited (cannot easily swap body stream after conversion)</td>
+            <td>Mutates deserialized Java DTO arguments &amp; return objects</td>
+          </tr>
+          <tr>
+            <td><strong>Runs on Static Files / 404?</strong></td>
+            <td><strong>Yes</strong> (runs for every matching URL pattern)</td>
+            <td><strong>Only</strong> if a <code>HandlerMapping</code> matches a handler</td>
+            <td>Only when a proxied bean method is invoked</td>
+          </tr>
+          <tr>
+            <td><strong>Real Production Use Cases</strong></td>
+            <td>JWT Filter, CORS, Rate Limiting, Request ID / MDC init, Payload HMAC raw bytes</td>
+            <td>Tenant header validation, endpoint-level custom auth annotations, HTTP latency timers</td>
+            <td><code>@AuditLog</code>, <code>@Transactional</code>, <code>@Retryable</code>, <code>@DistributedLock</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 3 -->
+    <section class="content-section">
+      <h2>🛡️ 3. Global Error Handling: RFC 9457 <code>ProblemDetail</code>, <code>@Valid</code> vs <code>@Validated</code></h2>
+      <p>
+        Before Spring Boot 3, every microservice invented its own ad-hoc error JSON shape. Spring Framework 6 / Boot 3 adopts <strong>RFC 9457 (formerly RFC 7807) <code>ProblemDetail</code></strong> with <code>Content-Type: application/problem+json</code> as a standardized, machine-readable error contract.
+      </p>
+      <ul>
+        <li><strong><code>@Valid</code> vs <code>@Validated</code>:</strong>
+          <ul>
+            <li><code>@Valid</code> (<code>jakarta.validation.Valid</code>): Standard Jakarta annotation. Triggers <strong>nested object cascade validation</strong> (e.g., <code>@Valid private Address billingAddress;</code>), does <strong>NOT</strong> support validation groups.</li>
+            <li><code>@Validated</code> (<code>org.springframework.validation.annotation.Validated</code>): Spring-specific. Supports <strong>validation groups</strong> (<code>@Validated(CreatePayment.class)</code>) and class-level <strong>method parameter validation</strong> on <code>@Service</code> beans, does <strong>NOT</strong> cascade into nested objects alone (combine <code>@Validated</code> on controller/service + <code>@Valid</code> on nested fields!).</li>
+          </ul>
+        </li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Custom ConstraintValidator + @RestControllerAdvice Returning RFC 9457 ProblemDetail</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">// 1. Custom Validation Annotation + ConstraintValidator</span>
+<span class="kw">@Target</span>({<span class="type">ElementType</span>.FIELD, <span class="type">ElementType</span>.PARAMETER})
+<span class="kw">@Retention</span>(<span class="type">RetentionPolicy</span>.RUNTIME)
+<span class="kw">@Constraint</span>(validatedBy = <span class="type">IsoCurrencyValidator</span>.<span class="kw">class</span>)
+<span class="kw">public</span> @<span class="kw">interface</span> <span class="type">ValidCurrency</span> {
+    <span class="type">String</span> <span class="fn">message</span>() <span class="kw">default</span> <span class="str">"Must be a supported ISO-4217 3-letter currency code"</span>;
+    <span class="type">Class</span>&lt;?&gt;[] <span class="fn">groups</span>() <span class="kw">default</span> {};
+    <span class="type">Class</span>&lt;? <span class="kw">extends</span> <span class="type">Payload</span>&gt;[] <span class="fn">payload</span>() <span class="kw">default</span> {};
+}
+
+<span class="kw">public class</span> <span class="type">IsoCurrencyValidator</span> <span class="kw">implements</span> <span class="type">ConstraintValidator</span>&lt;<span class="type">ValidCurrency</span>, <span class="type">String</span>&gt; {
+    <span class="kw">private static final</span> <span class="type">Set</span>&lt;<span class="type">String</span>&gt; SUPPORTED = <span class="type">Set</span>.<span class="fn">of</span>(<span class="str">"AED"</span>, <span class="str">"SAR"</span>, <span class="str">"USD"</span>, <span class="str">"INR"</span>, <span class="str">"SGD"</span>);
+    <span class="kw">@Override public boolean</span> <span class="fn">isValid</span>(<span class="type">String</span> value, <span class="type">ConstraintValidatorContext</span> ctx) {
+        <span class="kw">return</span> value == <span class="kw">null</span> || SUPPORTED.<span class="fn">contains</span>(value.<span class="fn">toUpperCase</span>());
+    }
+}
+
+<span class="comment">// 2. Global RFC 9457 ProblemDetail Handler (set spring.mvc.problemdetails.enabled=true)</span>
+<span class="kw">@RestControllerAdvice</span>
+<span class="kw">public class</span> <span class="type">GlobalApiExceptionHandler</span> <span class="kw">extends</span> <span class="type">ResponseEntityExceptionHandler</span> {
+
+    <span class="kw">@ExceptionHandler</span>(<span class="type">InsufficientBalanceException</span>.<span class="kw">class</span>)
+    <span class="kw">public</span> <span class="type">ProblemDetail</span> <span class="fn">handleInsufficientBalance</span>(<span class="type">InsufficientBalanceException</span> ex) {
+        <span class="type">ProblemDetail</span> pd = <span class="type">ProblemDetail</span>.<span class="fn">forStatusAndDetail</span>(
+                <span class="type">HttpStatus</span>.UNPROCESSABLE_ENTITY, ex.<span class="fn">getMessage</span>());
+        pd.<span class="fn">setTitle</span>(<span class="str">"Insufficient Wallet Balance"</span>);
+        pd.<span class="fn">setType</span>(<span class="type">URI</span>.<span class="fn">create</span>(<span class="str">"https://api.payments.example/errors/insufficient-funds"</span>));
+        pd.<span class="fn">setProperty</span>(<span class="str">"errorCode"</span>, <span class="str">"WALLET_422"</span>);
+        pd.<span class="fn">setProperty</span>(<span class="str">"traceId"</span>, <span class="type">MDC</span>.<span class="fn">get</span>(<span class="str">"traceId"</span>));
+        <span class="kw">return</span> pd;
+    }
+
+    <span class="kw">@Override</span>
+    <span class="kw">protected</span> <span class="type">ResponseEntity</span>&lt;<span class="type">Object</span>&gt; <span class="fn">handleMethodArgumentNotValid</span>(
+            <span class="type">MethodArgumentNotValidException</span> ex, <span class="type">HttpHeaders</span> headers,
+            <span class="type">HttpStatusCode</span> status, <span class="type">WebRequest</span> request) {
+        <span class="type">ProblemDetail</span> pd = <span class="type">ProblemDetail</span>.<span class="fn">forStatusAndDetail</span>(status, <span class="str">"Validation failed"</span>);
+        <span class="type">List</span>&lt;<span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">String</span>&gt;&gt; violations = ex.<span class="fn">getBindingResult</span>().<span class="fn">getFieldErrors</span>().<span class="fn">stream</span>()
+                .<span class="fn">map</span>(fe -&gt; <span class="type">Map</span>.<span class="fn">of</span>(<span class="str">"field"</span>, fe.<span class="fn">getField</span>(), <span class="str">"reason"</span>, fe.<span class="fn">getDefaultMessage</span>()))
+                .<span class="fn">toList</span>();
+        pd.<span class="fn">setProperty</span>(<span class="str">"violations"</span>, violations);
+        <span class="kw">return</span> <span class="fn">createResponseEntity</span>(pd, headers, status, request);
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 4 -->
+    <section class="content-section">
+      <h2>🚀 4. Spring Boot 3.4/3.5 HTTP Clients Comparison</h2>
+      <p>
+        Choosing the right HTTP client in Spring Boot 3.4/3.5 depends on your concurrency model (<strong>Virtual Threads</strong> vs <strong>Reactive Netty</strong>) and whether you want imperative builder control or declarative proxy interfaces.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Client</th>
+            <th>Programming Model</th>
+            <th>Status in Boot 3.4/3.5</th>
+            <th>Best Production Use Case</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>RestTemplate</code></strong></td>
+            <td>Synchronous blocking</td>
+            <td><strong>Maintenance mode</strong> (no new features)</td>
+            <td>Legacy codebases; avoid for new microservices.</td>
+          </tr>
+          <tr>
+            <td><strong><code>RestClient</code></strong></td>
+            <td>Synchronous fluent API (Spring 6.1+)</td>
+            <td><strong>Recommended Default</strong> (Pairs with Boot 3.4 <code>ClientHttpRequestFactorySettings</code>)</td>
+            <td>90% of Spring MVC services, especially with <strong>Java 21+ Virtual Threads</strong> enabled (blocking unmounts cleanly!).</td>
+          </tr>
+          <tr>
+            <td><strong><code>WebClient</code></strong></td>
+            <td>Reactive non-blocking (<code>Mono</code>/<code>Flux</code>)</td>
+            <td>Active (requires <code>spring-boot-starter-webflux</code> / Netty)</td>
+            <td>SSE streaming, backpressure, or parallel scatter-gather fan-out when the entire stack is reactive.</td>
+          </tr>
+          <tr>
+            <td><strong><code>@HttpExchange</code> Interface</strong></td>
+            <td>Declarative Java interface (<code>HttpServiceProxyFactory</code>)</td>
+            <td><strong>Modern Standard</strong> (Boot 3.x built-in; sync via <code>RestClient</code> or reactive via <code>WebClient</code>)</td>
+            <td>Clean typed SDK clients for internal microservices / PSPs without adding Netflix/Spring Cloud OpenFeign!</td>
+          </tr>
+          <tr>
+            <td><strong>Spring Cloud OpenFeign</strong></td>
+            <td>Declarative interface (Spring Cloud external dep)</td>
+            <td>Maintained via Spring Cloud only</td>
+            <td>Existing Spring Cloud LoadBalancer stacks; gradually being superseded by native <code>@HttpExchange</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Fluent RestClient with .onStatus() + Declarative @HttpExchange Client</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">// 1. Modern Fluent RestClient (Spring Boot 3.4+ auto-configures timeouts &amp; Micrometer spans)</span>
+<span class="kw">@Bean</span>
+<span class="type">RestClient</span> <span class="fn">pspRestClient</span>(<span class="type">RestClient.Builder</span> builder) {
+    <span class="type">ClientHttpRequestFactory</span> factory = <span class="type">ClientHttpRequestFactories</span>.<span class="fn">get</span>(
+            <span class="type">ClientHttpRequestFactorySettings</span>.DEFAULTS
+                    .<span class="fn">withConnectTimeout</span>(<span class="type">Duration</span>.<span class="fn">ofSeconds</span>(<span class="num">2</span>))
+                    .<span class="fn">withReadTimeout</span>(<span class="type">Duration</span>.<span class="fn">ofSeconds</span>(<span class="num">5</span>)));
+    <span class="kw">return</span> builder
+            .<span class="fn">baseUrl</span>(<span class="str">"https://api.checkout.example"</span>)
+            .<span class="fn">requestFactory</span>(factory)
+            .<span class="fn">defaultStatusHandler</span>(<span class="type">HttpStatusCode</span>::is4xxClientError, (req, res) -&gt; {
+                <span class="kw">throw new</span> <span class="type">PspRejectedException</span>(<span class="str">"Client error: "</span> + res.<span class="fn">getStatusCode</span>());
+            })
+            .<span class="fn">build</span>();
+}
+
+<span class="comment">// 2. Declarative @HttpExchange Interface backed by RestClient (Zero OpenFeign needed!)</span>
+<span class="kw">@HttpExchange</span>(<span class="str">"/v1/kyc"</span>)
+<span class="kw">public interface</span> <span class="type">KycVendorClient</span> {
+    <span class="kw">@PostExchange</span>(<span class="str">"/verifications"</span>)
+    <span class="type">KycResponse</span> <span class="fn">submitVerification</span>(<span class="kw">@RequestBody</span> <span class="type">KycRequest</span> req,
+                                   <span class="kw">@RequestHeader</span>(<span class="str">"Idempotency-Key"</span>) <span class="type">String</span> key);
+}
+
+<span class="kw">@Bean</span>
+<span class="type">KycVendorClient</span> <span class="fn">kycVendorClient</span>(<span class="type">RestClient</span> restClient) {
+    <span class="kw">return</span> <span class="type">HttpServiceProxyFactory</span>
+            .<span class="fn">builderFor</span>(<span class="type">RestClientAdapter</span>.<span class="fn">create</span>(restClient))
+            .<span class="fn">build</span>()
+            .<span class="fn">createClient</span>(<span class="type">KycVendorClient</span>.<span class="kw">class</span>);
+}</pre>
+      </div>
+
+      <div class="info-box warning">
+        <div class="box-title">⚠️ Never Call <code>.block()</code> on <code>WebClient</code> Inside a Netty Event-Loop Thread</div>
+        <p>
+          If you use <code>WebClient</code> inside a Spring WebFlux application and call <code>.block()</code>, Reactor throws <code>IllegalStateException: block()/blockFirst()/blockLast() are blocking</code> because stalling one of the few Netty event-loop threads freezes thousands of concurrent connections. If your app is traditional Spring MVC + Virtual Threads, prefer <strong><code>RestClient</code></strong>—never pull in WebFlux just to call <code>WebClient.block()</code>!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 5 -->
+    <section class="content-section">
+      <h2>⚙️ 5. Externalized Config, <code>@Async</code> Trap &amp; MDC <code>TaskDecorator</code></h2>
+      <p>
+        Spring Boot resolves configuration from a strict precedence hierarchy (highest wins):
+        <strong>Command-line args</strong> &rarr; <strong><code>SPRING_APPLICATION_JSON</code></strong> &rarr; <strong>OS Env Vars (<code>PAYMENT_TIMEOUT</code>)</strong> &rarr; <strong>External <code>application-{profile}.yml</code></strong> &rarr; <strong>Packaged <code>application-{profile}.yml</code></strong> &rarr; <strong><code>application.yml</code></strong> &rarr; <strong><code>@ConfigurationProperties</code> defaults</strong>.
+      </p>
+      <ul>
+        <li><strong>Type-Safe <code>@ConfigurationProperties</code> + <code>@Validated</code>:</strong> Prefer immutable Java <code>record</code> properties with JSR-380 annotations (<code>@NotBlank</code>, <code>@Min</code>) over scattered <code>@Value("${...}")</code> strings. Boot validates the entire config tree on startup and fails fast before serving broken traffic!</li>
+        <li><strong>The <code>@Async</code> Exception Trap:</strong> When an <code>@Async</code> method returns <code>CompletableFuture&lt;T&gt;</code>, exceptions propagate to callers via <code>.exceptionally()</code> / <code>.join()</code>. However, when an <code>@Async</code> method returns <strong><code>void</code></strong>, uncaught exceptions are <em>swallowed silently</em> unless you register a custom <code>AsyncUncaughtExceptionHandler</code>!</li>
+        <li><strong>MDC Trace &amp; Tenant Propagation (<code>TaskDecorator</code>):</strong> SLF4J's <code>MDC</code> (and Spring's <code>SecurityContextHolder</code>) rely on <code>ThreadLocal</code>. Spawning work onto an <code>@Async</code> thread pool wipes out <code>traceId</code> and <code>tenantId</code>—and forgetting to clear them afterward poisons future tasks on that reused pool thread! A <strong><code>TaskDecorator</code></strong> solves both cleanly.</li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Validated Record @ConfigurationProperties + Async TaskDecorator &amp; Exception Handler</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">// 1. Type-Safe Validated Record Properties (Fails fast on boot if misconfigured!)</span>
+<span class="kw">@Validated</span>
+<span class="kw">@ConfigurationProperties</span>(prefix = <span class="str">"payments.psp"</span>)
+<span class="kw">public record</span> <span class="type">PspConfigProperties</span>(
+        <span class="kw">@NotBlank</span> <span class="type">String</span> baseUrl,
+        <span class="kw">@Min</span>(<span class="num">100</span>) <span class="kw">int</span> connectTimeoutMs,
+        <span class="kw">@DefaultValue</span>(<span class="str">"3"</span>) <span class="kw">int</span> maxRetries) {}
+
+<span class="comment">// 2. Async Executor with MDC Context Propagation + Exception Handling</span>
+<span class="kw">@Configuration</span>
+<span class="kw">@EnableAsync</span>
+<span class="kw">@Slf4j</span>
+<span class="kw">public class</span> <span class="type">AsyncObservabilityConfig</span> <span class="kw">implements</span> <span class="type">AsyncConfigurer</span> {
+
+    <span class="kw">@Override</span>
+    <span class="kw">public</span> <span class="type">Executor</span> <span class="fn">getAsyncExecutor</span>() {
+        <span class="type">ThreadPoolTaskExecutor</span> executor = <span class="kw">new</span> <span class="type">ThreadPoolTaskExecutor</span>();
+        executor.<span class="fn">setCorePoolSize</span>(<span class="num">8</span>);
+        executor.<span class="fn">setMaxPoolSize</span>(<span class="num">32</span>);
+        executor.<span class="fn">setQueueCapacity</span>(<span class="num">200</span>);
+        executor.<span class="fn">setThreadNamePrefix</span>(<span class="str">"async-worker-"</span>);
+        executor.<span class="fn">setTaskDecorator</span>(<span class="fn">mdcTaskDecorator</span>()); <span class="comment">// Copies &amp; clears MDC safely!</span>
+        executor.<span class="fn">initialize</span>();
+        <span class="kw">return</span> executor;
+    }
+
+    <span class="kw">private</span> <span class="type">TaskDecorator</span> <span class="fn">mdcTaskDecorator</span>() {
+        <span class="kw">return</span> runnable -&gt; {
+            <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">String</span>&gt; capturedMdc = <span class="type">MDC</span>.<span class="fn">getCopyOfContextMap</span>();
+            <span class="kw">return</span> () -&gt; {
+                <span class="kw">try</span> {
+                    <span class="kw">if</span> (capturedMdc != <span class="kw">null</span>) <span class="type">MDC</span>.<span class="fn">setContextMap</span>(capturedMdc);
+                    runnable.<span class="fn">run</span>();
+                } <span class="kw">finally</span> {
+                    <span class="type">MDC</span>.<span class="fn">clear</span>(); <span class="comment">// Critical: prevent tenant/traceId leak across pooled threads</span>
+                }
+            };
+        };
+    }
+
+    <span class="kw">@Override</span>
+    <span class="kw">public</span> <span class="type">AsyncUncaughtExceptionHandler</span> <span class="fn">getAsyncUncaughtExceptionHandler</span>() {
+        <span class="kw">return</span> (ex, method, params) -&gt; log.<span class="fn">error</span>(
+                <span class="str">"Async void failure in method={} error={}"</span>, method.<span class="fn">getName</span>(), ex.<span class="fn">getMessage</span>(), ex);
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 6: Interview Flashcards -->
+    <section class="content-section">
+      <h2>🎯 6. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Your JWT Servlet Filter throws a <code>JwtExpiredException</code>, yet your <code>@RestControllerAdvice</code> never catches it and clients receive a raw 500 HTML page. Why?</div>
+          <div class="answer">
+            Servlet <code>Filter</code>s execute <strong>outside</strong> <code>DispatcherServlet</code>! <code>@RestControllerAdvice</code> only intercepts exceptions thrown after <code>DispatcherServlet</code> dispatches to a controller/handler. Fix it by handling auth failures directly inside the Filter (or Spring Security's <code>AuthenticationEntryPoint</code>) or delegating manually via <code>HandlerExceptionResolver.resolveException(req, res, null, ex)</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: If a <code>HandlerInterceptor.preHandle()</code> returns <code>false</code>, do <code>postHandle()</code> and <code>afterCompletion()</code> still execute?</div>
+          <div class="answer">
+            No for <code>postHandle()</code>, and partial for <code>afterCompletion()</code>! Spring executes <code>afterCompletion()</code> <em>only</em> in reverse order for interceptors whose own <code>preHandle()</code> previously returned <code>true</code>. The interceptor that returned <code>false</code> must perform its own cleanup before returning <code>false</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: When validating a nested DTO (<code>PaymentRequest</code> containing <code>@NotNull BillingAddress address</code>), why did <code>@Validated</code> on the Controller skip validating fields inside <code>BillingAddress</code>?</div>
+          <div class="answer">
+            Because Spring's <code>@Validated</code> does <strong>not</strong> cascade validation into nested object properties! You must annotate the nested field itself with Jakarta's <code>@Valid</code> (<code>@Valid private BillingAddress address;</code>). Use <code>@Validated</code> at the method/class level when you need Validation Groups or service-layer parameter checks, and <code>@Valid</code> for nested object graphs.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: In Spring Boot 3.4 with Java 21 Virtual Threads enabled, should you pick <code>RestClient</code> or <code>WebClient</code> for calling external payment gateways?</div>
+          <div class="answer">
+            Pick <strong><code>RestClient</code></strong> (or <code>@HttpExchange</code> backed by <code>RestClientAdapter</code>)! With Virtual Threads (<code>spring.threads.virtual.enabled=true</code>), blocking socket I/O inside <code>RestClient</code> automatically unmounts the virtual thread from its carrier OS thread, giving you reactive-grade concurrency with simple synchronous code, clean stack traces, and zero Reactor complexity. Reserve <code>WebClient</code> for streaming/SSE or existing WebFlux services.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q5: Why did <code>traceId</code> and <code>tenantId</code> randomly appear from a <em>different customer's request</em> in logs after adding <code>@Async</code>?</div>
+          <div class="answer">
+            Thread-pool reuse without clearing <code>MDC</code>! If you set <code>MDC</code> inside an executor task without a <code>finally { MDC.clear(); }</code> block in your <code>TaskDecorator</code>, the pooled thread retains the previous task's <code>ThreadLocal</code> MDC map and leaks it into the next task executed on that thread. Always pair <code>MDC.getCopyOfContextMap()</code> with <code>finally { MDC.clear(); }</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Spring MVC &amp; Modern Clients</h3>
+      <ul>
+        <li><strong>Pipeline Boundaries:</strong> Filters wrap raw Servlet streams (outside <code>DispatcherServlet</code>); Interceptors see <code>HandlerMethod</code>; AOP wraps bean methods.</li>
+        <li><strong>Standard Errors &amp; Validation:</strong> Return RFC 9457 <code>ProblemDetail</code> via <code>@RestControllerAdvice</code>; combine <code>@Validated</code> (groups/service) with <code>@Valid</code> (nested objects).</li>
+        <li><strong>Boot 3.4+ HTTP Clients:</strong> Choose <code>RestClient</code> + Virtual Threads for sync APIs, <code>@HttpExchange</code> for declarative SDKs, and <code>WebClient</code> only for true reactive/streaming stacks.</li>
+        <li><strong>Async Hygiene:</strong> Register <code>AsyncUncaughtExceptionHandler</code> for <code>void</code> methods and wrap executors with a <code>TaskDecorator</code> that restores and clears <code>MDC</code>.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="spring-aop-proxies.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">06 · Spring AOP, Proxies &amp; Self-Invocation</span>
+      </a>
+      <a href="spring-security.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">08 · Spring Security 6, JWT &amp; OAuth2</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 07 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

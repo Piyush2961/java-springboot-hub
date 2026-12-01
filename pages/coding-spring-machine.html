@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Idempotent Payment API, Custom @RateLimited &amp; Outbox Worker — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding" class="active">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#coding">Live Coding</a>
+      <span class="separator">›</span>
+      <span class="current">21 · Idempotent Payment API, Custom @RateLimited &amp; Outbox Worker</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge coding">Track 05 · Live Coding</span>
+      <h1>Idempotent Payment API, @RateLimited &amp; Outbox</h1>
+      <p class="subtitle">
+        Spring Boot 3 machine-coding rounds mirror real fintech production services: an <strong>Idempotent Double-Entry Wallet Transfer API</strong> with deadlock-free <code>FOR UPDATE</code> locking and RFC 9457 <code>ProblemDetail</code> errors, a custom <strong><code>@RateLimited</code> AOP annotation</strong>, a horizontally scalable <strong><code>SKIP LOCKED</code> Outbox Worker</strong>, and an O(1)-memory <strong>Streaming CSV Export</strong>.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="coding-spring-machine">
+        <button type="button" class="listen-btn" data-lecture-listen="coding-spring-machine">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 9m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="coding-spring-machine" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="coding-spring-machine">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="coding-spring-machine">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: Problem 1 -->
+    <section class="content-section">
+      <h2>💳 1. Problem 1: Idempotent Wallet / Payment Transfer API (Spring Boot 3)</h2>
+      <p>
+        In payment systems, network timeouts cause clients and gateways to retry <code>POST /api/v1/transfers</code>. Without an atomic <code>Idempotency-Key</code> protocol, ordered row locks, and an append-only <strong>Double-Entry Ledger</strong>, concurrent retries double-debit customer funds or deadlock PostgreSQL rows.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="240" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">IDEMPOTENT WALLET TRANSFER PIPELINE (@Transactional READ_COMMITTED)</text>
+
+            <rect x="24" y="58" width="150" height="122" rx="7" fill="var(--surface)" stroke="var(--coding)" stroke-width="1.5"/>
+            <text x="99" y="80" text-anchor="middle" fill="var(--coding)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">1. REST Controller</text>
+            <text x="99" y="104" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">Idempotency-Key</text>
+            <text x="99" y="124" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">@Valid Record DTO</text>
+            <text x="99" y="148" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">201 New · 200 Replay</text>
+
+            <rect x="196" y="58" width="176" height="122" rx="7" fill="var(--surface)" stroke="var(--action)" stroke-width="1.5"/>
+            <text x="284" y="80" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">2. Atomic Claim</text>
+            <text x="284" y="104" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">INSERT ... ON CONFLICT</text>
+            <text x="284" y="122" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">DO NOTHING</text>
+            <text x="284" y="144" text-anchor="middle" fill="var(--warning)" font-family="Inter, sans-serif" font-size="9.5">Hash Diff -&gt; 422</text>
+            <text x="284" y="162" text-anchor="middle" fill="var(--hld)" font-family="Inter, sans-serif" font-size="9.5">IN_PROGRESS -&gt; 409</text>
+
+            <rect x="394" y="58" width="172" height="122" rx="7" fill="var(--surface)" stroke="var(--distributed)" stroke-width="1.5"/>
+            <text x="480" y="80" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">3. Ordered Row Lock</text>
+            <text x="480" y="104" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">min(A,B) FOR UPDATE</text>
+            <text x="480" y="124" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">max(A,B) FOR UPDATE</text>
+            <text x="480" y="152" text-anchor="middle" fill="var(--success)" font-family="Inter, sans-serif" font-size="9.5">Zero Deadlocks!</text>
+
+            <rect x="588" y="58" width="148" height="122" rx="7" fill="var(--surface)" stroke="var(--spring)" stroke-width="1.5"/>
+            <text x="662" y="80" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">4. Double Entry</text>
+            <text x="662" y="104" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">DEBIT (-amount)</text>
+            <text x="662" y="124" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">CREDIT (+amount)</text>
+            <text x="662" y="152" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Save COMPLETED JSON</text>
+
+            <path d="M174 118 L194 118" stroke="var(--ink-muted)" stroke-width="1.8"/>
+            <path d="M372 118 L392 118" stroke="var(--ink-muted)" stroke-width="1.8"/>
+            <path d="M566 118 L586 118" stroke="var(--ink-muted)" stroke-width="1.8"/>
+
+            <rect x="24" y="198" width="712" height="34" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="380" y="219" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10.5">Error Mapping: @RestControllerAdvice returns Spring Boot 3 RFC 9457 ProblemDetail (400 / 409 / 422)</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Complete Idempotent Transfer workflow protecting against double-spends, payload tampering, and row deadlocks.</div>
+      </div>
+
+      <h3>Part A — Request/Response Records &amp; JPA Domain Entities</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 / Spring Boot 3 — DTO Records, Wallet, JournalEntry &amp; IdempotencyKey Entities</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> jakarta.persistence.*;
+<span class="kw">import</span> jakarta.validation.<span class="type">Valid</span>;
+<span class="kw">import</span> jakarta.validation.constraints.*;
+<span class="kw">import</span> java.time.<span class="type">Instant</span>;
+<span class="kw">import</span> java.util.<span class="type">UUID</span>;
+
+<span class="comment">// 1. Immutable Request / Response DTOs (Java 21 Records — zero double for money!)</span>
+<span class="kw">public</span> <span class="kw">record</span> <span class="type">TransferRequest</span>(
+        <span class="type">@NotNull</span> <span class="type">UUID</span> fromWalletId,
+        <span class="type">@NotNull</span> <span class="type">UUID</span> toWalletId,
+        <span class="type">@NotNull</span> <span class="type">@Positive</span> <span class="type">Long</span> amountMinorUnits, <span class="comment">// e.g., paise or cents</span>
+        <span class="type">@NotBlank</span> <span class="type">@Pattern</span>(regexp = <span class="str">"^[A-Z]{3}$"</span>) <span class="type">String</span> currency
+) {}
+
+<span class="kw">public</span> <span class="kw">record</span> <span class="type">TransferResponse</span>(
+        <span class="type">UUID</span> transferId,
+        <span class="type">UUID</span> fromWalletId,
+        <span class="type">UUID</span> toWalletId,
+        <span class="kw">long</span> amountMinorUnits,
+        <span class="type">String</span> currency,
+        <span class="type">String</span> status,
+        <span class="type">Instant</span> createdAt
+) {}
+
+<span class="comment">// 2. Wallet, Double-Entry Ledger &amp; Idempotency JPA Entities</span>
+<span class="type">@Entity</span>
+<span class="type">@Table</span>(name = <span class="str">"wallets"</span>)
+<span class="kw">public</span> <span class="kw">class</span> <span class="type">WalletEntity</span> {
+    <span class="type">@Id</span>
+    <span class="kw">private</span> <span class="type">UUID</span> id;
+    <span class="type">@Column</span>(nullable = <span class="kw">false</span>, length = <span class="num">3</span>)
+    <span class="kw">private</span> <span class="type">String</span> currency;
+    <span class="type">@Column</span>(name = <span class="str">"balance_minor"</span>, nullable = <span class="kw">false</span>)
+    <span class="kw">private</span> <span class="kw">long</span> balanceMinor;
+    <span class="type">@Version</span>
+    <span class="kw">private</span> <span class="kw">long</span> version;
+
+    <span class="kw">protected</span> <span class="type">WalletEntity</span>() {}
+    <span class="kw">public</span> <span class="type">UUID</span> <span class="fn">getId</span>() { <span class="kw">return</span> id; }
+    <span class="kw">public</span> <span class="type">String</span> <span class="fn">getCurrency</span>() { <span class="kw">return</span> currency; }
+    <span class="kw">public</span> <span class="kw">long</span> <span class="fn">getBalanceMinor</span>() { <span class="kw">return</span> balanceMinor; }
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">debit</span>(<span class="kw">long</span> amount) { <span class="kw">this</span>.balanceMinor -= amount; }
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">credit</span>(<span class="kw">long</span> amount) { <span class="kw">this</span>.balanceMinor += amount; }
+}
+
+<span class="type">@Entity</span>
+<span class="type">@Table</span>(name = <span class="str">"journal_entries"</span>)
+<span class="kw">public</span> <span class="kw">class</span> <span class="type">JournalEntryEntity</span> {
+    <span class="kw">public</span> <span class="kw">enum</span> <span class="type">EntryType</span> { <span class="type">DEBIT</span>, <span class="type">CREDIT</span> }
+
+    <span class="type">@Id</span>
+    <span class="kw">private</span> <span class="type">UUID</span> id;
+    <span class="type">@Column</span>(name = <span class="str">"transfer_id"</span>, nullable = <span class="kw">false</span>)
+    <span class="kw">private</span> <span class="type">UUID</span> transferId;
+    <span class="type">@Column</span>(name = <span class="str">"wallet_id"</span>, nullable = <span class="kw">false</span>)
+    <span class="kw">private</span> <span class="type">UUID</span> walletId;
+    <span class="type">@Enumerated</span>(<span class="type">EnumType</span>.<span class="type">STRING</span>)
+    <span class="type">@Column</span>(name = <span class="str">"entry_type"</span>, nullable = <span class="kw">false</span>)
+    <span class="kw">private</span> <span class="type">EntryType</span> entryType;
+    <span class="type">@Column</span>(name = <span class="str">"signed_amount_minor"</span>, nullable = <span class="kw">false</span>)
+    <span class="kw">private</span> <span class="kw">long</span> signedAmountMinor; <span class="comment">// Sum across transferId always equals 0!</span>
+    <span class="type">@Column</span>(nullable = <span class="kw">false</span>, length = <span class="num">3</span>)
+    <span class="kw">private</span> <span class="type">String</span> currency;
+    <span class="type">@Column</span>(name = <span class="str">"created_at"</span>, nullable = <span class="kw">false</span>)
+    <span class="kw">private</span> <span class="type">Instant</span> createdAt;
+
+    <span class="kw">protected</span> <span class="type">JournalEntryEntity</span>() {}
+
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">JournalEntryEntity</span> <span class="fn">of</span>(<span class="type">UUID</span> transferId, <span class="type">UUID</span> walletId,
+                                          <span class="type">EntryType</span> type, <span class="kw">long</span> amount, <span class="type">String</span> currency) {
+        <span class="type">JournalEntryEntity</span> e = <span class="kw">new</span> <span class="type">JournalEntryEntity</span>();
+        e.id = <span class="type">UUID</span>.<span class="fn">randomUUID</span>();
+        e.transferId = transferId;
+        e.walletId = walletId;
+        e.entryType = type;
+        e.signedAmountMinor = (type == <span class="type">EntryType</span>.<span class="type">DEBIT</span>) ? -amount : amount;
+        e.currency = currency;
+        e.createdAt = <span class="type">Instant</span>.<span class="fn">now</span>();
+        <span class="kw">return</span> e;
+    }
+}
+
+<span class="type">@Entity</span>
+<span class="type">@Table</span>(name = <span class="str">"idempotency_keys"</span>)
+<span class="kw">public</span> <span class="kw">class</span> <span class="type">IdempotencyKeyEntity</span> {
+    <span class="kw">public</span> <span class="kw">enum</span> <span class="type">Status</span> { <span class="type">IN_PROGRESS</span>, <span class="type">COMPLETED</span> }
+
+    <span class="type">@Id</span>
+    <span class="type">@Column</span>(name = <span class="str">"idempotency_key"</span>, length = <span class="num">128</span>)
+    <span class="kw">private</span> <span class="type">String</span> idempotencyKey;
+    <span class="type">@Column</span>(name = <span class="str">"request_hash"</span>, nullable = <span class="kw">false</span>, length = <span class="num">64</span>)
+    <span class="kw">private</span> <span class="type">String</span> requestHash;
+    <span class="type">@Enumerated</span>(<span class="type">EnumType</span>.<span class="type">STRING</span>)
+    <span class="type">@Column</span>(nullable = <span class="kw">false</span>)
+    <span class="kw">private</span> <span class="type">Status</span> status;
+    <span class="type">@Column</span>(name = <span class="str">"response_json"</span>, columnDefinition = <span class="str">"TEXT"</span>)
+    <span class="kw">private</span> <span class="type">String</span> responseJson;
+    <span class="type">@Column</span>(name = <span class="str">"created_at"</span>, nullable = <span class="kw">false</span>)
+    <span class="kw">private</span> <span class="type">Instant</span> createdAt;
+
+    <span class="kw">protected</span> <span class="type">IdempotencyKeyEntity</span>() {}
+    <span class="kw">public</span> <span class="type">String</span> <span class="fn">getIdempotencyKey</span>() { <span class="kw">return</span> idempotencyKey; }
+    <span class="kw">public</span> <span class="type">String</span> <span class="fn">getRequestHash</span>() { <span class="kw">return</span> requestHash; }
+    <span class="kw">public</span> <span class="type">Status</span> <span class="fn">getStatus</span>() { <span class="kw">return</span> status; }
+    <span class="kw">public</span> <span class="type">String</span> <span class="fn">getResponseJson</span>() { <span class="kw">return</span> responseJson; }
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">markCompleted</span>(<span class="type">String</span> json) {
+        <span class="kw">this</span>.status = <span class="type">Status</span>.<span class="type">COMPLETED</span>;
+        <span class="kw">this</span>.responseJson = json;
+    }
+}</pre>
+      </div>
+
+      <h3>Part B — Repositories, Transactional Transfer Service, Controller &amp; <code>ProblemDetail</code></h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 / Spring Boot 3 — WalletTransferController, Service &amp; GlobalApiExceptionHandler</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> com.fasterxml.jackson.databind.<span class="type">ObjectMapper</span>;
+<span class="kw">import</span> jakarta.persistence.<span class="type">LockModeType</span>;
+<span class="kw">import</span> jakarta.validation.<span class="type">Valid</span>;
+<span class="kw">import</span> jakarta.validation.constraints.<span class="type">NotBlank</span>;
+<span class="kw">import</span> org.springframework.data.jpa.repository.*;
+<span class="kw">import</span> org.springframework.data.repository.query.<span class="type">Param</span>;
+<span class="kw">import</span> org.springframework.http.*;
+<span class="kw">import</span> org.springframework.stereotype.<span class="type">Service</span>;
+<span class="kw">import</span> org.springframework.transaction.annotation.*;
+<span class="kw">import</span> org.springframework.validation.annotation.<span class="type">Validated</span>;
+<span class="kw">import</span> org.springframework.web.bind.<span class="type">MethodArgumentNotValidException</span>;
+<span class="kw">import</span> org.springframework.web.bind.annotation.*;
+
+<span class="kw">import</span> java.nio.charset.<span class="type">StandardCharsets</span>;
+<span class="kw">import</span> java.security.<span class="type">MessageDigest</span>;
+<span class="kw">import</span> java.time.<span class="type">Instant</span>;
+<span class="kw">import</span> java.util.*;
+
+<span class="comment">// 3. Spring Data Repositories (Pessimistic Locking + Non-Aborting Postgres Conflict Claim)</span>
+<span class="kw">public</span> <span class="kw">interface</span> <span class="type">WalletRepository</span> <span class="kw">extends</span> <span class="type">JpaRepository</span>&lt;<span class="type">WalletEntity</span>, <span class="type">UUID</span>&gt; {
+    <span class="type">@Lock</span>(<span class="type">LockModeType</span>.<span class="type">PESSIMISTIC_WRITE</span>)
+    <span class="type">@Query</span>(<span class="str">"SELECT w FROM WalletEntity w WHERE w.id = :id"</span>)
+    <span class="type">Optional</span>&lt;<span class="type">WalletEntity</span>&gt; <span class="fn">findByIdForUpdate</span>(<span class="type">@Param</span>(<span class="str">"id"</span>) <span class="type">UUID</span> id);
+}
+
+<span class="kw">public</span> <span class="kw">interface</span> <span class="type">JournalEntryRepository</span> <span class="kw">extends</span> <span class="type">JpaRepository</span>&lt;<span class="type">JournalEntryEntity</span>, <span class="type">UUID</span>&gt; {}
+
+<span class="kw">public</span> <span class="kw">interface</span> <span class="type">IdempotencyKeyRepository</span> <span class="kw">extends</span> <span class="type">JpaRepository</span>&lt;<span class="type">IdempotencyKeyEntity</span>, <span class="type">String</span>&gt; {
+    <span class="type">@Modifying</span>
+    <span class="type">@Query</span>(value = <span class="str">"""
+            INSERT INTO idempotency_keys (idempotency_key, request_hash, status, created_at)
+            VALUES (:key, :hash, 'IN_PROGRESS', NOW())
+            ON CONFLICT (idempotency_key) DO NOTHING
+            """</span>, nativeQuery = <span class="kw">true</span>)
+    <span class="kw">int</span> <span class="fn">tryClaimKey</span>(<span class="type">@Param</span>(<span class="str">"key"</span>) <span class="type">String</span> key, <span class="type">@Param</span>(<span class="str">"hash"</span>) <span class="type">String</span> hash);
+}
+
+<span class="comment">// 4. Controller + Service + RFC 9457 ProblemDetail Handler</span>
+<span class="type">@RestController</span>
+<span class="type">@RequestMapping</span>(<span class="str">"/api/v1/transfers"</span>)
+<span class="type">@Validated</span>
+<span class="kw">public</span> <span class="kw">class</span> <span class="type">WalletTransferController</span> {
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">WalletTransferService</span> transferService;
+
+    <span class="kw">public</span> <span class="type">WalletTransferController</span>(<span class="type">WalletTransferService</span> transferService) {
+        <span class="kw">this</span>.transferService = transferService;
+    }
+
+    <span class="type">@PostMapping</span>
+    <span class="kw">public</span> <span class="type">ResponseEntity</span>&lt;<span class="type">TransferResponse</span>&gt; <span class="fn">transfer</span>(
+            <span class="type">@RequestHeader</span>(<span class="str">"Idempotency-Key"</span>) <span class="type">@NotBlank</span> <span class="type">String</span> idempotencyKey,
+            <span class="type">@Valid</span> <span class="type">@RequestBody</span> <span class="type">TransferRequest</span> request) {
+        <span class="kw">var</span> result = transferService.<span class="fn">executeTransfer</span>(idempotencyKey, request);
+        <span class="type">HttpStatus</span> status = result.<span class="fn">replayed</span>() ? <span class="type">HttpStatus</span>.<span class="type">OK</span> : <span class="type">HttpStatus</span>.<span class="type">CREATED</span>;
+        <span class="kw">return</span> <span class="type">ResponseEntity</span>.<span class="fn">status</span>(status).<span class="fn">body</span>(result.<span class="fn">response</span>());
+    }
+}
+
+<span class="type">@Service</span>
+<span class="kw">public</span> <span class="kw">class</span> <span class="type">WalletTransferService</span> {
+    <span class="kw">public</span> <span class="kw">record</span> <span class="type">TransferOutcome</span>(<span class="type">TransferResponse</span> response, <span class="kw">boolean</span> replayed) {}
+
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">WalletRepository</span> walletRepo;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">JournalEntryRepository</span> journalRepo;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">IdempotencyKeyRepository</span> idempotencyRepo;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">ObjectMapper</span> objectMapper;
+
+    <span class="kw">public</span> <span class="type">WalletTransferService</span>(<span class="type">WalletRepository</span> walletRepo,
+                                 <span class="type">JournalEntryRepository</span> journalRepo,
+                                 <span class="type">IdempotencyKeyRepository</span> idempotencyRepo,
+                                 <span class="type">ObjectMapper</span> objectMapper) {
+        <span class="kw">this</span>.walletRepo = walletRepo;
+        <span class="kw">this</span>.journalRepo = journalRepo;
+        <span class="kw">this</span>.idempotencyRepo = idempotencyRepo;
+        <span class="kw">this</span>.objectMapper = objectMapper;
+    }
+
+    <span class="type">@Transactional</span>(isolation = <span class="type">Isolation</span>.<span class="type">READ_COMMITTED</span>)
+    <span class="kw">public</span> <span class="type">TransferOutcome</span> <span class="fn">executeTransfer</span>(<span class="type">String</span> idempotencyKey, <span class="type">TransferRequest</span> req) {
+        <span class="kw">if</span> (req.<span class="fn">fromWalletId</span>().<span class="fn">equals</span>(req.<span class="fn">toWalletId</span>())) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Source and destination wallets must differ"</span>);
+        }
+
+        <span class="type">String</span> requestHash = <span class="fn">sha256</span>(req.<span class="fn">fromWalletId</span>() + <span class="str">"|"</span> + req.<span class="fn">toWalletId</span>()
+                + <span class="str">"|"</span> + req.<span class="fn">amountMinorUnits</span>() + <span class="str">"|"</span> + req.<span class="fn">currency</span>());
+
+        <span class="comment">// Atomic insert avoids Postgres transaction-abort on duplicate key!</span>
+        <span class="kw">int</span> inserted = idempotencyRepo.<span class="fn">tryClaimKey</span>(idempotencyKey, requestHash);
+        <span class="kw">if</span> (inserted == <span class="num">0</span>) {
+            <span class="type">IdempotencyKeyEntity</span> existing = idempotencyRepo.<span class="fn">findById</span>(idempotencyKey).<span class="fn">orElseThrow</span>();
+            <span class="kw">if</span> (!existing.<span class="fn">getRequestHash</span>().<span class="fn">equals</span>(requestHash)) {
+                <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IdempotencyMismatchException</span>(<span class="str">"Idempotency-Key reused with different payload"</span>);
+            }
+            <span class="kw">if</span> (existing.<span class="fn">getStatus</span>() == <span class="type">IdempotencyKeyEntity</span>.<span class="type">Status</span>.<span class="type">IN_PROGRESS</span>) {
+                <span class="kw">throw</span> <span class="kw">new</span> <span class="type">ConcurrentTransferException</span>(<span class="str">"Transfer with this key is still processing"</span>);
+            }
+            <span class="kw">return</span> <span class="kw">new</span> <span class="type">TransferOutcome</span>(<span class="fn">deserialize</span>(existing.<span class="fn">getResponseJson</span>()), <span class="kw">true</span>);
+        }
+
+        <span class="comment">// Deterministic UUID lock order eliminates DB deadlocks across concurrent reverse transfers</span>
+        <span class="type">UUID</span> firstId = req.<span class="fn">fromWalletId</span>().<span class="fn">compareTo</span>(req.<span class="fn">toWalletId</span>()) &lt; <span class="num">0</span>
+                ? req.<span class="fn">fromWalletId</span>() : req.<span class="fn">toWalletId</span>();
+        <span class="type">UUID</span> secondId = firstId.<span class="fn">equals</span>(req.<span class="fn">fromWalletId</span>())
+                ? req.<span class="fn">toWalletId</span>() : req.<span class="fn">fromWalletId</span>();
+
+        <span class="type">WalletEntity</span> first = walletRepo.<span class="fn">findByIdForUpdate</span>(firstId)
+                .<span class="fn">orElseThrow</span>(() -&gt; <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Wallet not found: "</span> + firstId));
+        <span class="type">WalletEntity</span> second = walletRepo.<span class="fn">findByIdForUpdate</span>(secondId)
+                .<span class="fn">orElseThrow</span>(() -&gt; <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Wallet not found: "</span> + secondId));
+
+        <span class="type">WalletEntity</span> from = req.<span class="fn">fromWalletId</span>().<span class="fn">equals</span>(firstId) ? first : second;
+        <span class="type">WalletEntity</span> to = req.<span class="fn">toWalletId</span>().<span class="fn">equals</span>(firstId) ? first : second;
+
+        <span class="kw">if</span> (!from.<span class="fn">getCurrency</span>().<span class="fn">equals</span>(req.<span class="fn">currency</span>()) || !to.<span class="fn">getCurrency</span>().<span class="fn">equals</span>(req.<span class="fn">currency</span>())) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Wallet currency mismatch"</span>);
+        }
+        <span class="kw">if</span> (from.<span class="fn">getBalanceMinor</span>() &lt; req.<span class="fn">amountMinorUnits</span>()) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">InsufficientFundsException</span>(<span class="str">"Insufficient wallet balance"</span>);
+        }
+
+        from.<span class="fn">debit</span>(req.<span class="fn">amountMinorUnits</span>());
+        to.<span class="fn">credit</span>(req.<span class="fn">amountMinorUnits</span>());
+
+        <span class="type">UUID</span> transferId = <span class="type">UUID</span>.<span class="fn">randomUUID</span>();
+        journalRepo.<span class="fn">saveAll</span>(<span class="type">List</span>.<span class="fn">of</span>(
+                <span class="type">JournalEntryEntity</span>.<span class="fn">of</span>(transferId, from.<span class="fn">getId</span>(), <span class="type">JournalEntryEntity</span>.<span class="type">EntryType</span>.<span class="type">DEBIT</span>,
+                        req.<span class="fn">amountMinorUnits</span>(), req.<span class="fn">currency</span>()),
+                <span class="type">JournalEntryEntity</span>.<span class="fn">of</span>(transferId, to.<span class="fn">getId</span>(), <span class="type">JournalEntryEntity</span>.<span class="type">EntryType</span>.<span class="type">CREDIT</span>,
+                        req.<span class="fn">amountMinorUnits</span>(), req.<span class="fn">currency</span>())
+        ));
+
+        <span class="type">TransferResponse</span> response = <span class="kw">new</span> <span class="type">TransferResponse</span>(
+                transferId, from.<span class="fn">getId</span>(), to.<span class="fn">getId</span>(),
+                req.<span class="fn">amountMinorUnits</span>(), req.<span class="fn">currency</span>(), <span class="str">"COMPLETED"</span>, <span class="type">Instant</span>.<span class="fn">now</span>());
+
+        <span class="type">IdempotencyKeyEntity</span> keyRecord = idempotencyRepo.<span class="fn">findById</span>(idempotencyKey).<span class="fn">orElseThrow</span>();
+        keyRecord.<span class="fn">markCompleted</span>(<span class="fn">serialize</span>(response));
+        <span class="kw">return</span> <span class="kw">new</span> <span class="type">TransferOutcome</span>(response, <span class="kw">false</span>);
+    }
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="fn">serialize</span>(<span class="type">TransferResponse</span> res) {
+        <span class="kw">try</span> { <span class="kw">return</span> objectMapper.<span class="fn">writeValueAsString</span>(res); }
+        <span class="kw">catch</span> (<span class="type">Exception</span> e) { <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalStateException</span>(<span class="str">"Serialization failed"</span>, e); }
+    }
+
+    <span class="kw">private</span> <span class="type">TransferResponse</span> <span class="fn">deserialize</span>(<span class="type">String</span> json) {
+        <span class="kw">try</span> { <span class="kw">return</span> objectMapper.<span class="fn">readValue</span>(json, <span class="type">TransferResponse</span>.<span class="kw">class</span>); }
+        <span class="kw">catch</span> (<span class="type">Exception</span> e) { <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalStateException</span>(<span class="str">"Deserialization failed"</span>, e); }
+    }
+
+    <span class="kw">private</span> <span class="kw">static</span> <span class="type">String</span> <span class="fn">sha256</span>(<span class="type">String</span> input) {
+        <span class="kw">try</span> {
+            <span class="kw">byte</span>[] hash = <span class="type">MessageDigest</span>.<span class="fn">getInstance</span>(<span class="str">"SHA-256"</span>).<span class="fn">digest</span>(input.<span class="fn">getBytes</span>(<span class="type">StandardCharsets</span>.<span class="type">UTF_8</span>));
+            <span class="kw">return</span> <span class="type">HexFormat</span>.<span class="fn">of</span>().<span class="fn">formatHex</span>(hash);
+        } <span class="kw">catch</span> (<span class="type">Exception</span> e) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalStateException</span>(<span class="str">"SHA-256 unavailable"</span>, e);
+        }
+    }
+}
+
+<span class="type">@RestControllerAdvice</span>
+<span class="kw">public</span> <span class="kw">class</span> <span class="type">GlobalApiExceptionHandler</span> {
+    <span class="type">@ExceptionHandler</span>(<span class="type">InsufficientFundsException</span>.<span class="kw">class</span>)
+    <span class="type">ProblemDetail</span> <span class="fn">handleFunds</span>(<span class="type">InsufficientFundsException</span> ex) {
+        <span class="type">ProblemDetail</span> pd = <span class="type">ProblemDetail</span>.<span class="fn">forStatusAndDetail</span>(<span class="type">HttpStatus</span>.<span class="type">UNPROCESSABLE_ENTITY</span>, ex.<span class="fn">getMessage</span>());
+        pd.<span class="fn">setTitle</span>(<span class="str">"Insufficient Funds"</span>);
+        <span class="kw">return</span> pd;
+    }
+
+    <span class="type">@ExceptionHandler</span>(<span class="type">IdempotencyMismatchException</span>.<span class="kw">class</span>)
+    <span class="type">ProblemDetail</span> <span class="fn">handleMismatch</span>(<span class="type">IdempotencyMismatchException</span> ex) {
+        <span class="type">ProblemDetail</span> pd = <span class="type">ProblemDetail</span>.<span class="fn">forStatusAndDetail</span>(<span class="type">HttpStatus</span>.<span class="type">UNPROCESSABLE_ENTITY</span>, ex.<span class="fn">getMessage</span>());
+        pd.<span class="fn">setTitle</span>(<span class="str">"Idempotency Payload Mismatch"</span>);
+        <span class="kw">return</span> pd;
+    }
+
+    <span class="type">@ExceptionHandler</span>(<span class="type">ConcurrentTransferException</span>.<span class="kw">class</span>)
+    <span class="type">ResponseEntity</span>&lt;<span class="type">ProblemDetail</span>&gt; <span class="fn">handleInFlight</span>(<span class="type">ConcurrentTransferException</span> ex) {
+        <span class="type">ProblemDetail</span> pd = <span class="type">ProblemDetail</span>.<span class="fn">forStatusAndDetail</span>(<span class="type">HttpStatus</span>.<span class="type">CONFLICT</span>, ex.<span class="fn">getMessage</span>());
+        pd.<span class="fn">setTitle</span>(<span class="str">"Concurrent Request In Flight"</span>);
+        <span class="kw">return</span> <span class="type">ResponseEntity</span>.<span class="fn">status</span>(<span class="type">HttpStatus</span>.<span class="type">CONFLICT</span>).<span class="fn">header</span>(<span class="type">HttpHeaders</span>.<span class="type">RETRY_AFTER</span>, <span class="str">"1"</span>).<span class="fn">body</span>(pd);
+    }
+
+    <span class="type">@ExceptionHandler</span>(<span class="type">IllegalArgumentException</span>.<span class="kw">class</span>)
+    <span class="type">ProblemDetail</span> <span class="fn">handleBadRequest</span>(<span class="type">IllegalArgumentException</span> ex) {
+        <span class="type">ProblemDetail</span> pd = <span class="type">ProblemDetail</span>.<span class="fn">forStatusAndDetail</span>(<span class="type">HttpStatus</span>.<span class="type">BAD_REQUEST</span>, ex.<span class="fn">getMessage</span>());
+        pd.<span class="fn">setTitle</span>(<span class="str">"Invalid Transfer Request"</span>);
+        <span class="kw">return</span> pd;
+    }
+
+    <span class="type">@ExceptionHandler</span>(<span class="type">MethodArgumentNotValidException</span>.<span class="kw">class</span>)
+    <span class="type">ProblemDetail</span> <span class="fn">handleValidation</span>(<span class="type">MethodArgumentNotValidException</span> ex) {
+        <span class="type">ProblemDetail</span> pd = <span class="type">ProblemDetail</span>.<span class="fn">forStatusAndDetail</span>(<span class="type">HttpStatus</span>.<span class="type">BAD_REQUEST</span>, <span class="str">"Validation failed"</span>);
+        pd.<span class="fn">setProperty</span>(<span class="str">"errors"</span>, ex.<span class="fn">getFieldErrors</span>().<span class="fn">stream</span>()
+                .<span class="fn">map</span>(fe -&gt; fe.<span class="fn">getField</span>() + <span class="str">": "</span> + fe.<span class="fn">getDefaultMessage</span>()).<span class="fn">toList</span>());
+        <span class="kw">return</span> pd;
+    }
+}
+
+<span class="kw">class</span> <span class="type">InsufficientFundsException</span> <span class="kw">extends</span> <span class="type">RuntimeException</span> {
+    <span class="type">InsufficientFundsException</span>(<span class="type">String</span> msg) { <span class="kw">super</span>(msg); }
+}
+<span class="kw">class</span> <span class="type">IdempotencyMismatchException</span> <span class="kw">extends</span> <span class="type">RuntimeException</span> {
+    <span class="type">IdempotencyMismatchException</span>(<span class="type">String</span> msg) { <span class="kw">super</span>(msg); }
+}
+<span class="kw">class</span> <span class="type">ConcurrentTransferException</span> <span class="kw">extends</span> <span class="type">RuntimeException</span> {
+    <span class="type">ConcurrentTransferException</span>(<span class="type">String</span> msg) { <span class="kw">super</span>(msg); }
+}</pre>
+      </div>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 Subtle Postgres Bug Avoided: <code>ON CONFLICT DO NOTHING</code></div>
+        <p>
+          Never call <code>idempotencyRepo.saveAndFlush(...)</code> and catch <code>DataIntegrityViolationException</code> inside the same PostgreSQL <code>@Transactional</code> block! In PostgreSQL, any SQL constraint error marks the active transaction as <em>aborted</em>, causing subsequent queries in that transaction to fail with <code>current transaction is aborted, commands ignored until end of transaction block</code>. Native <code>INSERT ... ON CONFLICT DO NOTHING</code> returns <code>0</code> rows cleanly without tainting the transaction!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 2: Problem 2 -->
+    <section class="content-section">
+      <h2>🛡️ 2. Problem 2: Custom <code>@RateLimited</code> AOP Annotation &amp; Aspect</h2>
+      <p>
+        Build a reusable declarative rate limiter annotation supporting both automatic client IP / authenticated user extraction and custom <strong>SpEL expressions</strong> (e.g., <code>@RateLimited(capacity = 10, refillPerSec = 2, keyExpression = "#req.fromWalletId()")</code>).
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 / Spring AOP — @RateLimited Annotation &amp; RateLimitingAspect</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> com.github.benmanes.caffeine.cache.<span class="type">Cache</span>;
+<span class="kw">import</span> com.github.benmanes.caffeine.cache.<span class="type">Caffeine</span>;
+<span class="kw">import</span> jakarta.servlet.http.<span class="type">HttpServletRequest</span>;
+<span class="kw">import</span> org.aspectj.lang.<span class="type">ProceedingJoinPoint</span>;
+<span class="kw">import</span> org.aspectj.lang.annotation.<span class="type">Around</span>;
+<span class="kw">import</span> org.aspectj.lang.annotation.<span class="type">Aspect</span>;
+<span class="kw">import</span> org.aspectj.lang.reflect.<span class="type">MethodSignature</span>;
+<span class="kw">import</span> org.springframework.context.expression.<span class="type">MethodBasedEvaluationContext</span>;
+<span class="kw">import</span> org.springframework.core.<span class="type">DefaultParameterNameDiscoverer</span>;
+<span class="kw">import</span> org.springframework.core.<span class="type">ParameterNameDiscoverer</span>;
+<span class="kw">import</span> org.springframework.expression.<span class="type">ExpressionParser</span>;
+<span class="kw">import</span> org.springframework.expression.spel.standard.<span class="type">SpelExpressionParser</span>;
+<span class="kw">import</span> org.springframework.http.<span class="type">HttpStatus</span>;
+<span class="kw">import</span> org.springframework.security.core.<span class="type">Authentication</span>;
+<span class="kw">import</span> org.springframework.security.core.context.<span class="type">SecurityContextHolder</span>;
+<span class="kw">import</span> org.springframework.stereotype.<span class="type">Component</span>;
+<span class="kw">import</span> org.springframework.web.context.request.<span class="type">RequestContextHolder</span>;
+<span class="kw">import</span> org.springframework.web.context.request.<span class="type">ServletRequestAttributes</span>;
+<span class="kw">import</span> org.springframework.web.server.<span class="type">ResponseStatusException</span>;
+
+<span class="kw">import</span> java.lang.annotation.*;
+<span class="kw">import</span> java.lang.reflect.<span class="type">Method</span>;
+<span class="kw">import</span> java.time.<span class="type">Duration</span>;
+<span class="kw">import</span> java.util.concurrent.atomic.<span class="type">AtomicReference</span>;
+
+<span class="type">@Target</span>(<span class="type">ElementType</span>.<span class="type">METHOD</span>)
+<span class="type">@Retention</span>(<span class="type">RetentionPolicy</span>.<span class="type">RUNTIME</span>)
+<span class="type">@Documented</span>
+<span class="kw">public</span> <span class="type">@interface</span> <span class="type">RateLimited</span> {
+    <span class="kw">int</span> <span class="fn">capacity</span>() <span class="kw">default</span> <span class="num">10</span>;
+    <span class="kw">int</span> <span class="fn">refillPerSec</span>() <span class="kw">default</span> <span class="num">2</span>;
+    <span class="type">String</span> <span class="fn">keyExpression</span>() <span class="kw">default</span> <span class="str">""</span>; <span class="comment">// Optional SpEL e.g. "#req.fromWalletId()"</span>
+}
+
+<span class="type">@Aspect</span>
+<span class="type">@Component</span>
+<span class="kw">public</span> <span class="kw">class</span> <span class="type">RateLimitingAspect</span> {
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">final</span> <span class="type">ExpressionParser</span> <span class="type">SPEL_PARSER</span> = <span class="kw">new</span> <span class="type">SpelExpressionParser</span>();
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">final</span> <span class="type">ParameterNameDiscoverer</span> <span class="type">NAME_DISCOVERER</span> = <span class="kw">new</span> <span class="type">DefaultParameterNameDiscoverer</span>();
+
+    <span class="comment">// Bounded Caffeine cache prevents OOM if attackers rotate spoofed IP headers!</span>
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Cache</span>&lt;<span class="type">String</span>, <span class="type">LockFreeBucket</span>&gt; buckets = <span class="type">Caffeine</span>.<span class="fn">newBuilder</span>()
+            .<span class="fn">maximumSize</span>(<span class="num">100_000</span>)
+            .<span class="fn">expireAfterAccess</span>(<span class="type">Duration</span>.<span class="fn">ofMinutes</span>(<span class="num">15</span>))
+            .<span class="fn">build</span>();
+
+    <span class="type">@Around</span>(<span class="str">"@annotation(rateLimited)"</span>)
+    <span class="kw">public</span> <span class="type">Object</span> <span class="fn">enforce</span>(<span class="type">ProceedingJoinPoint</span> pjp, <span class="type">RateLimited</span> rateLimited) <span class="kw">throws</span> <span class="type">Throwable</span> {
+        <span class="type">Method</span> method = ((<span class="type">MethodSignature</span>) pjp.<span class="fn">getSignature</span>()).<span class="fn">getMethod</span>();
+        <span class="type">String</span> callerKey = <span class="fn">resolveCallerKey</span>(pjp, method, rateLimited);
+        <span class="type">String</span> bucketKey = method.<span class="fn">toGenericString</span>() + <span class="str">"|"</span> + callerKey;
+
+        <span class="type">LockFreeBucket</span> bucket = buckets.<span class="fn">get</span>(bucketKey,
+                k -&gt; <span class="kw">new</span> <span class="type">LockFreeBucket</span>(rateLimited.<span class="fn">capacity</span>(), rateLimited.<span class="fn">refillPerSec</span>()));
+
+        <span class="kw">if</span> (bucket == <span class="kw">null</span> || !bucket.<span class="fn">tryConsume</span>()) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">ResponseStatusException</span>(<span class="type">HttpStatus</span>.<span class="type">TOO_MANY_REQUESTS</span>,
+                    <span class="str">"Rate limit exceeded for "</span> + callerKey);
+        }
+        <span class="kw">return</span> pjp.<span class="fn">proceed</span>();
+    }
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="fn">resolveCallerKey</span>(<span class="type">ProceedingJoinPoint</span> pjp, <span class="type">Method</span> method, <span class="type">RateLimited</span> rl) {
+        <span class="kw">if</span> (!rl.<span class="fn">keyExpression</span>().<span class="fn">isBlank</span>()) {
+            <span class="kw">var</span> ctx = <span class="kw">new</span> <span class="type">MethodBasedEvaluationContext</span>(<span class="kw">null</span>, method, pjp.<span class="fn">getArgs</span>(), <span class="type">NAME_DISCOVERER</span>);
+            <span class="type">Object</span> evaluated = <span class="type">SPEL_PARSER</span>.<span class="fn">parseExpression</span>(rl.<span class="fn">keyExpression</span>()).<span class="fn">getValue</span>(ctx);
+            <span class="kw">if</span> (evaluated != <span class="kw">null</span>) {
+                <span class="kw">return</span> evaluated.<span class="fn">toString</span>();
+            }
+        }
+        <span class="type">Authentication</span> auth = <span class="type">SecurityContextHolder</span>.<span class="fn">getContext</span>().<span class="fn">getAuthentication</span>();
+        <span class="kw">if</span> (auth != <span class="kw">null</span> &amp;&amp; auth.<span class="fn">isAuthenticated</span>() &amp;&amp; !<span class="str">"anonymousUser"</span>.<span class="fn">equals</span>(auth.<span class="fn">getName</span>())) {
+            <span class="kw">return</span> <span class="str">"user:"</span> + auth.<span class="fn">getName</span>();
+        }
+        <span class="kw">if</span> (<span class="type">RequestContextHolder</span>.<span class="fn">getRequestAttributes</span>() <span class="kw">instanceof</span> <span class="type">ServletRequestAttributes</span> attrs) {
+            <span class="type">HttpServletRequest</span> req = attrs.<span class="fn">getRequest</span>();
+            <span class="type">String</span> forwarded = req.<span class="fn">getHeader</span>(<span class="str">"X-Forwarded-For"</span>);
+            <span class="type">String</span> ip = (forwarded != <span class="kw">null</span> &amp;&amp; !forwarded.<span class="fn">isBlank</span>())
+                    ? forwarded.<span class="fn">split</span>(<span class="str">","</span>)[<span class="num">0</span>].<span class="fn">trim</span>() : req.<span class="fn">getRemoteAddr</span>();
+            <span class="kw">return</span> <span class="str">"ip:"</span> + ip;
+        }
+        <span class="kw">return</span> <span class="str">"global"</span>;
+    }
+
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">LockFreeBucket</span> {
+        <span class="kw">private</span> <span class="kw">record</span> <span class="type">State</span>(<span class="kw">double</span> tokens, <span class="kw">long</span> lastNanos) {}
+        <span class="kw">private</span> <span class="kw">final</span> <span class="kw">int</span> capacity;
+        <span class="kw">private</span> <span class="kw">final</span> <span class="kw">double</span> refillPerNano;
+        <span class="kw">private</span> <span class="kw">final</span> <span class="type">AtomicReference</span>&lt;<span class="type">State</span>&gt; state;
+
+        <span class="type">LockFreeBucket</span>(<span class="kw">int</span> capacity, <span class="kw">int</span> refillPerSec) {
+            <span class="kw">this</span>.capacity = capacity;
+            <span class="kw">this</span>.refillPerNano = refillPerSec / <span class="num">1_000_000_000.0</span>;
+            <span class="kw">this</span>.state = <span class="kw">new</span> <span class="type">AtomicReference</span>&lt;&gt;(<span class="kw">new</span> <span class="type">State</span>(capacity, <span class="type">System</span>.<span class="fn">nanoTime</span>()));
+        }
+
+        <span class="kw">boolean</span> <span class="fn">tryConsume</span>() {
+            <span class="kw">while</span> (<span class="kw">true</span>) {
+                <span class="type">State</span> cur = state.<span class="fn">get</span>();
+                <span class="kw">long</span> now = <span class="type">System</span>.<span class="fn">nanoTime</span>();
+                <span class="kw">long</span> elapsed = <span class="type">Math</span>.<span class="fn">max</span>(<span class="num">0L</span>, now - cur.<span class="fn">lastNanos</span>());
+                <span class="kw">double</span> tokens = <span class="type">Math</span>.<span class="fn">min</span>(capacity, cur.<span class="fn">tokens</span>() + elapsed * refillPerNano);
+                <span class="kw">if</span> (tokens &lt; <span class="num">1.0</span>) <span class="kw">return</span> <span class="kw">false</span>;
+                <span class="kw">if</span> (state.<span class="fn">compareAndSet</span>(cur, <span class="kw">new</span> <span class="type">State</span>(tokens - <span class="num">1.0</span>, now))) <span class="kw">return</span> <span class="kw">true</span>;
+            }
+        }
+    }
+}</pre>
+      </div>
+
+      <div class="info-box warning">
+        <div class="box-title">⚠️ Two Production Gotchas in Custom AOP Rate Limiting</div>
+        <ul>
+          <li><strong>Bounded Cache vs Raw <code>ConcurrentHashMap</code>:</strong> Using an unbounded <code>ConcurrentHashMap</code> keyed by client IP allows an attacker sending random <code>X-Forwarded-For</code> headers to fill Heap until <code>OutOfMemoryError</code>. Always cap bucket count &amp; idle expiry with Caffeine!</li>
+          <li><strong>AOP Self-Invocation Trap:</strong> Calling a <code>@RateLimited</code> method from another method inside the <em>same</em> Spring bean bypasses the CGLIB proxy completely and skips rate limiting! Also note: single-JVM Caffeine buckets limit per-pod; multi-pod clusters swap <code>LockFreeBucket</code> for a Redis Lua Token Bucket.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Section 3: Problem 3 -->
+    <section class="content-section">
+      <h2>📨 3. Problem 3: Transactional Outbox Worker, Kafka DLT &amp; Testcontainers</h2>
+      <p>
+        Dual writes (saving to PostgreSQL then calling <code>kafkaTemplate.send()</code> inside HTTP handlers) break atomicity when Kafka blips or pods crash. Combine a <code>FOR UPDATE SKIP LOCKED</code> Outbox Poller with an idempotent <code>@RetryableTopic</code> Kafka consumer and verify concurrency with <strong>Testcontainers</strong>.
+      </p>
+
+      <h3>Part A — <code>SKIP LOCKED</code> Outbox Relay Worker &amp; Idempotent <code>@RetryableTopic</code> Consumer</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 / Spring Kafka — OutboxRelayWorker &amp; LedgerEventConsumer</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> org.springframework.data.jpa.repository.*;
+<span class="kw">import</span> org.springframework.jdbc.core.<span class="type">JdbcTemplate</span>;
+<span class="kw">import</span> org.springframework.kafka.annotation.*;
+<span class="kw">import</span> org.springframework.kafka.core.<span class="type">KafkaTemplate</span>;
+<span class="kw">import</span> org.springframework.retry.annotation.<span class="type">Backoff</span>;
+<span class="kw">import</span> org.springframework.scheduling.annotation.<span class="type">Scheduled</span>;
+<span class="kw">import</span> org.springframework.stereotype.<span class="type">Component</span>;
+<span class="kw">import</span> org.springframework.transaction.annotation.<span class="type">Transactional</span>;
+<span class="kw">import</span> org.springframework.transaction.support.<span class="type">TransactionTemplate</span>;
+
+<span class="kw">import</span> java.time.<span class="type">Instant</span>;
+<span class="kw">import</span> java.util.<span class="type">List</span>;
+<span class="kw">import</span> java.util.concurrent.<span class="type">TimeUnit</span>;
+
+<span class="comment">// 1. Outbox Poller Worker (Horizontally scalable across K8s pods via SKIP LOCKED)</span>
+<span class="kw">public</span> <span class="kw">interface</span> <span class="type">OutboxRepository</span> <span class="kw">extends</span> <span class="type">JpaRepository</span>&lt;<span class="type">OutboxEventEntity</span>, <span class="type">Long</span>&gt; {
+    <span class="type">@Query</span>(value = <span class="str">"""
+            SELECT * FROM outbox_events
+            WHERE status = 'PENDING' AND next_retry_at &lt;= NOW()
+            ORDER BY created_at ASC
+            LIMIT 50
+            FOR UPDATE SKIP LOCKED
+            """</span>, nativeQuery = <span class="kw">true</span>)
+    <span class="type">List</span>&lt;<span class="type">OutboxEventEntity</span>&gt; <span class="fn">lockNextBatch</span>();
+}
+
+<span class="type">@Component</span>
+<span class="kw">public</span> <span class="kw">class</span> <span class="type">OutboxRelayWorker</span> {
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">OutboxRepository</span> outboxRepo;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">KafkaTemplate</span>&lt;<span class="type">String</span>, <span class="type">String</span>&gt; kafkaTemplate;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">TransactionTemplate</span> txTemplate;
+
+    <span class="kw">public</span> <span class="type">OutboxRelayWorker</span>(<span class="type">OutboxRepository</span> outboxRepo,
+                             <span class="type">KafkaTemplate</span>&lt;<span class="type">String</span>, <span class="type">String</span>&gt; kafkaTemplate,
+                             <span class="type">TransactionTemplate</span> txTemplate) {
+        <span class="kw">this</span>.outboxRepo = outboxRepo;
+        <span class="kw">this</span>.kafkaTemplate = kafkaTemplate;
+        <span class="kw">this</span>.txTemplate = txTemplate;
+    }
+
+    <span class="type">@Scheduled</span>(fixedDelayString = <span class="str">"${app.outbox.poll-ms:500}"</span>)
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">relayBatch</span>() {
+        txTemplate.<span class="fn">executeWithoutResult</span>(status -&gt; {
+            <span class="type">List</span>&lt;<span class="type">OutboxEventEntity</span>&gt; batch = outboxRepo.<span class="fn">lockNextBatch</span>();
+            <span class="kw">for</span> (<span class="type">OutboxEventEntity</span> evt : batch) {
+                <span class="kw">try</span> {
+                    kafkaTemplate.<span class="fn">send</span>(evt.<span class="fn">getTopic</span>(), evt.<span class="fn">getAggregateId</span>(), evt.<span class="fn">getPayload</span>())
+                            .<span class="fn">get</span>(<span class="num">3</span>, <span class="type">TimeUnit</span>.<span class="type">SECONDS</span>); <span class="comment">// Bounded wait so DB locks stay short</span>
+                    evt.<span class="fn">markPublished</span>();
+                } <span class="kw">catch</span> (<span class="type">Exception</span> ex) {
+                    evt.<span class="fn">scheduleRetryOrDead</span>(<span class="type">Instant</span>.<span class="fn">now</span>()); <span class="comment">// Exponential backoff, DEAD after 5 attempts</span>
+                }
+            }
+        });
+    }
+}
+
+<span class="comment">// 2. Idempotent Kafka Consumer + Non-Blocking @RetryableTopic + DLT Handler</span>
+<span class="type">@Component</span>
+<span class="kw">public</span> <span class="kw">class</span> <span class="type">LedgerEventConsumer</span> {
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">JdbcTemplate</span> jdbc;
+
+    <span class="kw">public</span> <span class="type">LedgerEventConsumer</span>(<span class="type">JdbcTemplate</span> jdbc) {
+        <span class="kw">this</span>.jdbc = jdbc;
+    }
+
+    <span class="type">@RetryableTopic</span>(
+            attempts = <span class="str">"4"</span>,
+            backoff = <span class="type">@Backoff</span>(delay = <span class="num">1000</span>, multiplier = <span class="num">2.0</span>, maxDelay = <span class="num">10000</span>),
+            dltTopicSuffix = <span class="str">"-dlt"</span>,
+            autoCreateTopics = <span class="str">"false"</span>,
+            exclude = { <span class="type">IllegalArgumentException</span>.<span class="kw">class</span> }
+    )
+    <span class="type">@KafkaListener</span>(topics = <span class="str">"wallet.transfers"</span>, groupId = <span class="str">"ledger-analytics"</span>)
+    <span class="type">@Transactional</span>
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">onTransferEvent</span>(<span class="type">TransferEventPayload</span> event) {
+        <span class="comment">// Atomic deduplication inside same DB transaction as business update!</span>
+        <span class="kw">int</span> claimed = jdbc.<span class="fn">update</span>(<span class="str">"""
+                INSERT INTO processed_events (event_id, processed_at)
+                VALUES (?, NOW()) ON CONFLICT (event_id) DO NOTHING
+                """</span>, event.<span class="fn">eventId</span>());
+
+        <span class="kw">if</span> (claimed == <span class="num">0</span>) {
+            <span class="kw">return</span>; <span class="comment">// Duplicate delivery already processed — ack cleanly!</span>
+        }
+        <span class="fn">applyProjectionUpdate</span>(event);
+    }
+
+    <span class="type">@DltHandler</span>
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">handleDeadLetter</span>(<span class="type">TransferEventPayload</span> event) {
+        <span class="comment">// Persist alert / PagerDuty metric for manual replay after 4 failed attempts</span>
+        jdbc.<span class="fn">update</span>(<span class="str">"INSERT INTO dlt_failures (event_id, payload, failed_at) VALUES (?, ?, NOW())"</span>,
+                event.<span class="fn">eventId</span>(), event.<span class="fn">toString</span>());
+    }
+
+    <span class="kw">private</span> <span class="kw">void</span> <span class="fn">applyProjectionUpdate</span>(<span class="type">TransferEventPayload</span> event) { <span class="comment">/* update read model */</span> }
+}
+
+<span class="kw">record</span> <span class="type">TransferEventPayload</span>(<span class="type">String</span> eventId, <span class="type">String</span> walletId, <span class="kw">long</span> amountMinorUnits) {}</pre>
+      </div>
+
+      <h3>Part B — Testcontainers Integration Test Skeleton (<code>@ServiceConnection</code>)</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 / Spring Boot 3.1+ — WalletTransferIntegrationTest.java</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> org.junit.jupiter.api.<span class="type">Test</span>;
+<span class="kw">import</span> org.springframework.beans.factory.annotation.<span class="type">Autowired</span>;
+<span class="kw">import</span> org.springframework.boot.test.context.<span class="type">SpringBootTest</span>;
+<span class="kw">import</span> org.springframework.boot.testcontainers.service.connection.<span class="type">ServiceConnection</span>;
+<span class="kw">import</span> org.testcontainers.containers.<span class="type">KafkaContainer</span>;
+<span class="kw">import</span> org.testcontainers.containers.<span class="type">PostgreSQLContainer</span>;
+<span class="kw">import</span> org.testcontainers.junit.jupiter.<span class="type">Container</span>;
+<span class="kw">import</span> org.testcontainers.junit.jupiter.<span class="type">Testcontainers</span>;
+<span class="kw">import</span> org.testcontainers.utility.<span class="type">DockerImageName</span>;
+
+<span class="kw">import</span> java.util.*;
+<span class="kw">import</span> java.util.concurrent.*;
+
+<span class="kw">import</span> <span class="kw">static</span> org.assertj.core.api.<span class="type">Assertions</span>.assertThat;
+
+<span class="type">@SpringBootTest</span>(webEnvironment = <span class="type">SpringBootTest</span>.<span class="type">WebEnvironment</span>.<span class="type">RANDOM_PORT</span>)
+<span class="type">@Testcontainers</span>
+<span class="kw">class</span> <span class="type">WalletTransferIntegrationTest</span> {
+
+    <span class="type">@Container</span>
+    <span class="type">@ServiceConnection</span>
+    <span class="kw">static</span> <span class="type">PostgreSQLContainer</span>&lt;?&gt; postgres = <span class="kw">new</span> <span class="type">PostgreSQLContainer</span>&lt;&gt;(<span class="str">"postgres:16-alpine"</span>);
+
+    <span class="type">@Container</span>
+    <span class="type">@ServiceConnection</span>
+    <span class="kw">static</span> <span class="type">KafkaContainer</span> kafka = <span class="kw">new</span> <span class="type">KafkaContainer</span>(
+            <span class="type">DockerImageName</span>.<span class="fn">parse</span>(<span class="str">"confluentinc/cp-kafka:7.6.1"</span>));
+
+    <span class="type">@Autowired</span>
+    <span class="kw">private</span> <span class="type">WalletTransferService</span> transferService;
+    <span class="type">@Autowired</span>
+    <span class="kw">private</span> <span class="type">WalletRepository</span> walletRepo;
+
+    <span class="type">@Test</span>
+    <span class="kw">void</span> <span class="fn">concurrentDuplicateIdempotencyKeyExecutesExactlyOnce</span>() <span class="kw">throws</span> <span class="type">Exception</span> {
+        <span class="type">UUID</span> fromId = <span class="type">UUID</span>.<span class="fn">randomUUID</span>();
+        <span class="type">UUID</span> toId = <span class="type">UUID</span>.<span class="fn">randomUUID</span>();
+        <span class="comment">// Assume wallets seeded with 10_000 and 0 minor units respectively</span>
+        <span class="type">String</span> key = <span class="str">"idem-"</span> + <span class="type">UUID</span>.<span class="fn">randomUUID</span>();
+        <span class="type">TransferRequest</span> req = <span class="kw">new</span> <span class="type">TransferRequest</span>(fromId, toId, <span class="num">2_500L</span>, <span class="str">"AED"</span>);
+
+        <span class="kw">int</span> threads = <span class="num">8</span>;
+        <span class="type">CountDownLatch</span> ready = <span class="kw">new</span> <span class="type">CountDownLatch</span>(threads);
+        <span class="type">CountDownLatch</span> start = <span class="kw">new</span> <span class="type">CountDownLatch</span>(<span class="num">1</span>);
+        <span class="type">List</span>&lt;<span class="type">Future</span>&lt;<span class="type">String</span>&gt;&gt; outcomes = <span class="kw">new</span> <span class="type">ArrayList</span>&lt;&gt;();
+
+        <span class="kw">try</span> (<span class="type">ExecutorService</span> pool = <span class="type">Executors</span>.<span class="fn">newVirtualThreadPerTaskExecutor</span>()) {
+            <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; threads; i++) {
+                outcomes.<span class="fn">add</span>(pool.<span class="fn">submit</span>(() -&gt; {
+                    ready.<span class="fn">countDown</span>();
+                    start.<span class="fn">await</span>();
+                    <span class="kw">try</span> {
+                        <span class="kw">return</span> transferService.<span class="fn">executeTransfer</span>(key, req).<span class="fn">response</span>().<span class="fn">status</span>();
+                    } <span class="kw">catch</span> (<span class="type">ConcurrentTransferException</span> ex) {
+                        <span class="kw">return</span> <span class="str">"CONFLICT_409"</span>;
+                    }
+                }));
+            }
+            ready.<span class="fn">await</span>();
+            start.<span class="fn">countDown</span>(); <span class="comment">// Release all 8 concurrent requests at exact same instant!</span>
+        }
+
+        <span class="kw">long</span> completed = outcomes.<span class="fn">stream</span>().<span class="fn">filter</span>(f -&gt; {
+            <span class="kw">try</span> { <span class="kw">return</span> <span class="str">"COMPLETED"</span>.<span class="fn">equals</span>(f.<span class="fn">get</span>()); } <span class="kw">catch</span> (<span class="type">Exception</span> e) { <span class="kw">return</span> <span class="kw">false</span>; }
+        }).<span class="fn">count</span>();
+        <span class="fn">assertThat</span>(completed).<span class="fn">isGreaterThanOrEqualTo</span>(<span class="num">1L</span>);
+        <span class="fn">assertThat</span>(walletRepo.<span class="fn">findById</span>(fromId).<span class="fn">orElseThrow</span>().<span class="fn">getBalanceMinor</span>()).<span class="fn">isEqualTo</span>(<span class="num">7_500L</span>);
+        <span class="fn">assertThat</span>(walletRepo.<span class="fn">findById</span>(toId).<span class="fn">orElseThrow</span>().<span class="fn">getBalanceMinor</span>()).<span class="fn">isEqualTo</span>(<span class="num">2_500L</span>);
+    }
+}</pre>
+      </div>
+
+      <div class="info-box tip">
+        <div class="box-title">💡 Why <code>FOR UPDATE SKIP LOCKED</code> Scales Horizontally</div>
+        <p>
+          Running 6 Kubernetes replicas of your payment service with plain <code>SELECT ... WHERE status = 'PENDING'</code> causes all 6 pods to read and publish the exact same rows! Adding <code>FOR UPDATE SKIP LOCKED LIMIT 50</code> instructs PostgreSQL / MySQL 8+ to immediately skip rows locked by sibling pods and hand each pod a disjoint batch of 50 events with zero lock waiting.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 4: Problem 4 -->
+    <section class="content-section">
+      <h2>🌊 4. Problem 4: High-Throughput Streaming CSV Export (Zero OOM)</h2>
+      <p>
+        Calling <code>orderRepo.findAll()</code> on 2 million orders loads every entity twice—once in JDBC buffers and once inside Hibernate's L1 Persistence Context—crashing the pod with <code>OutOfMemoryError</code>. Stream directly from a database cursor and call <code>entityManager.detach()</code> after writing each row!
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 / Spring Web + JPA — StreamingResponseBody + Stream&lt;OrderEntity&gt; + detach()</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> jakarta.persistence.<span class="type">EntityManager</span>;
+<span class="kw">import</span> jakarta.persistence.<span class="type">QueryHint</span>;
+<span class="kw">import</span> org.hibernate.jpa.<span class="type">HibernateHints</span>;
+<span class="kw">import</span> org.springframework.data.jpa.repository.*;
+<span class="kw">import</span> org.springframework.http.*;
+<span class="kw">import</span> org.springframework.stereotype.<span class="type">Service</span>;
+<span class="kw">import</span> org.springframework.transaction.annotation.<span class="type">Transactional</span>;
+<span class="kw">import</span> org.springframework.web.bind.annotation.*;
+<span class="kw">import</span> org.springframework.web.servlet.mvc.method.annotation.<span class="type">StreamingResponseBody</span>;
+
+<span class="kw">import</span> java.io.*;
+<span class="kw">import</span> java.nio.charset.<span class="type">StandardCharsets</span>;
+<span class="kw">import</span> java.time.<span class="type">Instant</span>;
+<span class="kw">import</span> java.util.stream.<span class="type">Stream</span>;
+
+<span class="kw">public</span> <span class="kw">interface</span> <span class="type">OrderExportRepository</span> <span class="kw">extends</span> <span class="type">JpaRepository</span>&lt;<span class="type">OrderEntity</span>, <span class="type">Long</span>&gt; {
+    <span class="comment">// HINT_FETCH_SIZE streams rows in batches of 500 instead of loading millions into RAM!</span>
+    <span class="type">@Query</span>(<span class="str">"SELECT o FROM OrderEntity o WHERE o.createdAt &gt;= :since ORDER BY o.id ASC"</span>)
+    <span class="type">@QueryHints</span>(<span class="type">@QueryHint</span>(name = <span class="type">HibernateHints</span>.<span class="type">HINT_FETCH_SIZE</span>, value = <span class="str">"500"</span>))
+    <span class="type">Stream</span>&lt;<span class="type">OrderEntity</span>&gt; <span class="fn">streamSince</span>(<span class="type">Instant</span> since);
+}
+
+<span class="type">@Service</span>
+<span class="kw">public</span> <span class="kw">class</span> <span class="type">OrderExportService</span> {
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">OrderExportRepository</span> orderRepo;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">EntityManager</span> entityManager;
+
+    <span class="kw">public</span> <span class="type">OrderExportService</span>(<span class="type">OrderExportRepository</span> orderRepo, <span class="type">EntityManager</span> entityManager) {
+        <span class="kw">this</span>.orderRepo = orderRepo;
+        <span class="kw">this</span>.entityManager = entityManager;
+    }
+
+    <span class="comment">// MUST sit inside the service method invoked FROM StreamingResponseBody.writeTo(),</span>
+    <span class="comment">// NOT on the controller method (otherwise transaction closes before async stream starts!)</span>
+    <span class="type">@Transactional</span>(readOnly = <span class="kw">true</span>)
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">writeCsvToStream</span>(<span class="type">Instant</span> since, <span class="type">OutputStream</span> out) <span class="kw">throws</span> <span class="type">IOException</span> {
+        <span class="type">BufferedWriter</span> writer = <span class="kw">new</span> <span class="type">BufferedWriter</span>(<span class="kw">new</span> <span class="type">OutputStreamWriter</span>(out, <span class="type">StandardCharsets</span>.<span class="type">UTF_8</span>), <span class="num">32_768</span>);
+        writer.<span class="fn">write</span>(<span class="str">"order_id,customer_id,amount_minor,status,created_at\n"</span>);
+
+        <span class="kw">long</span> count = <span class="num">0</span>;
+        <span class="kw">try</span> (<span class="type">Stream</span>&lt;<span class="type">OrderEntity</span>&gt; stream = orderRepo.<span class="fn">streamSince</span>(since)) {
+            <span class="kw">for</span> (<span class="type">OrderEntity</span> order : (<span class="type">Iterable</span>&lt;<span class="type">OrderEntity</span>&gt;) stream::iterator) {
+                writer.<span class="fn">write</span>(order.<span class="fn">getId</span>() + <span class="str">","</span> + order.<span class="fn">getCustomerId</span>() + <span class="str">","</span>
+                        + order.<span class="fn">getAmountMinor</span>() + <span class="str">","</span> + order.<span class="fn">getStatus</span>() + <span class="str">","</span>
+                        + order.<span class="fn">getCreatedAt</span>() + <span class="str">"\n"</span>);
+
+                <span class="comment">// CRITICAL: Evict processed entity from Hibernate L1 cache to keep heap flat (O(1) RAM)!</span>
+                entityManager.<span class="fn">detach</span>(order);
+                <span class="kw">if</span> (++count % <span class="num">500</span> == <span class="num">0</span>) {
+                    writer.<span class="fn">flush</span>();
+                }
+            }
+        }
+        writer.<span class="fn">flush</span>();
+    }
+}
+
+<span class="type">@RestController</span>
+<span class="type">@RequestMapping</span>(<span class="str">"/api/v1/exports"</span>)
+<span class="kw">public</span> <span class="kw">class</span> <span class="type">OrderExportController</span> {
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">OrderExportService</span> exportService;
+
+    <span class="kw">public</span> <span class="type">OrderExportController</span>(<span class="type">OrderExportService</span> exportService) {
+        <span class="kw">this</span>.exportService = exportService;
+    }
+
+    <span class="type">@GetMapping</span>(value = <span class="str">"/orders.csv"</span>, produces = <span class="str">"text/csv"</span>)
+    <span class="kw">public</span> <span class="type">ResponseEntity</span>&lt;<span class="type">StreamingResponseBody</span>&gt; <span class="fn">exportOrders</span>(<span class="type">@RequestParam</span> <span class="type">Instant</span> since) {
+        <span class="type">StreamingResponseBody</span> body = outputStream -&gt; exportService.<span class="fn">writeCsvToStream</span>(since, outputStream);
+        <span class="kw">return</span> <span class="type">ResponseEntity</span>.<span class="fn">ok</span>()
+                .<span class="fn">header</span>(<span class="type">HttpHeaders</span>.<span class="type">CONTENT_DISPOSITION</span>, <span class="str">"attachment; filename=\"orders.csv\""</span>)
+                .<span class="fn">contentType</span>(<span class="type">MediaType</span>.<span class="fn">parseMediaType</span>(<span class="str">"text/csv"</span>))
+                .<span class="fn">body</span>(body);
+    }
+}</pre>
+      </div>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 Crucial Spring MVC Async Transaction Trap!</div>
+        <p>
+          <strong>Do NOT put <code>@Transactional(readOnly = true)</code> on the <code>@GetMapping</code> controller method</strong> when returning <code>StreamingResponseBody</code>! Spring MVC closes the controller transaction immediately upon returning the lambda—before the async Servlet thread invokes <code>writeTo(outputStream)</code>, causing Hibernate to fail with <code>No active transaction / Stream closed</code>. Placing <code>@Transactional(readOnly = true)</code> on <code>OrderExportService.writeCsvToStream(...)</code> (called <em>inside</em> the lambda) keeps the PostgreSQL cursor open for the exact lifetime of the HTTP response stream! (Note: On MySQL Connector/J, set <code>HINT_FETCH_SIZE</code> to <code>Integer.MIN_VALUE</code> for row-by-row cursor streaming; on PostgreSQL, any positive fetch size like <code>500</code> works whenever <code>autocommit=false</code> via <code>@Transactional(readOnly = true)</code>.)
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 5: Flashcards -->
+    <section class="content-section">
+      <h2>🎯 5. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Why use <code>Isolation.READ_COMMITTED</code> instead of <code>REPEATABLE_READ</code> on wallet transfer transactions using <code>SELECT ... FOR UPDATE</code>?</div>
+          <div class="answer">
+            In PostgreSQL, <code>REPEATABLE_READ</code> uses MVCC snapshots and throws serialization errors (<code>could not serialize access due to concurrent update</code>) if a row locked via <code>FOR UPDATE</code> was modified after snapshot creation. In MySQL InnoDB, <code>REPEATABLE_READ</code> acquires range/gap locks that widen lock contention and deadlocks. <code>READ_COMMITTED</code> + explicit <code>FOR UPDATE</code> always reads the latest committed balance right after acquiring the row lock!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: What happens if a pod crashes after publishing a message to Kafka inside <code>OutboxRelayWorker</code>, right before <code>txTemplate</code> commits <code>PUBLISHED</code>?</div>
+          <div class="answer">
+            The DB transaction rolls back, leaving the outbox event in <code>PENDING</code> state. When another pod picks it up, Kafka receives the event a second time (**at-least-once delivery**). That is exactly why our <code>LedgerEventConsumer</code> uses an atomic <code>INSERT INTO processed_events ... ON CONFLICT DO NOTHING</code> deduplication table to achieve **effectively-once processing**!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: In <code>@RetryableTopic</code>, why exclude <code>IllegalArgumentException</code> or <code>DeserializationException</code> from retries?</div>
+          <div class="answer">
+            Poison messages (malformed JSON or invalid business constraints) will never magically pass validation after 4 exponential retries—retrying them only wastes retry-topic consumer throughput and delays genuine transient recovery. Routing non-retryable exceptions straight to <code>-dlt</code> keeps pipelines fast and observable.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: Why isn't Hibernate <code>@Transactional(readOnly = true)</code> alone enough to prevent OOM during a 5-million-row export?</div>
+          <div class="answer">
+            Even in <code>readOnly = true</code> mode, unless Hibernate's L1 <code>Session</code> cache is cleared or bypassed (via <code>entityManager.detach(order)</code>, <code>StatelessSession</code>, or DTO projection), Hibernate still holds a reference to every streamed entity inside its first-level cache until the stream finishes—causing linear heap growth and eventual OOM!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Spring Boot 3 Machine Coding</h3>
+      <ul>
+        <li><strong>Idempotent Wallet API:</strong> Atomic <code>ON CONFLICT DO NOTHING</code> claim + sorted UUID <code>FOR UPDATE</code> locks + Double-Entry Ledger + <code>ProblemDetail</code>.</li>
+        <li><strong><code>@RateLimited</code> Aspect:</strong> SpEL / IP key extraction + lock-free CAS buckets bounded inside Caffeine cache to prevent spoofed-IP OOM.</li>
+        <li><strong>Outbox &amp; Kafka:</strong> <code>FOR UPDATE SKIP LOCKED LIMIT 50</code> poller + <code>@RetryableTopic</code> consumer + <code>processed_events</code> deduplication + Testcontainers <code>@ServiceConnection</code>.</li>
+        <li><strong>Streaming Export:</strong> Put <code>@Transactional(readOnly = true)</code> inside <code>StreamingResponseBody</code> + <code>HINT_FETCH_SIZE</code> + <code>entityManager.detach()</code>.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="coding-caches-pools.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">20 · O(1) LRU/LFU Cache, TTL Cache, Hashing &amp; Pools</span>
+      </a>
+      <a href="coding-java-dsa-tricky.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">22 · Tricky Java Puzzles, Memory Leaks &amp; Streams Suite</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 21 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

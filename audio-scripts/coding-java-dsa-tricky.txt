@@ -1,0 +1,55 @@
+Welcome to Module 22 of the Java and Spring Boot SDE-2 Mastery Hub. In this audio session, we drill the fastest elimination round in senior Java interviews: rapid-fire code puzzles and spot-the-production-bug traps, followed by a complete 12-problem Java Streams live coding toolkit.
+
+Let's dive right into Part A: the 12 classic Java and Spring traps.
+
+Trap 1 is the Integer cache between negative 128 and 127. Autoboxing integers 127 and 127 reuses the exact same cached Integer instance, so double-equals returns true. Compare 128 and 128 with double-equals and it returns false because Java allocates two separate heap objects. Always use Objects.equals or dot equals on boxed wrappers.
+
+Trap 2 is method overloading with null. If a class defines foo taking Object and foo taking String, calling foo with null selects String because Java picks the most specific subtype at compile time. Add a third sibling overload like foo taking StringBuilder, and calling foo with null fails to compile with an ambiguous reference error because String and StringBuilder sit at the same level with no subtype relationship.
+
+Trap 3 is String concatenation folding. Writing "java" plus "21" with two string literals is folded at compile time into the pooled literal "java21", so double-equals with "java21" returns true. However, concatenating a variable like prefix plus "21" executes at runtime via invokedynamic StringConcatFactory, allocating a fresh String on the heap where double-equals returns false.
+
+Trap 4 is returning from inside a finally block. Never write a return statement inside finally. Returning 2 from finally overrides any return value from the try block AND silently swallows any RuntimeException thrown inside try!
+
+Trap 5 is mutating an object after inserting it into a HashSet or HashMap. If you insert a user object keyed by its ID, then mutate that ID field, its hashCode changes. Calling set.contains or set.remove now hashes to the wrong bucket and returns false, leaving an unreachable object trapped inside the map forever as a permanent heap leak. Make map keys immutable Java records.
+
+Trap 6 is initialization order across inheritance. Creating a new Child triggers Parent static initializers first, then Child static initializers once per class loading, followed per instance by Parent instance initializers and Parent constructor, then Child instance initializers and Child constructor.
+
+Trap 7 is the classic fintech money precision bug. In IEEE-754 binary floating-point arithmetic, double 0.1 plus 0.2 evaluates to 0.30000000000000004, not 0.3. Never represent currency with float or double, and never pass a double literal into BigDecimal like new BigDecimal(0.1), because that preserves the binary inaccuracy! Always construct BigDecimal from a String like new BigDecimal("0.1") or BigDecimal.valueOf, apply RoundingMode half-even for banker's rounding, or store exact long minor units such as paise or cents for lock-free integer speed.
+
+Trap 8 covers two ConcurrentHashMap traps. Unlike HashMap, ConcurrentHashMap throws a NullPointerException on null keys or null values because get returning null must unambiguously mean absent without a containsKey race condition. Even subtler: inside computeIfAbsent, inserting or mutating another key that hashes to the same bucket bin causes an IllegalStateException recursive update error in Java 9 and later, or deadlocks earlier JDKs! Fun fact: the strings "Aa" and "BB" share the exact same hashCode of 2112.
+
+Trap 9 is Spring Async void silently swallowing failures. Putting the Async annotation on a void method dispatches work onto a background TaskExecutor thread. Any exception thrown inside never reaches the HTTP caller and disappears unless you return CompletableFuture or register a global AsyncUncaughtExceptionHandler.
+
+Trap 10 is injecting a Scope prototype bean directly into a Spring singleton service. Spring resolves the prototype dependency exactly once at startup, freezing a single instance across every HTTP request. Fix this cleanly by injecting ObjectProvider and calling getObject per request, or using the Lookup annotation or a target-class scoped proxy.
+
+Trap 11 contrasts Arrays.asList against List.of. Arrays.asList wraps the original array with a fixed-size view: calling add or remove throws UnsupportedOperationException, while calling set succeeds AND mutates the backing array! Conversely, List.of creates a truly unmodifiable copy that rejects set, add, and remove AND throws NullPointerException if passed any null element.
+
+Trap 12 is the ThreadLocal pool memory leak. Because web server worker threads and Executor pools stay alive indefinitely, forgetting a try-finally call to ThreadLocal.remove retains tenant payloads or large request contexts forever across recycled threads and leaks cross-tenant data! In Java 21 and beyond, keep an eye on ScopedValue as an immutable, automatically unbinding replacement that works cleanly with millions of Virtual Threads.
+
+Now let's shift to Part B: our 12 Java Streams live coding patterns so your fingers type cleanly under pressure.
+
+First, Group Anagrams: stream your words into Collectors.groupingBy using each word's sorted character sequence as the key, and pass a LinkedHashMap constructor reference as the map factory if you want to preserve encounter order of groups.
+
+Second, Top-K Frequent Elements with alphabetical tie-breaking: group by Function.identity with Collectors.counting, stream the entrySet, sort using Map.Entry.comparingByValue reversed followed by thenComparing Map.Entry.comparingByKey, limit to k, and map to keys.
+
+Third, Sliding Window Average of size k: stream indices with IntStream.rangeClosed from zero to length minus k, slicing Arrays.stream over each window. If the interviewer asks to optimize huge arrays from O of N times k down to O of N, swap in a running window sum or prefix-sum array.
+
+Fourth, Word Frequency sorted descending with alphabetical ties: lowercase with Locale.ROOT, split on non-alphanumeric regex, filter out blanks, count via groupingBy, and apply the two-tier entrySet comparator.
+
+Fifth, Multi-Level groupingBy: nest Collectors.groupingBy by department, then a second groupingBy classifying age bracket, with a downstream Collectors.mapping extracting employee names.
+
+Sixth, Partitioning with Summary Statistics: use Collectors.partitioningBy on a salary predicate paired with downstream Collectors.summarizingLong to gather count, sum, min, average, and max in a single pass.
+
+Seventh, writing a Custom Parallel-Safe Collector: pass supplier ArrayList constructor, accumulator ArrayList add, a genuine merging combiner that adds right into left and returns left so parallel streams never drop chunks, and finisher Collections.unmodifiableList to Collector.of.
+
+Eighth, Collectors.teeing: introduced in Java 12, teeing runs two downstream collectors like minBy and maxBy in one single stream traversal and combines both Optionals in a BiFunction without consuming the stream twice.
+
+Ninth, Merging Two Maps Cleanly: stream both entrySets via Stream.concat into Collectors.toMap with Long sum as the merge function, or iterate the second map calling Map.merge with Long sum.
+
+Tenth, Flattening Nested Orders for Top Spending Customers: group orders by customerId using Collectors.summingLong over each order's item sub-stream of price times quantity, then sort descending and limit to N.
+
+Eleventh, First Non-Repeating Character: stream code points mapped to Character into Collectors.groupingBy with a LinkedHashMap supplier and Collectors.counting. Passing LinkedHashMap is mandatory so insertion order survives, allowing findFirst on count equal to 1 to return the true first unique character.
+
+Twelfth, Deduplicating Records by Key Keeping the Latest Timestamp: pass Transaction txnId, Function.identity, and BinaryOperator.maxBy comparing updatedAt directly into Collectors.toMap.
+
+That completes Module 22 and wraps up the Live Coding track. Next up, we enter Track 06 System Design and Resume Deep-Dive starting with Module 23: the GoTo OneKYC Real-Time Verification Pipeline and Document Service.

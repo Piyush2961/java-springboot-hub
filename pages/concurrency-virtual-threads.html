@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multithreading, Virtual Threads, ScopedValue &amp; JEP 491 — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java" class="active">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#core-java">Core Java &amp; JVM</a>
+      <span class="separator">›</span>
+      <span class="current">04 · Multithreading, Virtual Threads &amp; JEP 491</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge">Track 01 · Core Java &amp; JVM</span>
+      <h1>Multithreading, Virtual Threads, ScopedValue &amp; JEP 491</h1>
+      <p class="subtitle">
+        Master JVM concurrency end-to-end: from <strong>Locks (<code>synchronized</code>, <code>ReentrantLock</code>, <code>StampedLock</code>)</strong>, <strong>CAS/ABA</strong>, and <strong><code>ThreadPoolExecutor</code> sizing</strong> to <strong>Java 21–25 Virtual Threads</strong>, <strong>Continuation unmounting</strong>, <strong>JEP 491 monitor unpinning</strong>, <strong><code>ScopedValue</code></strong>, and <strong>HikariCP Semaphore throttling</strong> in Spring Boot 3.2+.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="concurrency-virtual-threads">
+        <button type="button" class="listen-btn" data-lecture-listen="concurrency-virtual-threads">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 9m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="concurrency-virtual-threads" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="concurrency-virtual-threads">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="concurrency-virtual-threads">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: Thread Lifecycle & Locks -->
+    <section class="content-section">
+      <h2>🔒 1. Thread Lifecycle &amp; Locks (<code>synchronized</code>, <code>ReentrantLock</code>, <code>StampedLock</code>)</h2>
+      <p>
+        Every JVM thread moves cleanly through six <code>Thread.State</code> values: <code>NEW</code> &rarr; <code>RUNNABLE</code> (ready or executing on CPU) &rarr; <code>BLOCKED</code> (waiting specifically to enter a <code>synchronized</code> monitor) / <code>WAITING</code> (<code>wait()</code>, <code>join()</code>, <code>LockSupport.park()</code>) / <code>TIMED_WAITING</code> (<code>sleep(ms)</code>, <code>tryLock(t, u)</code>) &rarr; <code>TERMINATED</code>.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Lock Mechanism</th>
+            <th>Reentrancy &amp; Features</th>
+            <th>Read Optimization</th>
+            <th>Key Interview Trap</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>synchronized</code></strong></td>
+            <td>Reentrant intrinsic monitor lock (object header Mark Word); auto-unlocks; 1 wait-set</td>
+            <td>None (exclusive access only)</td>
+            <td>Pinned carrier threads in Java 21–23 on blocking I/O (fixed in Java 24 JEP 491!)</td>
+          </tr>
+          <tr>
+            <td><strong><code>ReentrantLock</code></strong></td>
+            <td>Reentrant explicit AQS lock; <code>tryLock(timeout)</code>, <code>lockInterruptibly()</code>, optional fairness, multiple <code>Condition</code>s</td>
+            <td>None (exclusive)</td>
+            <td>Forgetting <code>unlock()</code> in <code>finally</code> leaks lock forever; fair mode cuts throughput</td>
+          </tr>
+          <tr>
+            <td><strong><code>ReentrantReadWriteLock</code></strong></td>
+            <td>Reentrant; shared readers, exclusive writer; write &rarr; read downgrade allowed</td>
+            <td>Concurrent readers</td>
+            <td><strong>Deadlock</strong> if a thread upgrades <code>readLock()</code> &rarr; <code>writeLock()</code>; reader CAS overhead</td>
+          </tr>
+          <tr>
+            <td><strong><code>StampedLock</code> (Java 8+)</strong></td>
+            <td><strong>NOT Reentrant!</strong> Returns <code>long stamp</code>; supports optimistic read + lock conversion</td>
+            <td><strong>Zero-lock Optimistic Read</strong> (<code>tryOptimisticRead()</code> + <code>validate()</code>)</td>
+            <td>Calling <code>writeLock()</code>/<code>readLock()</code> twice on the same thread <strong>self-deadlocks!</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 2: Atomics, ABA, LongAdder & Synchronizers -->
+    <section class="content-section">
+      <h2>⚛️ 2. CAS, ABA Problem, <code>LongAdder</code> &amp; Coordination Utilities</h2>
+      <ul>
+        <li><strong>Compare-And-Swap (CAS) &amp; The ABA Problem:</strong> Atomic classes (<code>AtomicInteger</code>, <code>AtomicReference</code>) invoke single CPU instructions (e.g., x86 <code>LOCK CMPXCHG</code>) to atomically update values without OS locks. However, lock-free node structures suffer from the <strong>ABA Problem</strong>: Thread 1 reads node <code>A</code> and pauses; Thread 2 pops <code>A</code>, pushes <code>B</code>, and pushes <code>A</code> back; Thread 1 resumes, sees <code>A</code>, and succeeds its CAS erroneously! Fix with <code>AtomicStampedReference&lt;V&gt;</code>, which pairs the reference with a monotonically incremented integer version stamp.</li>
+        <li><strong><code>LongAdder</code> vs <code>AtomicLong</code>:</strong> Under high multi-core write contention, <code>AtomicLong</code> bounces one CPU cache line constantly during CAS retries. <code>LongAdder</code> avoids this by maintaining a <code>base</code> plus striped <code>@Contended Cell[]</code> slots per thread, summing them on <code>.sum()</code>—prefer <code>LongAdder</code> for metrics/QPS counters and <code>AtomicLong</code> when strict atomic sequence numbers (<code>incrementAndGet()</code>) are required.</li>
+        <li><strong>Coordination Primitives:</strong>
+          <ul>
+            <li><code>Semaphore(permits)</code>: Controls concurrent capacity (e.g., max 20 simultaneous DB/API calls); permits can be released by a different thread than the acquirer.</li>
+            <li><code>CountDownLatch(N)</code>: One-shot gate—waiters block at <code>await()</code> until N workers call <code>countDown()</code>; cannot be reset.</li>
+            <li><code>CyclicBarrier(N)</code>: Reusable rendezvous—N threads all wait at <code>await()</code> for each other (with optional barrier action) before starting the next cycle.</li>
+            <li><code>Phaser</code>: Dynamic multi-phase barrier supporting runtime <code>register()</code> and <code>arriveAndDeregister()</code>.</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Section 3: ThreadPoolExecutor & CompletableFuture -->
+    <section class="content-section">
+      <h2>🏊 3. <code>ThreadPoolExecutor</code> Internals &amp; <code>CompletableFuture</code></h2>
+      <p>
+        When you call <code>executor.execute(task)</code> on a <code>ThreadPoolExecutor</code>, it executes in this <strong>exact 4-step priority order</strong> (frequently tested because candidates wrongly assume threads scale before queueing!):
+      </p>
+      <ol>
+        <li>If running threads <code>&lt; corePoolSize</code> &rarr; create a <strong>new core thread</strong> immediately (even if idle workers exist).</li>
+        <li>Else if <code>workQueue.offer(task)</code> succeeds &rarr; <strong>enqueue</strong> the task into the bounded queue. <em>(Warning: <code>Executors.newFixedThreadPool</code> uses an unbounded <code>LinkedBlockingQueue</code>, hiding memory leaks until OOM!)</em></li>
+        <li>Else if queue is full AND running threads <code>&lt; maximumPoolSize</code> &rarr; spawn a <strong>non-core burst thread</strong>.</li>
+        <li>Else (queue full AND at <code>maximumPoolSize</code>) &rarr; trigger <code>RejectedExecutionHandler</code> (<code>AbortPolicy</code> throws, <code>CallerRunsPolicy</code> slows the caller via natural backpressure, <code>DiscardOldestPolicy</code> drops head).</li>
+      </ol>
+      <ul>
+        <li><strong>Platform Thread Pool Sizing Formula:</strong> For CPU-bound tasks (encryption, JSON parsing), size at <code>N_cpu</code> or <code>N_cpu + 1</code>. For blocking I/O on platform threads, Brian Goetz's rule is <code>N_cpu &times; (1 + WaitTime / ServiceTime)</code>—never exceeding downstream DB connection pool capacity!</li>
+        <li><strong><code>CompletableFuture</code> Composition &amp; Traps:</strong> Use <code>thenApply</code> (synchronous <code>T &rarr; U</code> transform), <code>thenCompose</code> (flatMap asynchronous <code>T &rarr; CompletableFuture&lt;U&gt;</code> chains), and <code>thenCombine</code> (join two parallel futures). Handle errors with <code>exceptionally</code> (fallback), <code>handle((val, ex) -&gt; ...)</code> (recover/transform), or <code>whenComplete</code> (side-effect logging). <strong>Trap:</strong> Calling <code>supplyAsync(fn)</code> without an explicit <code>Executor</code> uses <code>ForkJoinPool.commonPool()</code>—starving parallel streams on blocking I/O!</li>
+      </ul>
+    </section>
+
+    <!-- Section 4: Java 21-25 Virtual Threads Deep Dive -->
+    <section class="content-section">
+      <h2>🚀 4. Java 21–25 Virtual Threads (Project Loom), JEP 491 &amp; HikariCP Throttling</h2>
+      <p>
+        Traditional Java threads map <strong>1:1 to OS kernel threads</strong>, each reserving ~1 MB native stack memory and requiring expensive kernel context switches. <strong>Virtual Threads</strong> (GA in Java 21, JEP 444) map <strong>M:N</strong> onto a tiny <code>ForkJoinPool</code> of OS <strong>Carrier Threads</strong> (default size = CPU cores).
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 355" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="335" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">VIRTUAL THREAD MOUNTING, CONTINUATION CHUNKS, JEP 491 &amp; HIKARICP SEMAPHORE GUARD</text>
+
+            <!-- Virtual Threads Column -->
+            <rect x="24" y="54" width="192" height="270" rx="8" fill="var(--surface)" stroke="var(--action)" stroke-width="1.5"/>
+            <text x="120" y="75" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">M Virtual Threads (100k+)</text>
+
+            <rect x="38" y="90" width="164" height="44" rx="5" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="120" y="109" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">VT-1 (Mounted / Running)</text>
+            <text x="120" y="124" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Executing on Carrier-1</text>
+
+            <rect x="38" y="146" width="164" height="58" rx="5" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="120" y="165" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">VT-2..N (Unmounted)</text>
+            <text x="120" y="180" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Blocking HTTP/JDBC parked</text>
+            <text x="120" y="194" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9">Heap Continuation Chunks</text>
+
+            <rect x="38" y="216" width="164" height="94" rx="5" fill="rgba(251,146,60,0.1)" stroke="rgba(251,146,60,0.45)"/>
+            <text x="120" y="236" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">Pinning Evolution</text>
+            <text x="120" y="254" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Java 21–23: synchronized pins</text>
+            <text x="120" y="270" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">Java 24+ JEP 491: Unmounts</text>
+            <text x="120" y="286" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">cleanly inside synchronized!</text>
+            <text x="120" y="301" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">(Only JNI native frames pin)</text>
+
+            <!-- Arrows to Carrier Pool -->
+            <line x1="216" y1="112" x2="254" y2="112" stroke="var(--success)" stroke-width="1.8"/>
+            <polygon points="254,108 262,112 254,116" fill="var(--success)"/>
+            <line x1="216" y1="174" x2="262" y2="174" stroke="var(--action-text)" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+            <!-- Carrier ForkJoinPool -->
+            <rect x="262" y="54" width="212" height="270" rx="8" fill="var(--surface)" stroke="var(--data)" stroke-width="1.5"/>
+            <text x="368" y="75" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">N Carrier Threads (CPU)</text>
+
+            <rect x="278" y="92" width="180" height="44" rx="5" fill="var(--surface-elevated)" stroke="var(--border-strong)"/>
+            <text x="368" y="111" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Carrier-1 (OS Thread)</text>
+            <text x="368" y="126" text-anchor="middle" fill="var(--success)" font-family="Inter, sans-serif" font-size="9.5">Never blocks on socket I/O!</text>
+
+            <rect x="278" y="148" width="180" height="44" rx="5" fill="var(--surface-elevated)" stroke="var(--border-strong)"/>
+            <text x="368" y="167" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Carrier-2 .. Carrier-K</text>
+            <text x="368" y="182" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">ForkJoinPool FIFO work-stealing</text>
+
+            <rect x="278" y="206" width="180" height="104" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="368" y="226" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">Spring Boot 3.2+ Flag</text>
+            <text x="368" y="244" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="9.2">spring.threads.virtual</text>
+            <text x="368" y="257" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="9.2">.enabled=true</text>
+            <text x="368" y="278" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Tomcat + @Async switch to</text>
+            <text x="368" y="293" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Virtual Threads automatically</text>
+
+            <!-- Arrow to Semaphore Guard -->
+            <line x1="474" y1="160" x2="508" y2="160" stroke="var(--distributed)" stroke-width="1.8"/>
+            <polygon points="508,156 516,160 508,164" fill="var(--distributed)"/>
+
+            <!-- HikariCP & MySQL Guard -->
+            <rect x="516" y="54" width="220" height="270" rx="8" fill="var(--surface)" stroke="var(--hld)" stroke-width="1.5"/>
+            <text x="626" y="75" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">Downstream DB Guard</text>
+
+            <rect x="530" y="92" width="192" height="68" rx="5" fill="rgba(251,113,133,0.1)" stroke="rgba(251,113,133,0.45)"/>
+            <text x="626" y="112" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Semaphore(20) / Bulkhead</text>
+            <text x="626" y="129" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Throttles 5,000 Virtual Threads</text>
+            <text x="626" y="145" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Fast-fail 429/503 vs 30s timeout</text>
+
+            <line x1="626" y1="160" x2="626" y2="188" stroke="var(--ink-secondary)" stroke-width="1.6"/>
+            <polygon points="622,188 626,196 630,188" fill="var(--ink-secondary)"/>
+
+            <rect x="530" y="196" width="192" height="52" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="626" y="217" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">HikariCP (max-pool = 20)</text>
+            <text x="626" y="234" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">NEVER scale pool to match VTs!</text>
+
+            <line x1="626" y1="248" x2="626" y2="270" stroke="var(--ink-secondary)" stroke-width="1.6"/>
+            <polygon points="622,270 626,278 630,270" fill="var(--ink-secondary)"/>
+
+            <rect x="530" y="278" width="192" height="34" rx="5" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="626" y="299" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">MySQL / Postgres Protected</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Virtual Thread M:N Continuation mounting, JEP 491 unpinning in Java 24+, and Semaphore throttling protecting HikariCP/MySQL.</div>
+      </div>
+
+      <ul>
+        <li><strong>Mounting, Unmounting &amp; Continuation Stack Chunks:</strong> When a virtual thread runs, it is <em>mounted</em> onto a carrier thread. When it executes a blocking JDK call (HTTP client, JDBC NIO socket, <code>BlockingQueue.take()</code>, <code>ReentrantLock.lock()</code>), the JVM yields its internal <strong>Continuation</strong>, copies its compact stack frames into <strong>heap-allocated stack chunks</strong>, and frees the carrier thread to run another virtual thread in nanoseconds!</li>
+        <li><strong>Thread Pinning &amp; JEP 491 (Java 24+):</strong> In <strong>Java 21–23</strong>, blocking inside a <code>synchronized</code> block/method (or JNI native call) <strong>pins</strong> the virtual thread to its OS carrier thread, preventing unmounting and starving the carrier pool. Diagnose pinning using <code>-Djdk.tracePinnedThreads=full</code> or JFR event <code>jdk.VirtualThreadPinned</code>, and swap <code>synchronized</code> around I/O for <code>ReentrantLock</code>. Crucially, <strong>JEP 491 (Java 24+)</strong> re-engineered JVM monitors so virtual threads now unmount cleanly even when waiting inside <code>synchronized</code>! (Only native JNI frames still pin).</li>
+        <li><strong><code>ThreadLocal</code> Bloat vs <code>ScopedValue</code> (Finalized Java 25, JEP 506):</strong> Pooling heavy buffers/formatters in <code>ThreadLocal</code> explodes heap across 100k virtual threads and leaks if <code>.remove()</code> is forgotten. <strong><code>ScopedValue&lt;T&gt;</code></strong> provides immutable, lexically bound context (<code>ScopedValue.where(USER, id).run(...)</code>) automatically inherited by child threads in O(1) and cleared cleanly when the scope exits.</li>
+        <li><strong><code>StructuredTaskScope</code>:</strong> Treats concurrent fan-out calls as a single lexical block—<code>ShutdownOnFailure</code> cancels sibling RPCs automatically if one fails (zero orphan threads!), while <code>ShutdownOnSuccess</code> races replicas for lowest tail latency (refined in Java 25 JEP 505 with <code>StructuredTaskScope.open(Joiner...)</code>).</li>
+        <li><strong>WebFlux vs Spring MVC + Virtual Threads Verdict:</strong> Virtual threads give imperative Spring MVC + blocking JDBC/<code>RestClient</code> WebFlux-tier concurrency with clean stack traces and zero reactive complexity. Keep WebFlux only for true reactive streaming/backpressure (SSE, WebSockets, Spring Cloud Gateway proxies); for standard REST microservices, pick <strong>MVC + Java 21/24/25 Virtual Threads</strong>.</li>
+        <li><strong>Spring Boot 3.2+ HikariCP DDoS Warning:</strong> Setting <code>spring.threads.virtual.enabled=true</code> lets Tomcat accept thousands of concurrent requests—if 5,000 virtual threads hit a 20-connection HikariCP pool simultaneously, you don't scale Hikari to 5,000 (that crashes MySQL!); instead, throttle DB-heavy/downstream paths with a <strong><code>Semaphore</code> or Resilience4j <code>Bulkhead</code></strong> so excess requests fast-fail instead of queuing for 30s!</li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21/25 — ScopedValue, StructuredTaskScope, Semaphore Guard &amp; CompletableFuture</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.concurrent.*;
+
+<span class="kw">public class</span> <span class="type">VirtualThreadsAndAsyncDemo</span> {
+    <span class="kw">private static final</span> <span class="type">ScopedValue</span>&lt;<span class="type">String</span>&gt; TRACE_ID = <span class="type">ScopedValue</span>.<span class="fn">newInstance</span>();
+    <span class="comment">// Guard downstream MySQL / HikariCP (20 connections) against 10,000 virtual threads</span>
+    <span class="kw">private static final</span> <span class="type">Semaphore</span> DB_BULKHEAD = <span class="kw">new</span> <span class="type">Semaphore</span>(<span class="num">20</span>);
+
+    <span class="kw">public</span> <span class="type">String</span> <span class="fn">fetchProfileAndLedger</span>(<span class="type">String</span> userId, <span class="type">String</span> traceId) <span class="kw">throws</span> <span class="type">Exception</span> {
+        <span class="kw">return</span> <span class="type">ScopedValue</span>.<span class="fn">where</span>(TRACE_ID, traceId).<span class="fn">call</span>(() -&gt; {
+            <span class="kw">try</span> (<span class="kw">var</span> scope = <span class="kw">new</span> <span class="type">StructuredTaskScope.ShutdownOnFailure</span>()) {
+                <span class="kw">var</span> profileTask = scope.<span class="fn">fork</span>(() -&gt; <span class="fn">queryDbSafely</span>(userId));
+                <span class="kw">var</span> ledgerTask  = scope.<span class="fn">fork</span>(() -&gt; <span class="fn">callLedgerRpc</span>(userId));
+                scope.<span class="fn">join</span>().<span class="fn">throwIfFailed</span>(); <span class="comment">// Cancels sibling automatically on error!</span>
+                <span class="kw">return</span> profileTask.<span class="fn">get</span>() + <span class="str">" | "</span> + ledgerTask.<span class="fn">get</span>();
+            }
+        });
+    }
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="fn">queryDbSafely</span>(<span class="type">String</span> userId) <span class="kw">throws</span> <span class="type">InterruptedException</span> {
+        <span class="kw">if</span> (!DB_BULKHEAD.<span class="fn">tryAcquire</span>(<span class="num">200</span>, <span class="type">TimeUnit</span>.MILLISECONDS)) {
+            <span class="kw">throw new</span> <span class="type">RejectedExecutionException</span>(<span class="str">"DB pool busy — fail fast 503"</span>);
+        }
+        <span class="kw">try</span> {
+            <span class="kw">return</span> <span class="str">"Profile["</span> + userId + <span class="str">", trace="</span> + TRACE_ID.<span class="fn">get</span>() + <span class="str">"]"</span>;
+        } <span class="kw">finally</span> {
+            DB_BULKHEAD.<span class="fn">release</span>();
+        }
+    }
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="fn">callLedgerRpc</span>(<span class="type">String</span> userId) { <span class="kw">return</span> <span class="str">"Balance=100"</span>; }
+
+    <span class="comment">// Custom bounded pool instead of ForkJoinPool.commonPool() for CompletableFuture I/O</span>
+    <span class="kw">public static</span> <span class="type">CompletableFuture</span>&lt;<span class="type">String</span>&gt; <span class="fn">composeAsync</span>(<span class="type">Executor</span> vtExec) {
+        <span class="kw">return</span> <span class="type">CompletableFuture</span>.<span class="fn">supplyAsync</span>(() -&gt; <span class="str">"user-42"</span>, vtExec)
+            .<span class="fn">thenCompose</span>(u -&gt; <span class="type">CompletableFuture</span>.<span class="fn">supplyAsync</span>(() -&gt; u + <span class="str">":verified"</span>, vtExec))
+            .<span class="fn">exceptionally</span>(ex -&gt; <span class="str">"fallback:"</span> + ex.<span class="fn">getMessage</span>());
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 5: Flashcards -->
+    <section class="content-section">
+      <h2>🎯 5. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: If you configure a <code>ThreadPoolExecutor(core=4, max=16, queue=100)</code> and submit 10 tasks at once, how many threads are created?</div>
+          <div class="answer">
+            <strong>4 threads</strong>! Tasks 1&ndash;4 spawn the 4 core threads. Tasks 5&ndash;10 are placed into the 100-slot <code>workQueue</code>! Non-core burst threads (5 through 16) are ONLY created after the 100-slot queue becomes 100% full (starting at the 105th queued task).
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: What happens if a thread holding a <code>StampedLock.readLock()</code> tries to call <code>writeLock()</code> or another <code>readLock()</code>?</div>
+          <div class="answer">
+            <strong>It deadlocks itself!</strong> <code>StampedLock</code> is explicitly <strong>not reentrant</strong>. If you need lock conversion from read to write safely, call <code>tryConvertToWriteLock(stamp)</code>; if it returns <code>0L</code>, release the read lock and acquire <code>writeLock()</code> explicitly.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: Why should you NEVER pool Virtual Threads in a fixed <code>ExecutorService</code>?</div>
+          <div class="answer">
+            Virtual threads are ultra-cheap (~hundreds of bytes on heap) and designed as <strong>one-virtual-thread-per-task</strong> (<code>Executors.newVirtualThreadPerTaskExecutor()</code>). Pooling them limits concurrency unnecessarily and encourages dangerous mutable <code>ThreadLocal</code> reuse! Instead, limit concurrency to scarce downstream resources (like DBs or third-party APIs) using a <code>Semaphore</code> or <code>Bulkhead</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: How did Java 24 (JEP 491) change Virtual Thread behavior inside <code>synchronized</code> blocks?</div>
+          <div class="answer">
+            In Java 21–23, blocking inside <code>synchronized</code> pinned the virtual thread to its carrier OS thread (visible via <code>-Djdk.tracePinnedThreads=full</code> or JFR <code>jdk.VirtualThreadPinned</code>). <strong>JEP 491 (Java 24+)</strong> decoupled JVM monitor ownership from OS carrier threads—so virtual threads blocking on or inside <code>synchronized</code> now unmount their heap Continuation cleanly without pinning! Only blocking inside native JNI frames still pins.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q5: You enable <code>spring.threads.virtual.enabled=true</code> in Spring Boot 3.4, and under a traffic spike MySQL hits "Too many connections" or Hikari timeouts surge. Why and how do you fix it?</div>
+          <div class="answer">
+            Virtual threads let Tomcat accept 10,000+ concurrent requests instead of queueing at Tomcat's 200-thread cap—effectively flooding HikariCP (e.g., 20 connections) or tempting teams to raise <code>maximum-pool-size</code> to hundreds (overloading MySQL). Keep HikariCP small (10–30 per pod) and add a <code>Semaphore</code> / Resilience4j <code>Bulkhead</code> around DB/external client boundaries to shed excess load fast with HTTP 429/503!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Concurrency &amp; Virtual Threads</h3>
+      <ul>
+        <li><strong>Locks &amp; Atomics:</strong> Prefer <code>ReentrantLock</code> for timeouts/conditions; remember <code>StampedLock</code> is NOT reentrant; solve CAS ABA via <code>AtomicStampedReference</code> and high-contention counters via <code>LongAdder</code>.</li>
+        <li><strong>Pools &amp; Async:</strong> <code>ThreadPoolExecutor</code> scales <code>core</code> &rarr; <code>queue</code> &rarr; <code>max</code> &rarr; <code>reject</code>; never let <code>CompletableFuture</code> I/O fall back to <code>ForkJoinPool.commonPool()</code>.</li>
+        <li><strong>Loom &amp; Java 24/25:</strong> Virtual threads unmount heap Continuation stack chunks on blocking I/O; JEP 491 eliminates <code>synchronized</code> pinning; replace <code>ThreadLocal</code> with <code>ScopedValue</code> and coordinate subtasks via <code>StructuredTaskScope</code>.</li>
+        <li><strong>Spring Boot Guardrail:</strong> Pair <code>spring.threads.virtual.enabled=true</code> with a <code>Semaphore</code> / Bulkhead so unbounded virtual threads never DDoS HikariCP/MySQL.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="modern-java.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">03 · Java 8–21/25, Records &amp; Streams API</span>
+      </a>
+      <a href="spring-core-ioc.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">05 · Spring IoC, Bean Lifecycle &amp; Auto-Config</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 04 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>O(1) LRU/LFU Cache, TTL Cache, Consistent Hashing &amp; Pools — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding" class="active">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#coding">Live Coding</a>
+      <span class="separator">›</span>
+      <span class="current">20 · O(1) LRU/LFU Cache, TTL Cache, Consistent Hashing &amp; Pools</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge coding">Track 05 · Live Coding</span>
+      <h1>O(1) LRU/LFU Cache, TTL Cache, Hashing &amp; Pools</h1>
+      <p class="subtitle">
+        SDE-2 low-level data structure rounds blend algorithmic O(1) guarantees with <strong>concurrency safety</strong>: sentinel doubly linked lists, why <code>ReadWriteLock</code> breaks LRU reads, monotonic <code>System.nanoTime()</code> TTL expiry without ABA races, Consistent Hashing rings, bounded pools, and Java 21 Virtual Thread scatter-gather.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="coding-caches-pools">
+        <button type="button" class="listen-btn" data-lecture-listen="coding-caches-pools">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 9m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="coding-caches-pools" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="coding-caches-pools">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="coding-caches-pools">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: Problem 1 -->
+    <section class="content-section">
+      <h2>🧠 1. Problem 1: Thread-Safe O(1) LRU Cache From Scratch</h2>
+      <p>
+        An O(1) LRU Cache pairs a <code>HashMap&lt;K, Node&lt;K, V&gt;&gt;</code> for direct key lookup with a custom <strong>Doubly Linked List</strong> anchored by dummy <code>head</code> (MRU) and <code>tail</code> (LRU) sentinel nodes. Sentinels eliminate every <code>null</code> boundary check during insertions and evictions.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 270" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="250" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="195" y="34" text-anchor="middle" fill="var(--coding)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">O(1) LRU CACHE (ReentrantLock)</text>
+            <text x="565" y="34" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">CONSISTENT HASHING RING (TreeMap)</text>
+            <line x1="380" y1="24" x2="380" y2="246" stroke="var(--border-strong)" stroke-dasharray="4 4"/>
+
+            <!-- Left panel: LRU -->
+            <rect x="26" y="50" width="120" height="122" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="86" y="70" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">HashMap&lt;K,Node&gt;</text>
+            <rect x="38" y="82" width="96" height="24" rx="4" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="86" y="98" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10">"k2" -&gt; Node2</text>
+            <rect x="38" y="112" width="96" height="24" rx="4" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="86" y="128" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10">"k1" -&gt; Node1</text>
+            <text x="86" y="158" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">O(1) Direct Ptr</text>
+
+            <rect x="166" y="54" width="196" height="36" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="264" y="76" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="10">HEAD Sentinel (MRU)</text>
+            <rect x="166" y="102" width="196" height="36" rx="5" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="264" y="124" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10">Node2 (k2, v2) &lt;=&gt; Node1</text>
+            <rect x="166" y="150" width="196" height="36" rx="5" fill="rgba(251,113,133,0.12)" stroke="rgba(251,113,133,0.4)"/>
+            <text x="264" y="172" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10">TAIL Sentinel (Evict prev)</text>
+            <text x="195" y="216" text-anchor="middle" fill="var(--warning)" font-family="Inter, sans-serif" font-size="10.5">get() mutates DLL -&gt; needs exclusive Lock!</text>
+
+            <!-- Right panel: Ring -->
+            <circle cx="565" cy="130" r="66" stroke="var(--action)" stroke-width="2" fill="var(--surface)"/>
+            <circle cx="565" cy="64" r="6" fill="var(--spring)"/>
+            <text x="565" y="52" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="9.5">nodeA#vn-0</text>
+            <circle cx="628" cy="112" r="6" fill="var(--coding)"/>
+            <text x="676" y="115" text-anchor="middle" fill="var(--coding)" font-family="JetBrains Mono, monospace" font-size="9.5">nodeB#vn-1</text>
+            <circle cx="604" cy="184" r="6" fill="var(--distributed)"/>
+            <text x="656" y="196" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="9.5">nodeC#vn-0</text>
+            <circle cx="502" cy="148" r="6" fill="var(--warning)"/>
+            <text x="454" y="152" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="9.5">keyHash</text>
+            <text x="565" y="128" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10">ceilingEntry(h)</text>
+            <text x="565" y="144" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">?? firstEntry()</text>
+            <text x="565" y="224" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10.5">150+ vnodes eliminate shard hot-spots</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: O(1) LRU Sentinel Doubly Linked List (left) and TreeMap Consistent Hashing Ring with wrap-around (right).</div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — ThreadSafeLruCache.java (HashMap + Custom DLL + ReentrantLock)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.<span class="type">HashMap</span>;
+<span class="kw">import</span> java.util.<span class="type">Map</span>;
+<span class="kw">import</span> java.util.<span class="type">Objects</span>;
+<span class="kw">import</span> java.util.<span class="type">Optional</span>;
+<span class="kw">import</span> java.util.concurrent.locks.<span class="type">ReentrantLock</span>;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">ThreadSafeLruCache</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; {
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; {
+        <span class="kw">final</span> <span class="type">K</span> key;
+        <span class="type">V</span> value;
+        <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; prev;
+        <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; next;
+
+        <span class="type">Node</span>(<span class="type">K</span> key, <span class="type">V</span> value) {
+            <span class="kw">this</span>.key = key;
+            <span class="kw">this</span>.value = value;
+        }
+    }
+
+    <span class="kw">private</span> <span class="kw">final</span> <span class="kw">int</span> capacity;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Map</span>&lt;<span class="type">K</span>, <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt;&gt; map;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; head = <span class="kw">new</span> <span class="type">Node</span>&lt;&gt;(<span class="kw">null</span>, <span class="kw">null</span>); <span class="comment">// MRU sentinel</span>
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; tail = <span class="kw">new</span> <span class="type">Node</span>&lt;&gt;(<span class="kw">null</span>, <span class="kw">null</span>); <span class="comment">// LRU sentinel</span>
+    <span class="comment">// Must use ReentrantLock (NOT ReadWriteLock) because get() mutates list pointers!</span>
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">ReentrantLock</span> lock = <span class="kw">new</span> <span class="type">ReentrantLock</span>();
+
+    <span class="kw">public</span> <span class="type">ThreadSafeLruCache</span>(<span class="kw">int</span> capacity) {
+        <span class="kw">if</span> (capacity &lt;= <span class="num">0</span>) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Capacity must be &gt; 0"</span>);
+        }
+        <span class="kw">this</span>.capacity = capacity;
+        <span class="kw">this</span>.map = <span class="kw">new</span> <span class="type">HashMap</span>&lt;&gt;(capacity * <span class="num">2</span>);
+        head.next = tail;
+        tail.prev = head;
+    }
+
+    <span class="kw">public</span> <span class="type">Optional</span>&lt;<span class="type">V</span>&gt; <span class="fn">get</span>(<span class="type">K</span> key) {
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(key, <span class="str">"Key must not be null"</span>);
+        lock.<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; node = map.<span class="fn">get</span>(key);
+            <span class="kw">if</span> (node == <span class="kw">null</span>) {
+                <span class="kw">return</span> <span class="type">Optional</span>.<span class="fn">empty</span>();
+            }
+            <span class="fn">moveToFront</span>(node);
+            <span class="kw">return</span> <span class="type">Optional</span>.<span class="fn">of</span>(node.value);
+        } <span class="kw">finally</span> {
+            lock.<span class="fn">unlock</span>();
+        }
+    }
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">put</span>(<span class="type">K</span> key, <span class="type">V</span> value) {
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(key, <span class="str">"Key must not be null"</span>);
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(value, <span class="str">"Value must not be null"</span>);
+        lock.<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; existing = map.<span class="fn">get</span>(key);
+            <span class="kw">if</span> (existing != <span class="kw">null</span>) {
+                existing.value = value;
+                <span class="fn">moveToFront</span>(existing);
+                <span class="kw">return</span>;
+            }
+            <span class="kw">if</span> (map.<span class="fn">size</span>() == capacity) {
+                <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; lru = tail.prev;
+                <span class="fn">unlink</span>(lru);
+                map.<span class="fn">remove</span>(lru.key);
+            }
+            <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; fresh = <span class="kw">new</span> <span class="type">Node</span>&lt;&gt;(key, value);
+            <span class="fn">addFirst</span>(fresh);
+            map.<span class="fn">put</span>(key, fresh);
+        } <span class="kw">finally</span> {
+            lock.<span class="fn">unlock</span>();
+        }
+    }
+
+    <span class="kw">private</span> <span class="kw">void</span> <span class="fn">moveToFront</span>(<span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; node) {
+        <span class="fn">unlink</span>(node);
+        <span class="fn">addFirst</span>(node);
+    }
+
+    <span class="kw">private</span> <span class="kw">void</span> <span class="fn">addFirst</span>(<span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; node) {
+        <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; first = head.next;
+        node.prev = head;
+        node.next = first;
+        head.next = node;
+        first.prev = node;
+    }
+
+    <span class="kw">private</span> <span class="kw">void</span> <span class="fn">unlink</span>(<span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; node) {
+        node.prev.next = node.next;
+        node.next.prev = node.prev;
+        node.prev = <span class="kw">null</span>; <span class="comment">// Avoid stale pointer retention</span>
+        node.next = <span class="kw">null</span>;
+    }
+}</pre>
+      </div>
+
+      <h3><code>LinkedHashMap</code> Shortcut vs Custom DLL &amp; <code>ReadWriteLock</code> Trap</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — LinkedHashMap Access-Order Mode (Why External Locking Is Still Mandatory)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.<span class="type">Collections</span>;
+<span class="kw">import</span> java.util.<span class="type">LinkedHashMap</span>;
+<span class="kw">import</span> java.util.<span class="type">Map</span>;
+
+<span class="comment">// Shortcut JDK approach — good to mention, BUT NOT safe without external locking!</span>
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">LinkedHashMapLru</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; {
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Map</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; map;
+
+    <span class="kw">public</span> <span class="type">LinkedHashMapLru</span>(<span class="kw">int</span> capacity) {
+        <span class="comment">// accessOrder = true moves entry on get/put; still NOT thread-safe on its own!</span>
+        <span class="type">Map</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; raw = <span class="kw">new</span> <span class="type">LinkedHashMap</span>&lt;&gt;(capacity, <span class="num">0.75f</span>, <span class="kw">true</span>) {
+            <span class="type">@Override</span>
+            <span class="kw">protected</span> <span class="kw">boolean</span> <span class="fn">removeEldestEntry</span>(<span class="type">Map</span>.<span class="type">Entry</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; eldest) {
+                <span class="kw">return</span> <span class="fn">size</span>() &gt; capacity;
+            }
+        };
+        <span class="comment">// synchronizedMap uses intrinsic monitor lock (pins Virtual Threads pre-Java 24)</span>
+        <span class="kw">this</span>.map = <span class="type">Collections</span>.<span class="fn">synchronizedMap</span>(raw);
+    }
+
+    <span class="kw">public</span> <span class="type">V</span> <span class="fn">get</span>(<span class="type">K</span> key) { <span class="kw">return</span> map.<span class="fn">get</span>(key); }
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">put</span>(<span class="type">K</span> key, <span class="type">V</span> value) { map.<span class="fn">put</span>(key, value); }
+}</pre>
+      </div>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 Why <code>ReentrantReadWriteLock</code> Breaks LRU <code>get()</code>!</div>
+        <p>
+          Candidates often say <em>"I'll use a <code>ReadWriteLock</code> so concurrent <code>get()</code> calls run in parallel."</em> That corrupts the doubly linked list! Every cache hit inside <code>get()</code> calls <code>moveToFront(node)</code>, mutating <code>prev</code>/<code>next</code> pointers. Two concurrent readers holding a shared <code>readLock</code> will tear the linked list and loop pointers indefinitely. To scale reads concurrently, use <strong>lock striping</strong> (partition keys across <code>N</code> independent shards) or an optimistic read buffer like <strong>Caffeine's W-TinyLFU</strong>. Also note: <code>LinkedHashMap(cap, 0.75f, true)</code> is completely unsynchronized and throws <code>ConcurrentModificationException</code> or corrupts links under concurrency.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 2: Problem 2 -->
+    <section class="content-section">
+      <h2>📊 2. Problem 2: O(1) LFU Cache (<code>minFreq</code> + Frequency Buckets)</h2>
+      <p>
+        Least Frequently Used (LFU) eviction tracks access counts in O(1) using two hash maps: <code>keyMap</code> pointing to nodes, and <code>freqMap</code> mapping each frequency integer to a Doubly Linked List so ties at <code>minFreq</code> break cleanly via LRU order.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — LfuCache.java (O(1) Get &amp; Put with minFreq Tracking)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.<span class="type">HashMap</span>;
+<span class="kw">import</span> java.util.<span class="type">Map</span>;
+<span class="kw">import</span> java.util.<span class="type">Objects</span>;
+<span class="kw">import</span> java.util.<span class="type">Optional</span>;
+<span class="kw">import</span> java.util.concurrent.locks.<span class="type">ReentrantLock</span>;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">LfuCache</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; {
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; {
+        <span class="kw">final</span> <span class="type">K</span> key;
+        <span class="type">V</span> value;
+        <span class="kw">int</span> freq = <span class="num">1</span>;
+        <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; prev;
+        <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; next;
+
+        <span class="type">Node</span>(<span class="type">K</span> key, <span class="type">V</span> value) {
+            <span class="kw">this</span>.key = key;
+            <span class="kw">this</span>.value = value;
+        }
+    }
+
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">DoublyLinkedList</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; {
+        <span class="kw">private</span> <span class="kw">final</span> <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; head = <span class="kw">new</span> <span class="type">Node</span>&lt;&gt;(<span class="kw">null</span>, <span class="kw">null</span>);
+        <span class="kw">private</span> <span class="kw">final</span> <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; tail = <span class="kw">new</span> <span class="type">Node</span>&lt;&gt;(<span class="kw">null</span>, <span class="kw">null</span>);
+        <span class="kw">private</span> <span class="kw">int</span> size = <span class="num">0</span>;
+
+        <span class="type">DoublyLinkedList</span>() {
+            head.next = tail;
+            tail.prev = head;
+        }
+
+        <span class="kw">void</span> <span class="fn">addFirst</span>(<span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; node) {
+            <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; first = head.next;
+            node.prev = head;
+            node.next = first;
+            head.next = node;
+            first.prev = node;
+            size++;
+        }
+
+        <span class="kw">void</span> <span class="fn">remove</span>(<span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; node) {
+            node.prev.next = node.next;
+            node.next.prev = node.prev;
+            node.prev = <span class="kw">null</span>;
+            node.next = <span class="kw">null</span>;
+            size--;
+        }
+
+        <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; <span class="fn">removeLast</span>() {
+            <span class="kw">if</span> (size == <span class="num">0</span>) <span class="kw">return</span> <span class="kw">null</span>;
+            <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; lru = tail.prev; <span class="comment">// Tie-breaker among same frequency = LRU!</span>
+            <span class="fn">remove</span>(lru);
+            <span class="kw">return</span> lru;
+        }
+
+        <span class="kw">boolean</span> <span class="fn">isEmpty</span>() {
+            <span class="kw">return</span> size == <span class="num">0</span>;
+        }
+    }
+
+    <span class="kw">private</span> <span class="kw">final</span> <span class="kw">int</span> capacity;
+    <span class="kw">private</span> <span class="kw">int</span> minFreq = <span class="num">0</span>;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Map</span>&lt;<span class="type">K</span>, <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt;&gt; keyMap = <span class="kw">new</span> <span class="type">HashMap</span>&lt;&gt;();
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Map</span>&lt;<span class="type">Integer</span>, <span class="type">DoublyLinkedList</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt;&gt; freqMap = <span class="kw">new</span> <span class="type">HashMap</span>&lt;&gt;();
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">ReentrantLock</span> lock = <span class="kw">new</span> <span class="type">ReentrantLock</span>();
+
+    <span class="kw">public</span> <span class="type">LfuCache</span>(<span class="kw">int</span> capacity) {
+        <span class="kw">if</span> (capacity &lt; <span class="num">0</span>) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Capacity must be &gt;= 0"</span>);
+        }
+        <span class="kw">this</span>.capacity = capacity;
+    }
+
+    <span class="kw">public</span> <span class="type">Optional</span>&lt;<span class="type">V</span>&gt; <span class="fn">get</span>(<span class="type">K</span> key) {
+        <span class="kw">if</span> (capacity == <span class="num">0</span>) <span class="kw">return</span> <span class="type">Optional</span>.<span class="fn">empty</span>();
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(key, <span class="str">"Key must not be null"</span>);
+        lock.<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; node = keyMap.<span class="fn">get</span>(key);
+            <span class="kw">if</span> (node == <span class="kw">null</span>) {
+                <span class="kw">return</span> <span class="type">Optional</span>.<span class="fn">empty</span>();
+            }
+            <span class="fn">promote</span>(node);
+            <span class="kw">return</span> <span class="type">Optional</span>.<span class="fn">of</span>(node.value);
+        } <span class="kw">finally</span> {
+            lock.<span class="fn">unlock</span>();
+        }
+    }
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">put</span>(<span class="type">K</span> key, <span class="type">V</span> value) {
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(key, <span class="str">"Key must not be null"</span>);
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(value, <span class="str">"Value must not be null"</span>);
+        <span class="kw">if</span> (capacity == <span class="num">0</span>) <span class="kw">return</span>;
+        lock.<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; existing = keyMap.<span class="fn">get</span>(key);
+            <span class="kw">if</span> (existing != <span class="kw">null</span>) {
+                existing.value = value;
+                <span class="fn">promote</span>(existing);
+                <span class="kw">return</span>;
+            }
+            <span class="kw">if</span> (keyMap.<span class="fn">size</span>() == capacity) {
+                <span class="type">DoublyLinkedList</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; minList = freqMap.<span class="fn">get</span>(minFreq);
+                <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; victim = minList.<span class="fn">removeLast</span>();
+                <span class="kw">if</span> (minList.<span class="fn">isEmpty</span>()) {
+                    freqMap.<span class="fn">remove</span>(minFreq);
+                }
+                keyMap.<span class="fn">remove</span>(victim.key);
+            }
+            <span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; fresh = <span class="kw">new</span> <span class="type">Node</span>&lt;&gt;(key, value);
+            keyMap.<span class="fn">put</span>(key, fresh);
+            freqMap.<span class="fn">computeIfAbsent</span>(<span class="num">1</span>, k -&gt; <span class="kw">new</span> <span class="type">DoublyLinkedList</span>&lt;&gt;()).<span class="fn">addFirst</span>(fresh);
+            minFreq = <span class="num">1</span>; <span class="comment">// Every brand-new node starts at frequency 1</span>
+        } <span class="kw">finally</span> {
+            lock.<span class="fn">unlock</span>();
+        }
+    }
+
+    <span class="kw">private</span> <span class="kw">void</span> <span class="fn">promote</span>(<span class="type">Node</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; node) {
+        <span class="kw">int</span> oldFreq = node.freq;
+        <span class="type">DoublyLinkedList</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; oldList = freqMap.<span class="fn">get</span>(oldFreq);
+        oldList.<span class="fn">remove</span>(node);
+        <span class="kw">if</span> (oldList.<span class="fn">isEmpty</span>()) {
+            freqMap.<span class="fn">remove</span>(oldFreq);
+            <span class="kw">if</span> (oldFreq == minFreq) {
+                minFreq++; <span class="comment">// Crucial O(1) minFreq invariant</span>
+            }
+        }
+        node.freq = oldFreq + <span class="num">1</span>;
+        freqMap.<span class="fn">computeIfAbsent</span>(node.freq, k -&gt; <span class="kw">new</span> <span class="type">DoublyLinkedList</span>&lt;&gt;()).<span class="fn">addFirst</span>(node);
+    }
+}</pre>
+      </div>
+
+      <div class="info-box warning">
+        <div class="box-title">⚠️ LFU Edge Cases to Call Out Explicitly</div>
+        <ul>
+          <li><strong><code>capacity == 0</code> Edge Case:</strong> LeetCode &amp; live interviewers frequently pass <code>capacity = 0</code>; guard both <code>get()</code> and <code>put()</code> early so you never dereference a null <code>freqMap.get(1)</code> list!</li>
+          <li><strong>Updating Existing Key on <code>put()</code>:</strong> Overwriting an existing key's value does NOT evict anything and MUST call <code>promote(node)</code> so its frequency increments just like <code>get()</code>.</li>
+          <li><strong>Why <code>minFreq++</code> Works Without Scanning:</strong> Whenever the last node at <code>oldFreq == minFreq</code> is promoted, its new frequency becomes <code>oldFreq + 1</code>, so the new minimum across the entire cache is strictly <code>minFreq + 1</code>!</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Section 3: Problem 3 -->
+    <section class="content-section">
+      <h2>⏳ 3. Problem 3: Thread-Safe In-Memory TTL Cache (Monotonic <code>nanoTime</code>)</h2>
+      <p>
+        Production TTL caches combine <strong>lazy expiry on read</strong> (so stale data is never returned even between sweeps) with a <strong>daemon background sweeper</strong> (so unaccessed expired entries don't leak Heap memory).
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — TtlCache.java (ConcurrentHashMap + Atomic Expiry + nanoTime)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.time.<span class="type">Duration</span>;
+<span class="kw">import</span> java.util.<span class="type">Map</span>;
+<span class="kw">import</span> java.util.<span class="type">Objects</span>;
+<span class="kw">import</span> java.util.<span class="type">Optional</span>;
+<span class="kw">import</span> java.util.concurrent.*;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">TtlCache</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; <span class="kw">implements</span> <span class="type">AutoCloseable</span> {
+    <span class="kw">private</span> <span class="kw">record</span> <span class="type">CacheEntry</span>&lt;<span class="type">V</span>&gt;(<span class="type">V</span> value, <span class="kw">long</span> expiresAtNanos) {
+        <span class="kw">boolean</span> <span class="fn">isExpired</span>(<span class="kw">long</span> nowNanos) {
+            <span class="comment">// Overflow-safe monotonic subtraction (never compare now &gt;= expiresAt directly!)</span>
+            <span class="kw">return</span> nowNanos - expiresAtNanos &gt;= <span class="num">0L</span>;
+        }
+    }
+
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">ConcurrentHashMap</span>&lt;<span class="type">K</span>, <span class="type">CacheEntry</span>&lt;<span class="type">V</span>&gt;&gt; store = <span class="kw">new</span> <span class="type">ConcurrentHashMap</span>&lt;&gt;();
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">ScheduledExecutorService</span> sweeper;
+
+    <span class="kw">public</span> <span class="type">TtlCache</span>(<span class="type">Duration</span> sweepInterval) {
+        <span class="kw">long</span> intervalMs = <span class="type">Math</span>.<span class="fn">max</span>(<span class="num">50L</span>, sweepInterval.<span class="fn">toMillis</span>());
+        <span class="kw">this</span>.sweeper = <span class="type">Executors</span>.<span class="fn">newSingleThreadScheduledExecutor</span>(r -&gt; {
+            <span class="type">Thread</span> t = <span class="kw">new</span> <span class="type">Thread</span>(r, <span class="str">"ttl-cache-sweeper"</span>);
+            t.<span class="fn">setDaemon</span>(<span class="kw">true</span>);
+            <span class="kw">return</span> t;
+        });
+        <span class="kw">this</span>.sweeper.<span class="fn">scheduleWithFixedDelay</span>(<span class="kw">this</span>::evictExpired, intervalMs, intervalMs, <span class="type">TimeUnit</span>.<span class="type">MILLISECONDS</span>);
+    }
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">put</span>(<span class="type">K</span> key, <span class="type">V</span> value, <span class="type">Duration</span> ttl) {
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(key, <span class="str">"Key must not be null"</span>);
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(value, <span class="str">"Value must not be null"</span>);
+        <span class="kw">if</span> (ttl.<span class="fn">isNegative</span>() || ttl.<span class="fn">isZero</span>()) {
+            store.<span class="fn">remove</span>(key);
+            <span class="kw">return</span>;
+        }
+        <span class="kw">long</span> expiresAt = <span class="type">System</span>.<span class="fn">nanoTime</span>() + ttl.<span class="fn">toNanos</span>();
+        store.<span class="fn">put</span>(key, <span class="kw">new</span> <span class="type">CacheEntry</span>&lt;&gt;(value, expiresAt));
+    }
+
+    <span class="kw">public</span> <span class="type">Optional</span>&lt;<span class="type">V</span>&gt; <span class="fn">get</span>(<span class="type">K</span> key) {
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(key, <span class="str">"Key must not be null"</span>);
+        <span class="type">CacheEntry</span>&lt;<span class="type">V</span>&gt; entry = store.<span class="fn">get</span>(key);
+        <span class="kw">if</span> (entry == <span class="kw">null</span>) {
+            <span class="kw">return</span> <span class="type">Optional</span>.<span class="fn">empty</span>();
+        }
+        <span class="kw">if</span> (entry.<span class="fn">isExpired</span>(<span class="type">System</span>.<span class="fn">nanoTime</span>())) {
+            <span class="comment">// Two-arg atomic remove prevents deleting a concurrent fresh put()!</span>
+            store.<span class="fn">remove</span>(key, entry);
+            <span class="kw">return</span> <span class="type">Optional</span>.<span class="fn">empty</span>();
+        }
+        <span class="kw">return</span> <span class="type">Optional</span>.<span class="fn">of</span>(entry.<span class="fn">value</span>());
+    }
+
+    <span class="kw">private</span> <span class="kw">void</span> <span class="fn">evictExpired</span>() {
+        <span class="kw">try</span> {
+            <span class="kw">long</span> now = <span class="type">System</span>.<span class="fn">nanoTime</span>();
+            <span class="kw">for</span> (<span class="type">Map</span>.<span class="type">Entry</span>&lt;<span class="type">K</span>, <span class="type">CacheEntry</span>&lt;<span class="type">V</span>&gt;&gt; mapEntry : store.<span class="fn">entrySet</span>()) {
+                <span class="kw">if</span> (mapEntry.<span class="fn">getValue</span>().<span class="fn">isExpired</span>(now)) {
+                    store.<span class="fn">remove</span>(mapEntry.<span class="fn">getKey</span>(), mapEntry.<span class="fn">getValue</span>());
+                }
+            }
+        } <span class="kw">catch</span> (<span class="type">Throwable</span> t) {
+            <span class="comment">// Always swallow/log inside ScheduledExecutorService so future sweeps never halt!</span>
+            <span class="type">System</span>.err.<span class="fn">println</span>(<span class="str">"TTL sweep error: "</span> + t.<span class="fn">getMessage</span>());
+        }
+    }
+
+    <span class="type">@Override</span>
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">close</span>() {
+        sweeper.<span class="fn">shutdownNow</span>();
+    }
+}</pre>
+      </div>
+
+      <div class="info-box tip">
+        <div class="box-title">💡 Three Production-Grade Details in <code>TtlCache</code></div>
+        <p>
+          <strong>1. Monotonic <code>System.nanoTime()</code> vs <code>currentTimeMillis()</code>:</strong> Wall-clock time can jump backward via NTP clock adjustments or leap seconds, causing keys to live unexpectedly long or expire prematurely. Always measure TTL durations with monotonic <code>System.nanoTime()</code>.<br>
+          <strong>2. Overflow-Safe Comparison:</strong> Write <code>nowNanos - expiresAtNanos &gt;= 0L</code> instead of <code>nowNanos &gt;= expiresAtNanos</code> because <code>nanoTime()</code> can wrap around <code>Long.MAX_VALUE</code> over months of uptime.<br>
+          <strong>3. Preventing the ABA Delete Race:</strong> Calling <code>store.remove(key)</code> after seeing an expired entry could delete a fresh value just written by another thread! Using two-arg <code>store.remove(key, entry)</code> removes the entry only if the exact expired record reference is still present.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 4: Problem 4 -->
+    <section class="content-section">
+      <h2>🧭 4. Problem 4: Consistent Hashing Ring (<code>TreeMap</code> + Virtual Nodes)</h2>
+      <p>
+        Simple <code>hash(key) % N</code> sharding reshuffles nearly 100% of keys whenever a Redis or cache server is added or crashes. Consistent Hashing maps both servers and keys onto a 64-bit hash ring so adding/removing one server moves only ~<code>1/N</code> keys.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — ConsistentHashRing.java (TreeMap + Virtual Nodes + SHA-256)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.nio.<span class="type">ByteBuffer</span>;
+<span class="kw">import</span> java.nio.charset.<span class="type">StandardCharsets</span>;
+<span class="kw">import</span> java.security.<span class="type">MessageDigest</span>;
+<span class="kw">import</span> java.security.<span class="type">NoSuchAlgorithmException</span>;
+<span class="kw">import</span> java.util.*;
+<span class="kw">import</span> java.util.concurrent.locks.<span class="type">ReentrantReadWriteLock</span>;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">ConsistentHashRing</span> {
+    <span class="kw">private</span> <span class="kw">final</span> <span class="kw">int</span> virtualNodesPerServer;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">TreeMap</span>&lt;<span class="type">Long</span>, <span class="type">String</span>&gt; ring = <span class="kw">new</span> <span class="type">TreeMap</span>&lt;&gt;();
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Set</span>&lt;<span class="type">String</span>&gt; physicalNodes = <span class="kw">new</span> <span class="type">HashSet</span>&lt;&gt;();
+    <span class="comment">// ReadWriteLock genuinely scales here because getNode() performs zero mutations!</span>
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">ReentrantReadWriteLock</span> rwLock = <span class="kw">new</span> <span class="type">ReentrantReadWriteLock</span>();
+
+    <span class="kw">public</span> <span class="type">ConsistentHashRing</span>(<span class="kw">int</span> virtualNodesPerServer) {
+        <span class="kw">if</span> (virtualNodesPerServer &lt;= <span class="num">0</span>) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Virtual nodes must be &gt; 0"</span>);
+        }
+        <span class="kw">this</span>.virtualNodesPerServer = virtualNodesPerServer;
+    }
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">addNode</span>(<span class="type">String</span> nodeId) {
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(nodeId, <span class="str">"nodeId must not be null"</span>);
+        rwLock.<span class="fn">writeLock</span>().<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            <span class="kw">if</span> (!physicalNodes.<span class="fn">add</span>(nodeId)) {
+                <span class="kw">return</span>; <span class="comment">// Idempotent add</span>
+            }
+            <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; virtualNodesPerServer; i++) {
+                ring.<span class="fn">put</span>(<span class="fn">hash64</span>(nodeId + <span class="str">"#vn-"</span> + i), nodeId);
+            }
+        } <span class="kw">finally</span> {
+            rwLock.<span class="fn">writeLock</span>().<span class="fn">unlock</span>();
+        }
+    }
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">removeNode</span>(<span class="type">String</span> nodeId) {
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(nodeId, <span class="str">"nodeId must not be null"</span>);
+        rwLock.<span class="fn">writeLock</span>().<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            <span class="kw">if</span> (!physicalNodes.<span class="fn">remove</span>(nodeId)) {
+                <span class="kw">return</span>;
+            }
+            <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; virtualNodesPerServer; i++) {
+                ring.<span class="fn">remove</span>(<span class="fn">hash64</span>(nodeId + <span class="str">"#vn-"</span> + i));
+            }
+        } <span class="kw">finally</span> {
+            rwLock.<span class="fn">writeLock</span>().<span class="fn">unlock</span>();
+        }
+    }
+
+    <span class="kw">public</span> <span class="type">Optional</span>&lt;<span class="type">String</span>&gt; <span class="fn">getNode</span>(<span class="type">String</span> key) {
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(key, <span class="str">"Key must not be null"</span>);
+        rwLock.<span class="fn">readLock</span>().<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            <span class="kw">if</span> (ring.<span class="fn">isEmpty</span>()) {
+                <span class="kw">return</span> <span class="type">Optional</span>.<span class="fn">empty</span>();
+            }
+            <span class="kw">long</span> hash = <span class="fn">hash64</span>(key);
+            <span class="type">Map</span>.<span class="type">Entry</span>&lt;<span class="type">Long</span>, <span class="type">String</span>&gt; entry = ring.<span class="fn">ceilingEntry</span>(hash);
+            <span class="kw">if</span> (entry == <span class="kw">null</span>) {
+                entry = ring.<span class="fn">firstEntry</span>(); <span class="comment">// Clockwise wrap-around past ring maximum</span>
+            }
+            <span class="kw">return</span> <span class="type">Optional</span>.<span class="fn">of</span>(entry.<span class="fn">getValue</span>());
+        } <span class="kw">finally</span> {
+            rwLock.<span class="fn">readLock</span>().<span class="fn">unlock</span>();
+        }
+    }
+
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">long</span> <span class="fn">hash64</span>(<span class="type">String</span> input) {
+        <span class="kw">try</span> {
+            <span class="type">MessageDigest</span> md = <span class="type">MessageDigest</span>.<span class="fn">getInstance</span>(<span class="str">"SHA-256"</span>);
+            <span class="kw">byte</span>[] digest = md.<span class="fn">digest</span>(input.<span class="fn">getBytes</span>(<span class="type">StandardCharsets</span>.<span class="type">UTF_8</span>));
+            <span class="kw">return</span> <span class="type">ByteBuffer</span>.<span class="fn">wrap</span>(digest, <span class="num">0</span>, <span class="num">8</span>).<span class="fn">getLong</span>();
+        } <span class="kw">catch</span> (<span class="type">NoSuchAlgorithmException</span> e) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalStateException</span>(<span class="str">"SHA-256 unavailable"</span>, e);
+        }
+    }
+}</pre>
+      </div>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Design Choice</th>
+            <th>Why It Matters in Production</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Virtual Nodes (e.g. 150/server)</strong></td>
+            <td>With 3 physical servers and no vnodes, random hashes cluster unevenly (one server gets 60% load). Vnodes smooth variance under ~5% and spread load evenly if one server dies.</td>
+          </tr>
+          <tr>
+            <td><strong>SHA-256 / Murmur3 vs <code>String.hashCode()</code></strong></td>
+            <td>Java's <code>String.hashCode()</code> has poor avalanche properties and only 32 bits; SHA-256 or Murmur3 64-bit hashes distribute consecutive keys like <code>"user-101"</code>, <code>"user-102"</code> uniformly.</td>
+          </tr>
+          <tr>
+            <td><strong><code>ReentrantReadWriteLock</code></strong></td>
+            <td>Unlike LRU, ring lookups via <code>ceilingEntry()</code> are purely read-only, so thousands of threads query the ring concurrently while cluster topology edits acquire the write lock.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 5: Problem 5 -->
+    <section class="content-section">
+      <h2>🚀 5. Problem 5: Bounded Connection Pool &amp; Virtual Thread Scatter-Gather</h2>
+      <p>
+        Two everyday infrastructure primitives: a <strong>bounded resource pool</strong> (how HikariCP bounds DB sockets with fast timeout failure and health checks) and a <strong>Java 21 Virtual Thread aggregator</strong> fanning out parallel microservice calls cleanly within a deadline.
+      </p>
+
+      <h3>Part A — Thread-Safe Bounded Object / Connection Pool</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — BoundedConnectionPool.java (Semaphore + Health Check + Permit Safety)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.time.<span class="type">Duration</span>;
+<span class="kw">import</span> java.util.<span class="type">Objects</span>;
+<span class="kw">import</span> java.util.concurrent.*;
+<span class="kw">import</span> java.util.function.<span class="type">Supplier</span>;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">BoundedConnectionPool</span>&lt;<span class="type">T</span> <span class="kw">extends</span> <span class="type">BoundedConnectionPool</span>.<span class="type">PooledConnection</span>&gt;
+        <span class="kw">implements</span> <span class="type">AutoCloseable</span> {
+
+    <span class="kw">public</span> <span class="kw">interface</span> <span class="type">PooledConnection</span> {
+        <span class="kw">boolean</span> <span class="fn">isValid</span>();
+        <span class="kw">void</span> <span class="fn">closeQuietly</span>();
+    }
+
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Semaphore</span> <span class="kw">permits</span>;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">ConcurrentLinkedDeque</span>&lt;<span class="type">T</span>&gt; idle = <span class="kw">new</span> <span class="type">ConcurrentLinkedDeque</span>&lt;&gt;();
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Supplier</span>&lt;<span class="type">T</span>&gt; connectionFactory;
+    <span class="kw">private</span> <span class="kw">volatile</span> <span class="kw">boolean</span> closed = <span class="kw">false</span>;
+
+    <span class="kw">public</span> <span class="type">BoundedConnectionPool</span>(<span class="kw">int</span> maxPoolSize, <span class="type">Supplier</span>&lt;<span class="type">T</span>&gt; connectionFactory) {
+        <span class="kw">if</span> (maxPoolSize &lt;= <span class="num">0</span>) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"maxPoolSize must be &gt; 0"</span>);
+        }
+        <span class="kw">this</span>.<span class="kw">permits</span> = <span class="kw">new</span> <span class="type">Semaphore</span>(maxPoolSize, <span class="kw">true</span>);
+        <span class="kw">this</span>.connectionFactory = <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(connectionFactory);
+    }
+
+    <span class="kw">public</span> <span class="type">T</span> <span class="fn">borrow</span>(<span class="type">Duration</span> timeout) <span class="kw">throws</span> <span class="type">InterruptedException</span>, <span class="type">TimeoutException</span> {
+        <span class="kw">if</span> (closed) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalStateException</span>(<span class="str">"Connection pool is closed"</span>);
+        }
+        <span class="kw">if</span> (!<span class="kw">permits</span>.<span class="fn">tryAcquire</span>(timeout.<span class="fn">toMillis</span>(), <span class="type">TimeUnit</span>.<span class="type">MILLISECONDS</span>)) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">TimeoutException</span>(<span class="str">"Timed out waiting for connection after "</span> + timeout);
+        }
+        <span class="kw">try</span> {
+            <span class="type">T</span> conn;
+            <span class="kw">while</span> ((conn = idle.<span class="fn">pollFirst</span>()) != <span class="kw">null</span>) {
+                <span class="kw">if</span> (conn.<span class="fn">isValid</span>()) {
+                    <span class="kw">return</span> conn;
+                }
+                conn.<span class="fn">closeQuietly</span>(); <span class="comment">// Discard stale/broken socket and try next or recreate</span>
+            }
+            <span class="kw">return</span> connectionFactory.<span class="fn">get</span>();
+        } <span class="kw">catch</span> (<span class="type">Throwable</span> t) {
+            <span class="kw">permits</span>.<span class="fn">release</span>(); <span class="comment">// CRITICAL: Never leak a permit if factory creation throws!</span>
+            <span class="kw">throw</span> t;
+        }
+    }
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">release</span>(<span class="type">T</span> conn) {
+        <span class="kw">if</span> (conn == <span class="kw">null</span>) <span class="kw">return</span>;
+        <span class="kw">try</span> {
+            <span class="kw">if</span> (!closed &amp;&amp; conn.<span class="fn">isValid</span>()) {
+                idle.<span class="fn">offerFirst</span>(conn); <span class="comment">// LIFO keeps hot connections warm</span>
+            } <span class="kw">else</span> {
+                conn.<span class="fn">closeQuietly</span>();
+            }
+        } <span class="kw">finally</span> {
+            <span class="kw">permits</span>.<span class="fn">release</span>();
+        }
+    }
+
+    <span class="type">@Override</span>
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">close</span>() {
+        closed = <span class="kw">true</span>;
+        <span class="type">T</span> conn;
+        <span class="kw">while</span> ((conn = idle.<span class="fn">pollFirst</span>()) != <span class="kw">null</span>) {
+            conn.<span class="fn">closeQuietly</span>();
+        }
+    }
+}</pre>
+      </div>
+
+      <h3>Part B — Java 21 <code>StructuredTaskScope</code> &amp; Virtual Thread Scatter-Gather</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — ScatterGatherAggregator.java (StructuredTaskScope + Standard Executor)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.time.<span class="type">Instant</span>;
+<span class="kw">import</span> java.util.concurrent.*;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">ScatterGatherAggregator</span> {
+    <span class="kw">public</span> <span class="kw">record</span> <span class="type">CustomerDashboard</span>(<span class="type">String</span> profile, <span class="kw">long</span> walletMinorUnits, <span class="type">String</span> riskTier) {}
+
+    <span class="comment">// Option A: Java 21 StructuredTaskScope (Preview API in Java 21 --enable-preview)</span>
+    <span class="kw">public</span> <span class="type">CustomerDashboard</span> <span class="fn">fetchStructured</span>(<span class="type">String</span> userId)
+            <span class="kw">throws</span> <span class="type">InterruptedException</span>, <span class="type">ExecutionException</span>, <span class="type">TimeoutException</span> {
+        <span class="type">Instant</span> deadline = <span class="type">Instant</span>.<span class="fn">now</span>().<span class="fn">plusMillis</span>(<span class="num">300</span>);
+        <span class="kw">try</span> (<span class="kw">var</span> scope = <span class="kw">new</span> <span class="type">StructuredTaskScope</span>.<span class="type">ShutdownOnFailure</span>()) {
+            <span class="type">StructuredTaskScope</span>.<span class="type">Subtask</span>&lt;<span class="type">String</span>&gt; profile = scope.<span class="fn">fork</span>(() -&gt; <span class="fn">loadProfile</span>(userId));
+            <span class="type">StructuredTaskScope</span>.<span class="type">Subtask</span>&lt;<span class="type">Long</span>&gt; balance = scope.<span class="fn">fork</span>(() -&gt; <span class="fn">loadWallet</span>(userId));
+            <span class="type">StructuredTaskScope</span>.<span class="type">Subtask</span>&lt;<span class="type">String</span>&gt; risk = scope.<span class="fn">fork</span>(() -&gt; <span class="fn">loadRiskTier</span>(userId));
+
+            scope.<span class="fn">joinUntil</span>(deadline);
+            scope.<span class="fn">throwIfFailed</span>(); <span class="comment">// Cancels sibling virtual threads automatically on first failure!</span>
+            <span class="kw">return</span> <span class="kw">new</span> <span class="type">CustomerDashboard</span>(profile.<span class="fn">get</span>(), balance.<span class="fn">get</span>(), risk.<span class="fn">get</span>());
+        }
+    }
+
+    <span class="comment">// Option B: Standard Non-Preview Java 21 Virtual Threads + CompletableFuture</span>
+    <span class="kw">public</span> <span class="type">CustomerDashboard</span> <span class="fn">fetchStandardVirtualThreads</span>(<span class="type">String</span> userId) <span class="kw">throws</span> <span class="type">Exception</span> {
+        <span class="kw">try</span> (<span class="type">ExecutorService</span> vte = <span class="type">Executors</span>.<span class="fn">newVirtualThreadPerTaskExecutor</span>()) {
+            <span class="type">CompletableFuture</span>&lt;<span class="type">String</span>&gt; pF = <span class="type">CompletableFuture</span>.<span class="fn">supplyAsync</span>(() -&gt; <span class="fn">loadProfile</span>(userId), vte);
+            <span class="type">CompletableFuture</span>&lt;<span class="type">Long</span>&gt; bF = <span class="type">CompletableFuture</span>.<span class="fn">supplyAsync</span>(() -&gt; <span class="fn">loadWallet</span>(userId), vte);
+            <span class="type">CompletableFuture</span>&lt;<span class="type">String</span>&gt; rF = <span class="type">CompletableFuture</span>.<span class="fn">supplyAsync</span>(() -&gt; <span class="fn">loadRiskTier</span>(userId), vte);
+
+            <span class="type">CompletableFuture</span>.<span class="fn">allOf</span>(pF, bF, rF).<span class="fn">get</span>(<span class="num">300</span>, <span class="type">TimeUnit</span>.<span class="type">MILLISECONDS</span>);
+            <span class="kw">return</span> <span class="kw">new</span> <span class="type">CustomerDashboard</span>(pF.<span class="fn">join</span>(), bF.<span class="fn">join</span>(), rF.<span class="fn">join</span>());
+        }
+    }
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="fn">loadProfile</span>(<span class="type">String</span> userId) { <span class="kw">return</span> <span class="str">"user:"</span> + userId; }
+    <span class="kw">private</span> <span class="kw">long</span> <span class="fn">loadWallet</span>(<span class="type">String</span> userId) { <span class="kw">return</span> <span class="num">45_000L</span>; }
+    <span class="kw">private</span> <span class="type">String</span> <span class="fn">loadRiskTier</span>(<span class="type">String</span> userId) { <span class="kw">return</span> <span class="str">"LOW"</span>; }
+}</pre>
+      </div>
+
+      <div class="info-box note">
+        <div class="box-title">ℹ️ Preview Flag Note &amp; Permit Leak Prevention</div>
+        <p>
+          In Java 21, <code>StructuredTaskScope</code> is a preview API (<code>--enable-preview</code>, JEP 453). Knowing both <code>StructuredTaskScope.ShutdownOnFailure</code> (automatic sibling cancellation + deadline <code>joinUntil</code>) AND the non-preview <code>Executors.newVirtualThreadPerTaskExecutor()</code> fallback shows pragmatic production awareness. In <code>BoundedConnectionPool</code>, always release the <code>Semaphore</code> permit in a <code>catch</code> block inside <code>borrow()</code> if creating a new connection fails—otherwise repeated DB outages leak permits permanently until pool size shrinks to zero!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 6: Flashcards -->
+    <section class="content-section">
+      <h2>🎯 6. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: How do production caches like Caffeine avoid the single-lock bottleneck of a synchronized LRU Cache?</div>
+          <div class="answer">
+            Caffeine avoids locking on reads entirely by appending cache read events into lock-free striped ring buffers (like MPSC/ring queues) and draining/reordering eviction queues asynchronously in batches—combined with a <strong>W-TinyLFU</strong> frequency sketch that dramatically improves hit rates over pure LRU.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: In <code>TtlCache</code>, why shouldn't you use <code>DelayQueue</code> alone without a <code>ConcurrentHashMap</code>, or <code>ScheduledExecutorService</code> per key?</div>
+          <div class="answer">
+            Scheduling a dedicated timer task per cached key creates millions of timer objects in Heap and overwhelms the timer wheel! Meanwhile, a single <code>DelayQueue</code> still needs a <code>ConcurrentHashMap</code> for O(1) key lookups and must lazily discard stale delayed tokens if a key was overwritten with a newer TTL before expiring.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: On a Consistent Hashing ring, what happens if one physical server has twice the RAM/CPU of others?</div>
+          <div class="answer">
+            Assign <strong>weighted virtual nodes</strong> proportional to capacity! For example, give a 32GB node 300 virtual nodes on the <code>TreeMap</code> ring and a 16GB node 150 virtual nodes. The stronger node naturally claims twice the key arc without changing lookup logic at all.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: Why does <code>BoundedConnectionPool.release()</code> push returned connections to the front (<code>offerFirst</code>, LIFO) instead of the back (FIFO)?</div>
+          <div class="answer">
+            LIFO keeps a small hot set of connections recently validated and warm on the TCP/TLS socket level, while letting truly idle excess connections sit untouched at the tail so idle-reapers can close them cleanly during off-peak traffic!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Caches, Hashing &amp; Pools</h3>
+      <ul>
+        <li><strong>LRU Cache:</strong> Sentinel DLL + <code>HashMap</code> + exclusive <code>ReentrantLock</code> (never <code>ReadWriteLock</code> because <code>get()</code> mutates order).</li>
+        <li><strong>LFU Cache:</strong> <code>keyMap</code> + <code>freqMap&lt;freq, DLL&gt;</code> + <code>minFreq</code> incremented when old bucket empties.</li>
+        <li><strong>TTL Cache:</strong> Monotonic <code>System.nanoTime()</code> + overflow-safe check + atomic 2-arg <code>store.remove(key, entry)</code>.</li>
+        <li><strong>Consistent Hashing &amp; Pools:</strong> <code>TreeMap.ceilingEntry()</code> wrap-around + vnodes; LIFO pool with permit leak guard &amp; Virtual Thread scatter-gather.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="coding-concurrency.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">19 · Producer-Consumer, Custom ThreadPool &amp; Deadlock Fix</span>
+      </a>
+      <a href="coding-spring-machine.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">21 · Idempotent Payment API, @RateLimited &amp; Outbox</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 20 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

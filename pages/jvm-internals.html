@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JVM Internals, ClassLoaders, JMM &amp; GC (G1 vs ZGC) — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java" class="active">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#core-java">Core Java &amp; JVM</a>
+      <span class="separator">›</span>
+      <span class="current">01 · JVM Internals, ClassLoaders, JMM &amp; GC</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge">Track 01 · Core Java &amp; JVM</span>
+      <h1>JVM Internals, ClassLoaders, JMM &amp; GC (G1 vs ZGC)</h1>
+      <p class="subtitle">
+        At the <strong>SDE-2 (4.5+ YoE)</strong> level, interviewers assume you already know JDK basics—they probe how the <strong>JVM executes bytecode</strong>, why threads disagree on shared memory without <strong>Happens-Before</strong> guarantees, how <strong>G1GC vs Generational ZGC</strong> behave at p99, and why Spring Boot pods hit Kubernetes <strong>OOMKilled (Exit 137)</strong> when <code>-Xmx</code> looks healthy.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="jvm-internals">
+        <button type="button" class="listen-btn" data-lecture-listen="jvm-internals">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 7m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="jvm-internals" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="jvm-internals">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="jvm-internals">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1 -->
+    <section class="content-section">
+      <h2>🧠 1. JVM Runtime Data Areas (Heap vs Off-Heap Anatomy)</h2>
+      <p>
+        Every running Spring Boot process is governed by a strict split between <strong>JVM Heap Memory</strong> (shared across all threads, garbage collected) and <strong>Native / Off-Heap Memory</strong> (Metaspace, Thread Stacks, Direct Byte Buffers, JIT Code Cache). Understanding this exact layout is essential when sizing Kubernetes containers or debugging memory leaks.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 330" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="310" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="36" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">JVM PROCESS MEMORY (CONTAINER cgroup LIMIT = -Xmx + OFF-HEAP)</text>
+
+            <!-- Heap Box -->
+            <rect x="28" y="54" width="350" height="248" rx="8" fill="var(--surface)" stroke="var(--action)" stroke-width="1.5"/>
+            <text x="203" y="76" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">JVM HEAP (-Xms / -Xmx) — GC Managed</text>
+            <rect x="44" y="92" width="150" height="190" rx="6" fill="var(--surface-elevated)" stroke="var(--border)" stroke-width="1"/>
+            <text x="119" y="114" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="12" font-weight="600">Young Generation</text>
+            <rect x="56" y="128" width="126" height="46" rx="4" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="119" y="155" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11">Eden Space (TLAB)</text>
+            <rect x="56" y="184" width="58" height="42" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="85" y="209" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="11">S0</text>
+            <rect x="124" y="184" width="58" height="42" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="153" y="209" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="11">S1</text>
+            <text x="119" y="262" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">Minor GC · Fast Copy</text>
+
+            <rect x="210" y="92" width="152" height="190" rx="6" fill="var(--surface-elevated)" stroke="var(--border)" stroke-width="1"/>
+            <text x="286" y="114" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="12" font-weight="600">Old / Tenured</text>
+            <rect x="222" y="128" width="128" height="62" rx="4" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="286" y="155" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10.5">Promoted Objects</text>
+            <text x="286" y="173" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">+ Humongous Regions</text>
+            <rect x="222" y="202" width="128" height="58" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="286" y="226" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">StringTable (String Pool)</text>
+            <text x="286" y="244" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9.5">G1 Mixed / ZGC Mark</text>
+
+            <!-- Native / Off-Heap Box -->
+            <rect x="396" y="54" width="336" height="248" rx="8" fill="var(--surface)" stroke="var(--distributed)" stroke-width="1.5"/>
+            <text x="564" y="76" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">OFF-HEAP / NATIVE MEMORY (OOMKilled Culprit!)</text>
+
+            <rect x="414" y="92" width="144" height="58" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="486" y="115" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">Metaspace</text>
+            <text x="486" y="135" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">Class Metadata · CGLIB proxies</text>
+
+            <rect x="570" y="92" width="144" height="58" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="642" y="115" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">Thread Stacks (-Xss)</text>
+            <text x="642" y="135" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">~1MB / Platform Thread</text>
+
+            <rect x="414" y="162" width="144" height="58" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="486" y="185" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">Direct Buffers</text>
+            <text x="486" y="205" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">Netty · Kafka · NIO Channels</text>
+
+            <rect x="570" y="162" width="144" height="58" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="642" y="185" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">JIT Code Cache</text>
+            <text x="642" y="205" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">C1/C2 Compiled Native Code</text>
+
+            <rect x="414" y="232" width="300" height="50" rx="5" fill="rgba(251,113,133,0.1)" stroke="rgba(251,113,133,0.4)"/>
+            <text x="564" y="254" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">GC Internal Overhead + JNI / malloc Allocations</text>
+            <text x="564" y="271" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">Set -XX:MaxRAMPercentage=75.0 &amp; inspect via -XX:NativeMemoryTracking=summary</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Complete JVM Heap &amp; Native Off-Heap layout showing why -Xmx alone never equals container RSS.</div>
+      </div>
+
+      <ul>
+        <li><strong>Thread-Local Allocation Buffers (TLAB):</strong> Inside Eden, every thread owns a private tiny slice of memory so object creation is mostly a single pointer bump without global lock contention.</li>
+        <li><strong>Metaspace (Java 8+):</strong> Replaced PermGen. Stored in native OS memory, auto-expanding by default until capped by <code>-XX:MaxMetaspaceSize</code>. Dynamic reflection or heavy runtime CGLIB proxy generation (e.g., broken Groovy/SpEL class generation) leaks Metaspace cleanly without hitting heap alerts!</li>
+        <li><strong>JIT Compilation (C1 &amp; C2):</strong> HotSpot interprets bytecode first, collects branch/type profiling, then uses C1 (client, fast) and C2 (server, aggressive speculative inlining &amp; escape analysis) to emit native machine code into Code Cache. <strong>Escape Analysis</strong> even enables <em>Scalar Replacement</em> and <em>Lock Elision</em> when an object never escapes a method.</li>
+      </ul>
+    </section>
+
+    <!-- Section 2 -->
+    <section class="content-section">
+      <h2>📦 2. ClassLoading Hierarchy, Delegation &amp; Traps</h2>
+      <p>
+        Class loading happens in three phases: <strong>Loading</strong> (find binary bytecode &rarr; create <code>Class&lt;?&gt;</code>), <strong>Linking</strong> (Verification &rarr; Preparation [zero static fields] &rarr; Resolution [symbolic to direct refs]), and <strong>Initialization</strong> (static initializers <code>&lt;clinit&gt;</code> &amp; static field values in declaration order).
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>ClassLoader</th>
+            <th>Scope</th>
+            <th>Parent</th>
+            <th>Core Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Bootstrap ClassLoader</strong></td>
+            <td><code>java.base</code>, <code>java.lang.*</code>, JDK core modules</td>
+            <td><code>null</code> (native C++)</td>
+            <td>Prevents malicious spoofing of core JDK types like <code>java.lang.String</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Platform ClassLoader</strong></td>
+            <td>JDK platform extensions (<code>java.sql</code>, <code>java.xml</code>)</td>
+            <td>Bootstrap</td>
+            <td>Isolates non-core standard Java SE modules cleanly (replaced Extension loader in Java 9).</td>
+          </tr>
+          <tr>
+            <td><strong>Application / System ClassLoader</strong></td>
+            <td>Application classpath / JARs / <code>LaunchedClassLoader</code></td>
+            <td>Platform</td>
+            <td>Loads your Spring Boot application &amp; Maven/Gradle libraries.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="info-box warning">
+        <div class="box-title">⚠️ Interviewer Favorite: Parent Delegation &amp; Two Classes With Same Name</div>
+        <p>
+          <strong>1. Parent Delegation Model:</strong> Before loading a class, a loader delegates upward to its parent. Only if the parent cannot find it does the child attempt loading.<br>
+          <strong>2. Can two identical classes coexist?</strong> <strong>YES!</strong> Inside a single JVM, a class's runtime identity is the tuple <code>(FullyQualifiedClassName, DefiningClassLoader)</code>. Two separate custom ClassLoaders (e.g., OSGi bundles, plugin engines, or multi-WAR Tomcat containers) loading the same bytecode produce two incompatible classes—assigning one to the other throws <code>ClassCastException: Foo cannot be cast to Foo</code>!<br>
+          <strong>3. <code>ClassNotFoundException</code> vs <code>NoClassDefFoundError</code>:</strong> The first is a checked exception when dynamically loading via <code>Class.forName()</code> and missing the class on classpath; the second is an unchecked Error when the class existed at compile time (or failed static initialization earlier with <code>ExceptionInInitializerError</code>) and cannot be found/initialized at runtime.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 3 -->
+    <section class="content-section">
+      <h2>⚡ 3. Java Memory Model (JMM) &amp; Happens-Before Guarantees</h2>
+      <p>
+        Modern multi-core CPUs don't read straight from RAM on every variable access—they buffer writes inside Store Buffers and L1/L2 caches and reorder independent instructions at both compiler (<code>javac</code>/JIT) and CPU levels. Left unconstrained, Thread B might loop forever even after Thread A updated a boolean flag! The <strong>Java Memory Model (JMM)</strong> defines the <em>Happens-Before</em> partial ordering that forces cross-thread memory visibility and disables harmful reordering.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Classic JMM Visibility Failure &amp; Safe Publication Fixes</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">public class</span> <span class="type">VisibilityDemo</span> {
+    <span class="comment">// BUG: Without volatile, JIT hoists `while (!ready)` into `if (!ready) while (true);`</span>
+    <span class="kw">private static volatile boolean</span> ready = <span class="kw">false</span>;
+    <span class="kw">private static int</span> payload = <span class="num">0</span>;
+
+    <span class="kw">public static void</span> <span class="fn">main</span>(<span class="type">String</span>[] args) <span class="kw">throws</span> <span class="type">InterruptedException</span> {
+        <span class="type">Thread</span> reader = <span class="kw">new</span> <span class="type">Thread</span>(() -> {
+            <span class="kw">while</span> (!ready) {
+                <span class="type">Thread</span>.<span class="fn">onSpinWait</span>(); <span class="comment">// CPU hint (PAUSE instruction on x86)</span>
+            }
+            <span class="comment">// Guaranteed to print 42 because write to payload happens-before write to volatile ready!</span>
+            <span class="type">System</span>.out.<span class="fn">println</span>(<span class="str">"Payload = "</span> + payload);
+        });
+
+        reader.<span class="fn">start</span>();
+        <span class="type">Thread</span>.<span class="fn">sleep</span>(<span class="num">50</span>);
+        payload = <span class="num">42</span>;     <span class="comment">// (1) Program Order Rule</span>
+        ready = <span class="kw">true</span>;     <span class="comment">// (2) Volatile Write flushes store buffer &amp; prevents reordering (1) after (2)</span>
+    }
+}</pre>
+      </div>
+
+      <h3>All 6 Core Happens-Before Rules to Recite Precisely</h3>
+      <ol>
+        <li><strong>Program Order Rule:</strong> Within a single thread, actions appear to execute in program order (even if reordered internally under <em>as-if-serial</em> semantics).</li>
+        <li><strong>Monitor Lock Rule:</strong> An <code>unlock</code> on a monitor lock (or <code>ReentrantLock.unlock()</code>) happens-before every subsequent <code>lock</code> on the exact same lock.</li>
+        <li><strong>Volatile Variable Rule:</strong> A write to a <code>volatile</code> field happens-before every subsequent read of that field—creating a StoreLoad memory barrier and preventing piggybacked writes (like <code>payload = 42</code> above) from crossing below it.</li>
+        <li><strong>Thread Start Rule:</strong> A call to <code>thread.start()</code> happens-before any action inside that started thread.</li>
+        <li><strong>Thread Termination Rule:</strong> All actions inside a thread happen-before another thread returns cleanly from <code>thread.join()</code> or sees <code>isAlive() == false</code>.</li>
+        <li><strong>Final Field Freeze Rule + Transitivity:</strong> If A happens-before B and B happens-before C, A happens-before C. Furthermore, correctly initialized <code>final</code> fields inside a constructor (without leaking <code>this</code> before construction finishes!) are visible to other threads even without synchronization!</li>
+      </ol>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 Why <code>volatile</code> Does NOT Solve Compound Operations (<code>count++</code>)</div>
+        <p>
+          <code>count++</code> is <strong>three separate steps</strong>: read <code>count</code>, add 1, write <code>count</code> back. Two threads reading <code>count = 5</code> simultaneously both write <code>6</code> cleanly—even with <code>volatile</code>! <code>volatile</code> guarantees <em>visibility</em> and <em>ordering</em>, NOT mutual-exclusion <em>atomicity</em>. For counters, use <code>AtomicInteger</code> (single-variable CAS) or <code>LongAdder</code> (striped contention cells under high load).
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 4 -->
+    <section class="content-section">
+      <h2>♻️ 4. Garbage Collection: G1GC vs Generational ZGC</h2>
+      <p>
+        Modern production Java services (Java 17/21/24+) choose primarily between <strong>G1GC</strong> (default since Java 9) and <strong>Generational ZGC</strong> (<code>-XX:+UseZGC -XX:+ZGenerational</code>, made the default ZGC mode in Java 23/24). Interviewers probe whether you pick a GC based on <strong>SLA trade-offs</strong> rather than hype.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>G1GC (Garbage-First)</th>
+            <th>Generational ZGC (Java 21+)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Heap Layout</strong></td>
+            <td>~2048 equal regions (1MB–32MB); logical Eden, Survivor, Old, Humongous (&gt;50% region).</td>
+            <td>Dynamic pages (Small 2MB, Medium 32MB, Large); separates Young &amp; Old regions concurrently.</td>
+          </tr>
+          <tr>
+            <td><strong>Pause Latency</strong></td>
+            <td>Target ~50–200ms (<code>-XX:MaxGCPauseMillis=200</code>); Stop-The-World during evacuation.</td>
+            <td><strong>Sub-millisecond (&lt;1ms)</strong> regardless of heap size (8GB to 16TB!).</td>
+          </tr>
+          <tr>
+            <td><strong>Key Mechanism</strong></td>
+            <td>Remembered Sets (RSets) + Card Tables + Write Barriers during concurrent SATB marking.</td>
+            <td><strong>Colored Pointers</strong> (metadata in unused 64-bit address bits) + <strong>Load Barriers</strong> during reads.</td>
+          </tr>
+          <tr>
+            <td><strong>CPU / Memory Cost</strong></td>
+            <td>Lower steady-state CPU/RAM overhead; higher raw batch throughput on small heaps (&lt;8GB).</td>
+            <td>Slightly higher CPU usage (~5-10%) &amp; needs ~15-20% heap headroom for allocation during concurrent cycles.</td>
+          </tr>
+          <tr>
+            <td><strong>When to Pick</strong></td>
+            <td>Default choice for standard Spring Boot microservices (&lt;16GB heap) with normal 50–100ms p99 tolerance.</td>
+            <td>Ultra-low latency payment routers, large in-memory caches (&gt;16GB heap), or strict &lt;10ms p99.9 SLAs.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Why Does G1GC Trigger a Dreaded Full GC (Stop-The-World Spike)?</h3>
+      <ul>
+        <li><strong>Evacuation Failure (To-Space Exhausted):</strong> Survivor or Old regions run out of space mid-evacuation—G1 pauses for seconds to perform a single/parallel full heap compaction. Fix: lower <code>-XX:InitiatingHeapOccupancyPercent</code> (IHOP) so concurrent marking starts earlier, or raise heap size.</li>
+        <li><strong>Humongous Object Fragmentation:</strong> Objects larger than 50% of a G1 region size (e.g., allocating huge 4MB <code>byte[]</code> PDFs in heap instead of streaming!) bypass Eden and allocate contiguously straight into Old Gen. Fix: stream large files or raise <code>-XX:G1HeapRegionSize</code>.</li>
+        <li><strong>Metaspace Exhaustion or Explicit <code>System.gc()</code>:</strong> Disable manual calls with <code>-XX:+DisableExplicitGC</code> and check for dynamic classloader leaks.</li>
+      </ul>
+    </section>
+
+    <!-- Section 5 -->
+    <section class="content-section">
+      <h2>🚨 5. Production Scenario: Debugging <code>OOMKilled</code> (Exit Code 137)</h2>
+      <p>
+        <strong>Worst-Case Question:</strong> <em>"Your Spring Boot pod running in Kubernetes/AKS crashes with <code>OOMKilled</code> (Exit Code 137), yet Grafana shows Heap Usage was only 60% of <code>-Xmx</code>. Explain why and walk through your exact investigation."</em>
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Bash / Production JVM Diagnostic Commands</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment"># 1. Enable Native Memory Tracking on container startup (small ~5% overhead)</span>
+JAVA_OPTS=<span class="str">"-XX:MaxRAMPercentage=70.0 -XX:MaxDirectMemorySize=256m -XX:MaxMetaspaceSize=256m -XX:NativeMemoryTracking=summary -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp/heap.hprof"</span>
+
+<span class="comment"># 2. Inspect exact Native vs Heap breakdown inside running pod</span>
+jcmd &lt;pid&gt; VM.native_memory summary
+jcmd &lt;pid&gt; GC.heap_info
+
+<span class="comment"># 3. Capture low-overhead production flight recording (CPU, allocations, locks, pinning)</span>
+jcmd &lt;pid&gt; JFR.start name=prod duration=60s filename=/tmp/diag.jfr
+
+<span class="comment"># 4. Inspect live class histograms or dump heap for Eclipse MAT Dominator Tree</span>
+jmap -histo:live &lt;pid&gt; | head -n 30
+jcmd &lt;pid&gt; GC.heap_dump /tmp/heap.hprof</pre>
+      </div>
+
+      <div class="info-box tip">
+        <div class="box-title">💡 Why Heap at 60% Still Causes Linux OOM Killer</div>
+        <p>
+          Kubernetes enforces container memory limits on <strong>total RSS</strong> via cgroups—NOT just Java Heap! If your pod has a <code>2Gi</code> limit and you set <code>-Xmx1536m</code> (75%), then 200MB Metaspace + 300 threads (&times; 1MB stack = 300MB) + Netty/Kafka Direct Byte Buffers (256MB) + JIT Code Cache cleanly pushes total RSS past <code>2Gi</code>, prompting the Linux kernel cgroup OOM-killer to kill PID 1 with Exit Code 137—before the JVM ever throws <code>java.lang.OutOfMemoryError</code>!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 6: Interview Flashcards -->
+    <section class="content-section">
+      <h2>🎯 6. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Why wasn't <code>java.lang.String</code> spoofed if a user puts their own custom <code>java.lang.String</code> class on the classpath?</div>
+          <div class="answer">
+            Because of the <strong>Parent Delegation Model</strong>. Even if the Application ClassLoader sees a malicious <code>java.lang.String</code> on the application classpath, it delegates loading upward through Platform to the <strong>Bootstrap ClassLoader</strong>, which loads the authentic JDK class first from <code>java.base</code> and short-circuits downward loading. Additionally, package security prevents user ClassLoaders from defining classes inside restricted <code>java.*</code> packages.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: In Double-Checked Locking Singleton, why is <code>volatile</code> strictly mandatory on <code>private static volatile Singleton instance;</code>?</div>
+          <div class="answer">
+            Because <code>instance = new Singleton()</code> is NOT atomic! Internally it performs: (1) allocate memory, (2) run constructor to initialize fields, (3) assign reference to <code>instance</code>. Without <code>volatile</code>, the JIT or CPU can reorder steps (2) and (3), allowing Thread B to see a non-null <code>instance</code> reference pointing to uninitialized, zeroed memory! <code>volatile</code> enforces a memory barrier preventing that reordering.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: What happens to Java Heap when <code>OutOfMemoryError: Metaspace</code> occurs vs <code>OutOfMemoryError: Java heap space</code> vs <code>Unable to create new native thread</code>?</div>
+          <div class="answer">
+            <ul>
+              <li><strong>Java heap space:</strong> Heap regions are full after GC (live cache/map leak, unclosed session objects, huge resultsets).</li>
+              <li><strong>Metaspace:</strong> Classloader/proxy metadata exhausted (dynamic class generation, hot-deploy leaks, missing <code>MaxMetaspaceSize</code>).</li>
+              <li><strong>Unable to create new native thread:</strong> OS <code>ulimit</code> / thread-stack native memory exhausted by creating unbounded platform threads (solved cleanly via bounded pools or Java 21 Virtual Threads).</li>
+            </ul>
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: How does Generational ZGC maintain &lt;1ms pauses when application threads keep reading objects while GC relocates them?</div>
+          <div class="answer">
+            Through <strong>Colored Pointers</strong> and <strong>Load Barriers</strong>. Instead of freezing all threads during object compaction, ZGC encodes metadata bits inside 64-bit object references. When an application thread reads an object reference whose color indicates the object moved, a tiny self-healing Load Barrier intercepts the read, looks up the forwarding table, patches the pointer in-place to the new address, and proceeds—with zero global Stop-The-World pause!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — JVM Internals &amp; GC</h3>
+      <ul>
+        <li><strong>Container Sizing:</strong> Total RSS = Heap + Metaspace + Stacks (<code>-Xss</code> &times; threads) + Direct Buffers + Code Cache + GC overhead; cap Heap at ~65–75% of K8s container limit.</li>
+        <li><strong>Class Identity:</strong> Uniquely identified by <code>(FQN, DefiningClassLoader)</code>; remember Parent Delegation &amp; <code>NoClassDefFoundError</code> causes.</li>
+        <li><strong>JMM:</strong> <code>volatile</code> fixes visibility and instruction reordering via Happens-Before, NOT compound atomicity.</li>
+        <li><strong>GC Choice:</strong> G1GC for balanced general Spring Boot services; Generational ZGC (<code>-XX:+UseZGC -XX:+ZGenerational</code>) for strict &lt;1ms tail latency &amp; large heaps.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="../index.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">Home — Java &amp; Spring Boot Hub</span>
+      </a>
+      <a href="java-core-collections.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">02 · Collections, HashMap &amp; Generics</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 01 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

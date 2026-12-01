@@ -1,0 +1,106 @@
+{
+  "apache-kafka-mastery": {
+    "bytes": 3256992,
+    "duration": 542.8
+  },
+  "behavioral-troubleshooting": {
+    "bytes": 3515472,
+    "duration": 585.9
+  },
+  "coding-caches-pools": {
+    "bytes": 3203424,
+    "duration": 533.9
+  },
+  "coding-concurrency": {
+    "bytes": 3446208,
+    "duration": 574.4
+  },
+  "coding-java-dsa-tricky": {
+    "bytes": 3728016,
+    "duration": 621.3
+  },
+  "coding-spring-machine": {
+    "bytes": 3412656,
+    "duration": 568.8
+  },
+  "concurrency-virtual-threads": {
+    "bytes": 3173472,
+    "duration": 528.9
+  },
+  "distributed-transactions": {
+    "bytes": 3069648,
+    "duration": 511.6
+  },
+  "hld-global-payments": {
+    "bytes": 3236688,
+    "duration": 539.4
+  },
+  "hld-kyc-document": {
+    "bytes": 3659760,
+    "duration": 610.0
+  },
+  "hld-rate-limiter-notifications": {
+    "bytes": 3475440,
+    "duration": 579.2
+  },
+  "java-cloud-azure-k8s": {
+    "bytes": 3034080,
+    "duration": 505.7
+  },
+  "java-core-collections": {
+    "bytes": 3567168,
+    "duration": 594.5
+  },
+  "jpa-hibernate-tuning": {
+    "bytes": 3930912,
+    "duration": 655.2
+  },
+  "jvm-internals": {
+    "bytes": 2448576,
+    "duration": 408.1
+  },
+  "microservices-resilience": {
+    "bytes": 3669696,
+    "duration": 611.6
+  },
+  "modern-java": {
+    "bytes": 3361536,
+    "duration": 560.3
+  },
+  "mongodb-nosql": {
+    "bytes": 3257424,
+    "duration": 542.9
+  },
+  "mysql-innodb-internals": {
+    "bytes": 3060720,
+    "duration": 510.1
+  },
+  "redis-caching-locks": {
+    "bytes": 3060432,
+    "duration": 510.1
+  },
+  "spring-aop-proxies": {
+    "bytes": 3801744,
+    "duration": 633.6
+  },
+  "spring-core-ioc": {
+    "bytes": 3467520,
+    "duration": 577.9
+  },
+  "spring-mvc-clients": {
+    "bytes": 3433392,
+    "duration": 572.2
+  },
+  "spring-observability-testing": {
+    "bytes": 3356928,
+    "duration": 559.5
+  },
+  "spring-security": {
+    "bytes": 3486240,
+    "duration": 581.0
+  },
+  "transactions-locking": {
+    "bytes": 3195648,
+    "duration": 532.6
+  }
+}

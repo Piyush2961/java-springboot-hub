@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Distributed Rate Limiter, Webhook Delivery &amp; Snowflake IDs — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld" class="active">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#hld">HLD &amp; Resume</a>
+      <span class="separator">›</span>
+      <span class="current">25 · Distributed Rate Limiter, Webhooks &amp; Snowflake IDs</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge hld">Track 06 · HLD &amp; Resume</span>
+      <h1>Distributed Rate Limiter, Webhook Delivery &amp; Snowflake IDs</h1>
+      <p class="subtitle">
+        Three high-frequency SDE-2 building-block architectures: <strong>Design A</strong> — Multi-Tier Distributed Rate Limiter (Gateway + Redis Lua + local Caffeine fallback); <strong>Design B</strong> — Priority OTP, Notification &amp; Outbound Merchant Webhook Engine with jitter &amp; per-merchant circuit breakers; and <strong>Design C</strong> — Snowflake / UUIDv7 monotonic IDs &amp; multi-region conflict tradeoffs.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="hld-rate-limiter-notifications">
+        <button type="button" class="listen-btn" data-lecture-listen="hld-rate-limiter-notifications">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 10m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="hld-rate-limiter-notifications" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="hld-rate-limiter-notifications">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="hld-rate-limiter-notifications">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: Design A - Distributed Rate Limiter -->
+    <section class="content-section">
+      <h2>🚦 1. Design A — Multi-Tier Distributed Rate Limiter</h2>
+      <p>
+        At 50k–200k RPS across dozens of stateless API Gateway nodes, local-only counters fail because a caller hitting 20 pods gets 20&times; the quota, while naive Redis <code>GET + INCR + EXPIRE</code> causes race conditions and fails open/closed unpredictably during network blips. Production rate limiting combines <strong>Spring Cloud Gateway</strong>, atomic <strong>Redis Cluster Lua scripts</strong>, and a <strong>local Caffeine L1 fallback</strong>.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 860 365" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="rl-act" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--action-text)"/>
+              </marker>
+              <marker id="rl-spr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--spring)"/>
+              </marker>
+              <marker id="rl-hld" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--hld)"/>
+              </marker>
+              <marker id="rl-dist" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--distributed)"/>
+              </marker>
+            </defs>
+
+            <rect x="8" y="8" width="844" height="349" rx="12" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="430" y="32" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">DESIGN A: MULTI-TIER DISTRIBUTED RATE LIMITER (REDIS LUA + CAFFEINE FALLBACK)</text>
+
+            <!-- Client & Edge -->
+            <rect x="24" y="106" width="110" height="72" rx="7" fill="var(--surface-elevated)" stroke="var(--border-strong)"/>
+            <text x="79" y="135" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Clients / Bots</text>
+            <text x="79" y="153" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">IP / API Key / User</text>
+
+            <!-- API Gateway -->
+            <rect x="166" y="64" width="234" height="156" rx="9" fill="var(--action-tint)" stroke="var(--action-border)" stroke-width="1.5"/>
+            <text x="283" y="86" text-anchor="middle" fill="var(--action-text)" font-family="Inter, sans-serif" font-size="11.5" font-weight="700">Spring Cloud Gateway Cluster</text>
+            <rect x="182" y="98" width="202" height="44" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="283" y="116" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">L1 Guard: Local Caffeine</text>
+            <text x="283" y="132" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">Stops extreme spike / Redis blip guard</text>
+
+            <rect x="182" y="152" width="202" height="54" rx="5" fill="var(--surface-elevated)" stroke="var(--distributed)"/>
+            <text x="283" y="171" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">L2 Policy Engine (Key Resolver)</text>
+            <text x="283" y="186" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.2">Routes: /otp/resend (Strict) vs /cart</text>
+            <text x="283" y="199" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">Timeout: 15ms → Fail-Open/Closed Switch</text>
+
+            <!-- Redis Cluster -->
+            <rect x="444" y="64" width="210" height="114" rx="8" fill="rgba(251,113,133,0.1)" stroke="var(--hld)" stroke-width="1.5"/>
+            <text x="549" y="88" text-anchor="middle" fill="var(--hld)" font-family="Inter, sans-serif" font-size="11.5" font-weight="700">Redis Cluster (Lua Atomic)</text>
+            <text x="549" y="108" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9">Hash Tag: rl:{userId}:route</text>
+            <text x="549" y="126" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.5">EVALSHA token_bucket.lua</text>
+            <text x="549" y="143" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.5">or sliding_window_counter.lua</text>
+            <text x="549" y="162" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">Single-threaded atomic read+refill+dec</text>
+
+            <!-- Fallback Policy Box -->
+            <rect x="444" y="194" width="210" height="142" rx="8" fill="var(--surface)" stroke="var(--distributed)"/>
+            <text x="549" y="216" text-anchor="middle" fill="var(--distributed)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Redis Blip Fallback Matrix</text>
+            <text x="549" y="238" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="8.8" font-weight="600">FAIL-OPEN + Local Caffeine:</text>
+            <text x="549" y="254" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.2">Checkout · Payments · Catalog</text>
+            <text x="549" y="272" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">(Never drop revenue on Redis blip)</text>
+            <text x="549" y="294" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="8.8" font-weight="600">FAIL-CLOSED (Strict 429):</text>
+            <text x="549" y="310" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.2">/auth/login · /otp/resend · /admin</text>
+            <text x="549" y="325" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">(Prevent SMS pumping &amp; brute force)</text>
+
+            <!-- Outcomes -->
+            <rect x="692" y="64" width="144" height="114" rx="8" fill="rgba(61,214,99,0.1)" stroke="var(--spring)"/>
+            <text x="764" y="88" text-anchor="middle" fill="var(--spring)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Allowed (200 OK)</text>
+            <text x="764" y="109" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.4">Forward to Backend</text>
+            <text x="764" y="128" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">X-RateLimit-Limit</text>
+            <text x="764" y="143" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">X-RateLimit-Remaining</text>
+            <text x="764" y="158" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">X-RateLimit-Reset</text>
+
+            <rect x="692" y="198" width="144" height="118" rx="8" fill="rgba(251,113,133,0.12)" stroke="var(--hld)"/>
+            <text x="764" y="222" text-anchor="middle" fill="var(--hld)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Throttled (429)</text>
+            <text x="764" y="242" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.5">HTTP 429 Too Many</text>
+            <text x="764" y="261" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">Retry-After: 12</text>
+            <text x="764" y="278" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">RFC 9457 ProblemDetail</text>
+            <text x="764" y="296" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">X-RateLimit-Remaining: 0</text>
+
+            <!-- Arrows -->
+            <line x1="134" y1="142" x2="162" y2="142" stroke="var(--action-text)" stroke-width="1.6" marker-end="url(#rl-act)"/>
+            <line x1="400" y1="120" x2="440" y2="120" stroke="var(--hld)" stroke-width="1.6" marker-end="url(#rl-hld)"/>
+            <line x1="400" y1="190" x2="440" y2="242" stroke="var(--distributed)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#rl-dist)"/>
+            <line x1="654" y1="106" x2="688" y2="106" stroke="var(--spring)" stroke-width="1.6" marker-end="url(#rl-spr)"/>
+            <line x1="654" y1="150" x2="688" y2="232" stroke="var(--hld)" stroke-width="1.6" marker-end="url(#rl-hld)"/>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Distributed Gateway Rate Limiter with Atomic Redis Cluster Lua Execution &amp; Route-Aware Fail-Open / Fail-Closed Fallback.</div>
+      </div>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Algorithm</th>
+            <th>Memory / Key</th>
+            <th>Burst Behavior</th>
+            <th>Best Production Use Case</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Token Bucket</strong></td>
+            <td><code>O(1)</code> (2 fields: tokens, ts)</td>
+            <td>Allows controlled short bursts up to bucket capacity; smooth refill rate.</td>
+            <td>Default API Gateway rate limiter (<code>Spring Cloud Gateway RedisRateLimiter</code>).</td>
+          </tr>
+          <tr>
+            <td><strong>Sliding Window Counter</strong></td>
+            <td><code>O(1)</code> (2 bucket ints)</td>
+            <td>Eliminates fixed-window 2&times; boundary spike via weighted previous-window overlap.</td>
+            <td>Fair strict quotas per minute/hour with tiny RAM footprint across millions of users.</td>
+          </tr>
+          <tr>
+            <td><strong>Sliding Window Log</strong></td>
+            <td><code>O(N)</code> (Redis ZSET timestamps)</td>
+            <td>100% mathematically exact sliding window; high memory under big quotas.</td>
+            <td>Low-volume security endpoints (e.g., max 5 OTP resends per hour).</td>
+          </tr>
+          <tr>
+            <td><strong>Leaky Bucket / Queue</strong></td>
+            <td><code>O(1)</code> / Queue depth</td>
+            <td>Smoothes traffic into a strictly constant output drip rate; drops/queues excess.</td>
+            <td>Shaping outbound calls to fragile legacy third-party/bank APIs.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Lua — Atomic Redis Cluster Token Bucket Script (1 Round-Trip)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">-- KEYS[1] = "rl:{user_42}:checkout" (curly braces guarantee single Redis Cluster slot!)</span>
+<span class="comment">-- ARGV = [capacity, refill_per_sec, now_millis, requested_tokens]</span>
+<span class="kw">local</span> key = KEYS[<span class="num">1</span>]
+<span class="kw">local</span> capacity = <span class="fn">tonumber</span>(ARGV[<span class="num">1</span>])
+<span class="kw">local</span> refillRate = <span class="fn">tonumber</span>(ARGV[<span class="num">2</span>])
+<span class="kw">local</span> nowMs = <span class="fn">tonumber</span>(ARGV[<span class="num">3</span>])
+<span class="kw">local</span> requested = <span class="fn">tonumber</span>(ARGV[<span class="num">4</span>])
+
+<span class="kw">local</span> state = redis.<span class="fn">call</span>(<span class="str">"HMGET"</span>, key, <span class="str">"tokens"</span>, <span class="str">"last_ms"</span>)
+<span class="kw">local</span> tokens = <span class="fn">tonumber</span>(state[<span class="num">1</span>]) <span class="kw">or</span> capacity
+<span class="kw">local</span> lastMs = <span class="fn">tonumber</span>(state[<span class="num">2</span>]) <span class="kw">or</span> nowMs
+
+<span class="kw">local</span> elapsedSec = math.<span class="fn">max</span>(<span class="num">0</span>, (nowMs - lastMs) / <span class="num">1000.0</span>)
+tokens = math.<span class="fn">min</span>(capacity, tokens + (elapsedSec * refillRate))
+
+<span class="kw">local</span> allowed = <span class="num">0</span>
+<span class="kw">if</span> tokens &gt;= requested <span class="kw">then</span>
+  tokens = tokens - requested
+  allowed = <span class="num">1</span>
+<span class="kw">end</span>
+
+<span class="kw">local</span> ttlSec = math.<span class="fn">ceil</span>((capacity / refillRate) * <span class="num">2</span>)
+redis.<span class="fn">call</span>(<span class="str">"HSET"</span>, key, <span class="str">"tokens"</span>, tokens, <span class="str">"last_ms"</span>, nowMs)
+redis.<span class="fn">call</span>(<span class="str">"EXPIRE"</span>, key, ttlSec)
+<span class="kw">return</span> { allowed, math.<span class="fn">floor</span>(tokens) }</pre>
+      </div>
+    </section>
+
+    <!-- Section 2: Design B - Notification, OTP & Outbound Webhook Engine -->
+    <section class="content-section">
+      <h2>🔔 2. Design B — Priority OTP, Notification &amp; Outbound Webhook Engine</h2>
+      <p>
+        The #1 mistake in notification systems is throwing <strong>critical login/BNPL OTPs</strong> and <strong>5-million-user marketing blasts</strong> onto the same Kafka topic or worker pool. When a promo blast runs, OTPs arrive 4 minutes late—after the 60-second code already expired! You solve this cleanly via <strong>strict lane isolation</strong>, <strong>Redis resend cooldowns</strong>, and <strong>per-merchant webhook circuit breakers</strong>.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 860 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="nf-act" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--action-text)"/>
+              </marker>
+              <marker id="nf-hld" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--hld)"/>
+              </marker>
+              <marker id="nf-dist" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--distributed)"/>
+              </marker>
+              <marker id="nf-spr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--spring)"/>
+              </marker>
+            </defs>
+
+            <rect x="8" y="8" width="844" height="404" rx="12" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="430" y="32" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">DESIGN B: PRIORITY OTP LANES, VENDOR FAILOVER &amp; MERCHANT WEBHOOK ENGINE</text>
+
+            <!-- Producers -->
+            <rect x="24" y="64" width="154" height="70" rx="7" fill="rgba(251,113,133,0.12)" stroke="var(--hld)"/>
+            <text x="101" y="88" text-anchor="middle" fill="var(--hld)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Auth / BNPL OTP</text>
+            <text x="101" y="106" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.4">Redis 30s Cooldown</text>
+            <text x="101" y="121" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">60s Expiry Guard</text>
+
+            <rect x="24" y="156" width="154" height="62" rx="7" fill="var(--surface-elevated)" stroke="var(--spring)"/>
+            <text x="101" y="180" text-anchor="middle" fill="var(--spring)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Payment Events</text>
+            <text x="101" y="198" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.4">Receipts &amp; Webhooks</text>
+
+            <rect x="24" y="240" width="154" height="62" rx="7" fill="var(--surface-elevated)" stroke="var(--border-strong)"/>
+            <text x="101" y="264" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Promo / Marketing</text>
+            <text x="101" y="282" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.4">5M Campaign Batch</text>
+
+            <!-- Kafka Priority Topics -->
+            <rect x="212" y="64" width="170" height="70" rx="7" fill="rgba(251,113,133,0.1)" stroke="var(--hld)"/>
+            <text x="297" y="88" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">priority-otp</text>
+            <text x="297" y="106" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.4">Dedicated Fast Pods</text>
+            <text x="297" y="121" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">Drop if age &gt; 55s</text>
+
+            <rect x="212" y="156" width="170" height="62" rx="7" fill="rgba(251,146,60,0.1)" stroke="var(--distributed)"/>
+            <text x="297" y="180" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">txn-notifications</text>
+            <text x="297" y="198" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.4">Receipts + Webhooks</text>
+
+            <rect x="212" y="240" width="170" height="62" rx="7" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="297" y="264" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">marketing-bulk</text>
+            <text x="297" y="282" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.4">Rate-capped Workers</text>
+
+            <!-- Vendor Adapter Router -->
+            <rect x="422" y="64" width="204" height="122" rx="8" fill="var(--surface-elevated)" stroke="var(--action-border)"/>
+            <text x="524" y="87" text-anchor="middle" fill="var(--action-text)" font-family="Inter, sans-serif" font-size="11" font-weight="700">Vendor Adapter Router</text>
+            <text x="524" y="107" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.6">SMS: Twilio ⇄ Vonage / Infobip</text>
+            <text x="524" y="125" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.6">Email: AWS SES ⇄ SendGrid</text>
+            <text x="524" y="145" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="8.4">Auto-Failover on 5xx/Timeout</text>
+            <text x="524" y="164" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">Idempotent msg_id deduplication</text>
+
+            <!-- Outbound Webhook Delivery Engine -->
+            <rect x="422" y="206" width="414" height="184" rx="9" fill="rgba(56,189,248,0.08)" stroke="var(--data)" stroke-width="1.4"/>
+            <text x="629" y="228" text-anchor="middle" fill="var(--data)" font-family="Inter, sans-serif" font-size="11.5" font-weight="700">Outbound Merchant Webhook Engine</text>
+
+            <rect x="438" y="242" width="184" height="62" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="530" y="263" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">HMAC-SHA256 Signer</text>
+            <text x="530" y="280" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.2">X-Sig: t=ts,v1=hmac(ts.body)</text>
+            <text x="530" y="294" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">Stops replay &amp; tampering</text>
+
+            <rect x="636" y="242" width="184" height="62" rx="6" fill="var(--surface-elevated)" stroke="var(--hld)"/>
+            <text x="728" y="263" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">Per-Merchant Isolation</text>
+            <text x="728" y="280" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.2">CircuitBreaker[merchantId]</text>
+            <text x="728" y="294" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8">1 dead endpoint ≠ block others</text>
+
+            <rect x="438" y="316" width="382" height="58" rx="6" fill="var(--surface)" stroke="var(--distributed)"/>
+            <text x="629" y="337" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">Exponential Backoff + Full Jitter → Kafka Retry Topics → DLQ</text>
+            <text x="629" y="355" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.3">10s → 1m → 5m → 30m → 2h + Full Jitter · DLQ alerts Merchant Portal</text>
+
+            <!-- External Providers -->
+            <rect x="656" y="64" width="180" height="122" rx="8" fill="var(--surface)" stroke="var(--spring)"/>
+            <text x="746" y="90" text-anchor="middle" fill="var(--spring)" font-family="Inter, sans-serif" font-size="11" font-weight="700">SMS / Email Gateways</text>
+            <text x="746" y="114" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.8">✓ Twilio / Vonage (&lt;1.5s)</text>
+            <text x="746" y="136" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.8">✓ AWS SES / SendGrid</text>
+            <text x="746" y="158" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.2">Delivery Receipts (DLR)</text>
+
+            <!-- Connectors -->
+            <line x1="178" y1="99" x2="208" y2="99" stroke="var(--hld)" stroke-width="1.6" marker-end="url(#nf-hld)"/>
+            <line x1="178" y1="187" x2="208" y2="187" stroke="var(--distributed)" stroke-width="1.6" marker-end="url(#nf-dist)"/>
+            <line x1="178" y1="271" x2="208" y2="271" stroke="var(--action-text)" stroke-width="1.5" marker-end="url(#nf-act)"/>
+
+            <line x1="382" y1="99" x2="418" y2="108" stroke="var(--hld)" stroke-width="1.6" marker-end="url(#nf-hld)"/>
+            <line x1="382" y1="187" x2="418" y2="148" stroke="var(--distributed)" stroke-width="1.5" marker-end="url(#nf-dist)"/>
+            <line x1="382" y1="196" x2="418" y2="256" stroke="var(--action-text)" stroke-width="1.6" marker-end="url(#nf-act)"/>
+            <line x1="382" y1="271" x2="418" y2="165" stroke="var(--ink-muted)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#nf-act)"/>
+            <line x1="626" y1="125" x2="652" y2="125" stroke="var(--spring)" stroke-width="1.6" marker-end="url(#nf-spr)"/>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 2: Priority-Isolated OTP/Notification Pipeline + HMAC-Signed Outbound Webhook Engine with Per-Merchant Circuit Breakers.</div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Resend-OTP Cooldown Guard, Stale OTP Drop &amp; Webhook HMAC + Full Jitter</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">// 1. Guard Resend-OTP against SMS-pumping bots &amp; rapid double-taps</span>
+<span class="kw">public void</span> <span class="fn">requestResendOtp</span>(<span class="type">String</span> phoneHash, <span class="type">String</span> checkoutId) {
+    <span class="type">Boolean</span> cooldownOk = redis.<span class="fn">opsForValue</span>()
+        .<span class="fn">setIfAbsent</span>(<span class="str">"otp:cd:"</span> + phoneHash, <span class="str">"1"</span>, <span class="type">Duration</span>.<span class="fn">ofSeconds</span>(<span class="num">30</span>));
+    <span class="kw">if</span> (!<span class="type">Boolean</span>.TRUE.<span class="fn">equals</span>(cooldownOk)) {
+        <span class="kw">throw new</span> <span class="type">TooManyRequestsException</span>(<span class="str">"Wait 30s before requesting another OTP"</span>);
+    }
+    <span class="type">Long</span> hourlyCount = redis.<span class="fn">opsForValue</span>().<span class="fn">increment</span>(<span class="str">"otp:hr:"</span> + phoneHash);
+    <span class="kw">if</span> (hourlyCount != <span class="kw">null</span> &amp;&amp; hourlyCount == <span class="num">1</span>) redis.<span class="fn">expire</span>(<span class="str">"otp:hr:"</span> + phoneHash, <span class="type">Duration</span>.<span class="fn">ofHours</span>(<span class="num">1</span>));
+    <span class="kw">if</span> (hourlyCount != <span class="kw">null</span> &amp;&amp; hourlyCount &gt; <span class="num">5</span>) {
+        <span class="kw">throw new</span> <span class="type">OtpQuotaExceededException</span>(<span class="str">"Hourly OTP limit reached"</span>);
+    }
+    kafka.<span class="fn">send</span>(<span class="str">"priority-otp"</span>, phoneHash, <span class="kw">new</span> <span class="type">OtpEvent</span>(checkoutId, <span class="type">Instant</span>.<span class="fn">now</span>().<span class="fn">plusSeconds</span>(<span class="num">60</span>)));
+}
+
+<span class="comment">// 2. Worker drops expired OTPs instead of waking up downstream SMS providers for dead codes</span>
+<span class="kw">public void</span> <span class="fn">consumePriorityOtp</span>(<span class="type">OtpEvent</span> evt) {
+    <span class="kw">if</span> (<span class="type">Instant</span>.<span class="fn">now</span>().<span class="fn">isAfter</span>(evt.<span class="fn">expiresAt</span>().<span class="fn">minusSeconds</span>(<span class="num">5</span>))) {
+        metrics.<span class="fn">increment</span>(<span class="str">"otp.dropped_stale"</span>);
+        <span class="kw">return</span>;
+    }
+    smsRouter.<span class="fn">sendWithFailover</span>(evt);
+}
+
+<span class="comment">// 3. Outbound Webhook HMAC-SHA256 Signature + Full Jitter Backoff</span>
+<span class="kw">public</span> <span class="type">String</span> <span class="fn">signWebhook</span>(<span class="type">String</span> secret, <span class="kw">long</span> epochSec, <span class="type">String</span> rawJsonBody) <span class="kw">throws</span> <span class="type">Exception</span> {
+    <span class="type">Mac</span> mac = <span class="type">Mac</span>.<span class="fn">getInstance</span>(<span class="str">"HmacSHA256"</span>);
+    mac.<span class="fn">init</span>(<span class="kw">new</span> <span class="type">SecretKeySpec</span>(secret.<span class="fn">getBytes</span>(<span class="type">StandardCharsets</span>.UTF_8), <span class="str">"HmacSHA256"</span>));
+    <span class="type">byte</span>[] sig = mac.<span class="fn">doFinal</span>((epochSec + <span class="str">"."</span> + rawJsonBody).<span class="fn">getBytes</span>(<span class="type">StandardCharsets</span>.UTF_8));
+    <span class="kw">return</span> <span class="str">"t="</span> + epochSec + <span class="str">",v1="</span> + <span class="type">HexFormat</span>.<span class="fn">of</span>().<span class="fn">formatHex</span>(sig);
+}
+
+<span class="kw">public long</span> <span class="fn">computeFullJitterDelayMs</span>(<span class="kw">int</span> attempt, <span class="kw">long</span> baseMs, <span class="kw">long</span> capMs) {
+    <span class="kw">long</span> exp = <span class="type">Math</span>.<span class="fn">min</span>(capMs, baseMs * (<span class="num">1L</span> &lt;&lt; <span class="type">Math</span>.<span class="fn">min</span>(attempt, <span class="num">10</span>)));
+    <span class="kw">return</span> <span class="type">ThreadLocalRandom</span>.<span class="fn">current</span>().<span class="fn">nextLong</span>(<span class="num">0</span>, exp + <span class="num">1</span>);
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 3: Snowflake vs UUIDv7 & Multi-Region -->
+    <section class="content-section">
+      <h2>❄️ 3. Design C — Snowflake / UUIDv7 IDs &amp; Multi-Region Tradeoffs</h2>
+      <p>
+        Choosing <code>UUID.randomUUID()</code> (UUIDv4) as a MySQL InnoDB primary key silently cripples high-throughput tables: random 128-bit keys insert into random B+Tree leaf pages, causing constant <strong>page splits, fragmentation, and Buffer Pool cache thrashing</strong>. Conversely, sequential <code>AUTO_INCREMENT</code> leaks business volume and fails across multi-shard databases.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>ID Strategy</th>
+            <th>Bit Layout / Ordering</th>
+            <th>InnoDB Clustered Index Perf</th>
+            <th>Coordination &amp; Pitfalls</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Snowflake (64-bit <code>BIGINT</code>)</strong></td>
+            <td><code>1</code> sign + <code>41</code> ts (ms, ~69y) + <code>10</code> workerId + <code>12</code> seq (4,096/ms/node)</td>
+            <td><strong>Excellent</strong> (8 bytes, k-sorted append-only B+Tree inserts).</td>
+            <td>Needs unique <code>workerId</code> assignment (ZooKeeper/etcd/K8s ordinal) + <strong>NTP backward clock-skew guard</strong>.</td>
+          </tr>
+          <tr>
+            <td><strong>UUIDv7 (128-bit RFC 9562)</strong></td>
+            <td><code>48</code> Unix epoch ms + <code>4</code> ver + <code>12</code> rand_a/counter + <code>62</code> rand_b</td>
+            <td><strong>Great</strong> (time-ordered prefix avoids random B+Tree page splits).</td>
+            <td>Zero coordination needed! Slightly wider (16 bytes vs 8 bytes); watch monotonicity within the same ms.</td>
+          </tr>
+          <tr>
+            <td><strong>UUIDv4 (Random 128-bit)</strong></td>
+            <td>122 random bits</td>
+            <td><strong>Poor at &gt;10M rows</strong> (random page splits, high dirty-page I/O).</td>
+            <td>Use for opaque public correlation tokens, NOT InnoDB clustered PKs!</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="info-box warning">
+        <div class="box-title">🕰️ Solving Snowflake Clock Skew &amp; Multi-Region Active-Active Conflicts</div>
+        <p>
+          <strong>1. Backward NTP Clock Drift:</strong> If NTP steps the OS clock backward by 3ms, Snowflake pauses up to 5ms until <code>now &gt;= lastTs</code>. If drift exceeds 5ms, reject ID generation or flip a reserved backup bit / rotate worker ID rather than emitting duplicate IDs!<br>
+          <strong>2. Multi-Region Active-Active Tradeoffs:</strong> For read-heavy social/catalog data, multi-region active-active scales reads via geo-routing and resolves conflicts with LWW or CRDTs. For <strong>Money / Ledgers / Inventory</strong>, uncoordinated active-active writes invite double-spending under cross-region partitions (CAP chooses <strong>CP</strong>). Instead, run <strong>geo-pinned home-region sharding</strong>: UAE users write strictly to UAE primary shard, KSA users to KSA primary shard, with async cross-region read replicas &amp; warm failover!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 4: Flashcards -->
+    <section class="content-section">
+      <h2>🎯 4. Worst-Case Interview Flashcards (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Why do we put curly braces like <code>rl:{user_42}:checkout</code> in Redis Cluster rate-limiting keys?</div>
+          <div class="answer">
+            Redis Cluster shards keys across 16,384 hash slots using <code>CRC16(key) % 16384</code>, and Lua scripts fail with <code>CROSSSLOT</code> if multiple keys in one script live on different shard nodes. Wrapping the shard identity in <code>{...}</code> tells Redis to hash ONLY the substring inside braces, pinning related keys onto one slot!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: During a Redis Cluster outage, should your API Gateway Fail-Open or Fail-Closed?</div>
+          <div class="answer">
+            It must be <strong>route-policy dependent</strong>, never one blanket setting! Checkout, payments, and product browsing should <strong>Fail-Open</strong> backed by a conservative local Caffeine L1 guard so a 10-second Redis blip never stops legitimate revenue. Security/cost-abusive endpoints like <code>/auth/login</code> and <code>/otp/resend</code> should <strong>Fail-Closed</strong> (or enforce tight local L1 caps) to block credential stuffing and SMS-pumping bots.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: One merchant's webhook endpoint starts hanging for 30 seconds on every POST. How do you stop it from starving webhooks for 500 other merchants?</div>
+          <div class="answer">
+            Isolate outbound HTTP calls with a <strong>per-merchant CircuitBreaker + Concurrency Semaphore / Bulkhead</strong> plus strict 2–3s timeouts! Once Merchant X hits 50% timeouts, Merchant X's circuit opens immediately and webhooks divert to Merchant X's exponential-backoff retry topic / DLQ—freeing shared Netty/Virtual Thread workers for the 500 healthy merchants.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: Why do we combine Exponential Backoff with Full Jitter when retrying failed webhooks or vendor calls?</div>
+          <div class="answer">
+            Plain exponential backoff causes synchronized <strong>Thundering Herds</strong>: if 10,000 webhooks fail during a 1-minute outage, all 10,000 wake up simultaneously at +10s, +60s, and +300s and DDoS the recovering server! Full Jitter randomizes each delay uniformly across <code>[0, min(cap, base * 2^attempt)]</code>, smoothing retry load evenly over time.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Rate Limiter, Notifications &amp; IDs</h3>
+      <ul>
+        <li><strong>Rate Limiter:</strong> Gateway L1 Caffeine guard + Redis Cluster atomic Lua Token Bucket / Sliding Window Counter + <code>429</code> + <code>Retry-After</code> + route-aware Fail-Open/Closed.</li>
+        <li><strong>Priority Notifications:</strong> Separate <code>priority-otp</code> Kafka lanes (60s TTL check + Redis resend cooldown) from <code>marketing-bulk</code> so blasts never delay OTPs.</li>
+        <li><strong>Merchant Webhooks:</strong> HMAC-SHA256 signature (<code>t=ts,v1=sig</code>) + Per-Merchant Circuit Breaker + Exponential Backoff with Full Jitter + DLQ.</li>
+        <li><strong>IDs &amp; Multi-Region:</strong> Snowflake or UUIDv7 prevents InnoDB B+Tree page splits; keep financial ledgers CP via geo-pinned home shards.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="hld-global-payments.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">24 · Global Payment Gateway, Wallet &amp; Ledger</span>
+      </a>
+      <a href="behavioral-troubleshooting.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">26 · SDE-2 War Stories, Prod Incidents &amp; Worst-Case Grill</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 25 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

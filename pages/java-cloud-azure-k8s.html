@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Azure Key Vault, Blob SAS Streaming &amp; Kubernetes JVM Tuning — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed" class="active">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#distributed">Distributed &amp; Cloud</a>
+      <span class="separator">›</span>
+      <span class="current">18 · Azure Key Vault, Blob SAS &amp; K8s JVM Tuning</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge distributed">Track 04 · Distributed &amp; Cloud</span>
+      <h1>Azure Key Vault, Blob SAS Streaming &amp; Kubernetes JVM Tuning</h1>
+      <p class="subtitle">
+        Tailored directly to your <strong>Microsoft Azure + AKS cloud stack</strong> at <strong>GoTo (OneKYC Document Service)</strong> and <strong>MAF</strong>. Master zero-secret authentication via <code>DefaultAzureCredential</code>, preventing Key Vault <code>429</code> throttling, <strong>User Delegation SAS URLs</strong> vs zero-copy <code>BlobAsyncClient</code> streaming, <strong>Service Bus vs Event Hubs</strong>, and avoiding <strong>Kubernetes CFS CPU throttling</strong> &amp; cascading Liveness probe restarts!
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="java-cloud-azure-k8s">
+        <button type="button" class="listen-btn" data-lecture-listen="java-cloud-azure-k8s">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 8m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="java-cloud-azure-k8s" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="java-cloud-azure-k8s">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="java-cloud-azure-k8s">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: Azure Key Vault & DefaultAzureCredential -->
+    <section class="content-section">
+      <h2>🔐 1. Azure Identity &amp; Key Vault Secret Management</h2>
+      <p>
+        Production Spring Boot services on Azure must contain <strong>zero hardcoded secrets, storage account keys, or long-lived client secrets</strong> in Git or Helm values. Use <strong><code>DefaultAzureCredential</code></strong> from Azure SDK for Java, which walks a deterministic authentication chain:
+      </p>
+      <ol>
+        <li><strong>EnvironmentCredential:</strong> Reads <code>AZURE_CLIENT_ID</code> / <code>AZURE_TENANT_ID</code> / <code>AZURE_FEDERATED_TOKEN_FILE</code> (automatically injected into AKS pods by <strong>Azure Workload Identity</strong> via OIDC!).</li>
+        <li><strong>ManagedIdentityCredential:</strong> Falls back to Azure IMDS (<code>169.254.169.254</code>) for App Service / VM / legacy AKS Pod Identity.</li>
+        <li><strong>Developer Local Auth:</strong> IntelliJ / VS Code / <strong>Azure CLI (<code>az login</code>)</strong> on your Mac—allowing identical Java code to run both locally and in AKS!</li>
+      </ol>
+
+      <div class="info-box warning">
+        <div class="box-title">⚠️ Avoiding Azure Key Vault <code>429 Too Many Requests</code> Throttling</div>
+        <p>
+          Azure Key Vault enforces strict per-vault request limits (e.g., ~2,000 GET requests per 10 seconds across all pods in a tenant!). <strong>NEVER call <code>secretClient.getSecret(...)</code> per incoming API request!</strong><br>
+          <strong>Production Pattern:</strong> Load secrets once at Spring Boot startup via <code>spring.config.import=azure-keyvault://...</code> (or Secrets Store CSI Driver mounting tmpfs volumes) and cache them in memory. For zero-downtime key rotation, subscribe to <strong>Azure Event Grid <code>SecretNewVersionCreated</code> &rarr; Service Bus / Webhook &rarr; Spring Actuator <code>/actuator/refresh</code> (<code>@RefreshScope</code>)</strong> or periodic 15-minute Caffeine cache refresh!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 2: Azure Blob Storage Document Service -->
+    <section class="content-section">
+      <h2>📄 2. Azure Blob Storage Document Service (SAS vs Streaming)</h2>
+      <p>
+        Azure SDK organizes storage hierarchically: <strong><code>BlobServiceClient</code></strong> (storage account) &rarr; <strong><code>BlobContainerClient</code></strong> (bucket like <code>kyc-documents</code>) &rarr; <strong><code>BlobClient</code></strong> (individual blob). A major architectural pitfall in Document Services is buffering 20MB KYC PDFs/passports inside Spring Boot JVM <code>byte[]</code> arrays!
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 780 285" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="8" width="764" height="269" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="390" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">AZURE BLOB DOCUMENT TRANSFER: ANTI-PATTERN vs SAS DIRECT vs STREAMING PROXY</text>
+
+            <!-- Anti-Pattern -->
+            <rect x="24" y="54" width="232" height="204" rx="8" fill="rgba(251,113,133,0.08)" stroke="var(--hld)" stroke-width="1.4"/>
+            <text x="140" y="76" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">❌ IN-HEAP BUFFERING</text>
+            <text x="140" y="98" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">Client → byte[20MB] → Blob</text>
+            <rect x="38" y="114" width="204" height="58" rx="5" fill="var(--surface)" stroke="var(--hld)"/>
+            <text x="140" y="135" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10">50 concurrent uploads =</text>
+            <text x="140" y="153" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">1GB+ Humongous Heap Spike!</text>
+            <text x="140" y="196" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">G1 Full GC pauses &amp; K8s</text>
+            <text x="140" y="212" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">OOMKilled (Exit 137)</text>
+
+            <!-- Pattern A: Pre-Signed SAS -->
+            <rect x="274" y="54" width="232" height="204" rx="8" fill="var(--success-tint)" stroke="var(--success-border)" stroke-width="1.4"/>
+            <text x="390" y="76" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">✅ A: DIRECT SAS URL (Default)</text>
+            <text x="390" y="98" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">1. App → User Delegation SAS (5m)</text>
+            <text x="390" y="116" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">2. Client PUTs direct to Azure CDN</text>
+            <rect x="288" y="132" width="204" height="54" rx="5" fill="var(--surface)" stroke="var(--success-border)"/>
+            <text x="390" y="152" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">0 Bytes flow through Spring Boot!</text>
+            <text x="390" y="170" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">BlobCreated Event → Kafka/OCR</text>
+            <text x="390" y="210" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">Zero Account Key (Entra ID SAS)</text>
+
+            <!-- Pattern B: Streaming -->
+            <rect x="524" y="54" width="232" height="204" rx="8" fill="rgba(56,189,248,0.08)" stroke="var(--data)" stroke-width="1.4"/>
+            <text x="640" y="76" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">✅ B: STREAMING PROXY</text>
+            <text x="640" y="98" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">When ClamAV scan / PII</text>
+            <text x="640" y="116" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">encryption is required inline:</text>
+            <rect x="538" y="132" width="204" height="54" rx="5" fill="var(--surface)" stroke="var(--data)"/>
+            <text x="640" y="152" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">BlobClient.upload(InputStream)</text>
+            <text x="640" y="170" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9">or BlobAsyncClient Flux&lt;ByteBuffer&gt;</text>
+            <text x="640" y="210" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Constant ~64KB chunk memory!</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Offloading 20MB KYC document transfers via User Delegation SAS vs constant-memory reactive/InputStream streaming.</div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — User Delegation SAS URL + Constant-Memory Blob Streaming</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@Service</span>
+<span class="kw">public class</span> <span class="type">AzureDocumentService</span> {
+
+    <span class="kw">private final</span> <span class="type">BlobServiceClient</span> blobServiceClient;
+    <span class="kw">private final</span> <span class="type">BlobContainerAsyncClient</span> asyncContainer;
+
+    <span class="comment">// Pattern A: Time-bounded Write-Only User Delegation SAS (uses Managed Identity, NO Storage Key!)</span>
+    <span class="kw">public</span> <span class="type">String</span> <span class="fn">generateDirectUploadSasUrl</span>(<span class="type">String</span> blobPath) {
+        <span class="type">OffsetDateTime</span> now = <span class="type">OffsetDateTime</span>.<span class="fn">now</span>(<span class="type">ZoneOffset</span>.UTC);
+        <span class="type">UserDelegationKey</span> key = blobServiceClient.<span class="fn">getUserDelegationKey</span>(now.<span class="fn">minusMinutes</span>(<span class="num">2</span>), now.<span class="fn">plusMinutes</span>(<span class="num">10</span>));
+
+        <span class="type">BlobSasPermission</span> perms = <span class="kw">new</span> <span class="type">BlobSasPermission</span>().<span class="fn">setCreatePermission</span>(<span class="kw">true</span>).<span class="fn">setWritePermission</span>(<span class="kw">true</span>);
+        <span class="type">BlobServiceSasSignatureValues</span> sas = <span class="kw">new</span> <span class="type">BlobServiceSasSignatureValues</span>(now.<span class="fn">plusMinutes</span>(<span class="num">5</span>), perms)
+            .<span class="fn">setProtocol</span>(<span class="type">SasProtocol</span>.HTTPS_ONLY)
+            .<span class="fn">setContentType</span>(<span class="str">"application/pdf"</span>);
+
+        <span class="type">BlobClient</span> blobClient = blobServiceClient.<span class="fn">getBlobContainerClient</span>(<span class="str">"kyc-docs"</span>).<span class="fn">getBlobClient</span>(blobPath);
+        <span class="kw">return</span> blobClient.<span class="fn">getBlobUrl</span>() + <span class="str">"?"</span> + blobClient.<span class="fn">generateUserDelegationSas</span>(sas, key);
+    }
+
+    <span class="comment">// Pattern B1: Blocking Virtual-Thread streaming via InputStream + ParallelTransferOptions</span>
+    <span class="kw">public void</span> <span class="fn">streamUploadSync</span>(<span class="type">String</span> blobPath, <span class="type">InputStream</span> stream, <span class="kw">long</span> length) {
+        <span class="type">BlobClient</span> blob = blobServiceClient.<span class="fn">getBlobContainerClient</span>(<span class="str">"kyc-docs"</span>).<span class="fn">getBlobClient</span>(blobPath);
+        blob.<span class="fn">uploadWithResponse</span>(<span class="kw">new</span> <span class="type">BlobParallelUploadOptions</span>(stream, length)
+            .<span class="fn">setParallelTransferOptions</span>(<span class="kw">new</span> <span class="type">ParallelTransferOptions</span>().<span class="fn">setBlockSizeLong</span>(<span class="num">4L</span> * <span class="num">1024</span> * <span class="num">1024</span>)),
+            <span class="type">Duration</span>.<span class="fn">ofSeconds</span>(<span class="num">30</span>), <span class="type">Context</span>.NONE);
+    }
+
+    <span class="comment">// Pattern B2: Non-blocking reactive streaming with Flux&lt;ByteBuffer&gt; (constant small buffer)</span>
+    <span class="kw">public</span> <span class="type">Mono</span>&lt;<span class="type">Void</span>&gt; <span class="fn">streamUploadReactive</span>(<span class="type">String</span> blobPath, <span class="type">Flux</span>&lt;<span class="type">ByteBuffer</span>&gt; chunks) {
+        <span class="type">BlobAsyncClient</span> asyncBlob = asyncContainer.<span class="fn">getBlobAsyncClient</span>(blobPath);
+        <span class="kw">return</span> asyncBlob.<span class="fn">upload</span>(chunks, <span class="kw">new</span> <span class="type">ParallelTransferOptions</span>(), <span class="kw">true</span>).<span class="fn">then</span>();
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 3: Azure Service Bus vs Event Hubs vs Kafka -->
+    <section class="content-section">
+      <h2>📨 3. Azure Service Bus vs Azure Event Hubs vs Apache Kafka</h2>
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>Azure Service Bus</th>
+            <th>Azure Event Hubs (Kafka Endpoint)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Model</strong></td>
+            <td>Enterprise AMQP Queue / Pub-Sub Topic Broker (like RabbitMQ/SQS).</td>
+            <td>Distributed partitioned append-only log (like Apache Kafka).</td>
+          </tr>
+          <tr>
+            <td><strong>Ordering &amp; Delivery</strong></td>
+            <td><strong>Message Sessions</strong> (strict FIFO per <code>sessionId</code>), <strong>Peek-Lock</strong> (<code>complete</code> / <code>abandon</code> / <code>deadLetter</code>), built-in <strong><code>$DeadLetterQueue</code> subqueue</strong>, scheduled delivery.</td>
+            <td>Partition-level ordering (`murmur2` key), retention replay (1–90 days), consumer-group offset tracking.</td>
+          </tr>
+          <tr>
+            <td><strong>Spring Kafka Compatibility</strong></td>
+            <td>Uses Azure Service Bus JMS / Spring Cloud Stream Binder.</td>
+            <td><strong>100% Kafka Wire Protocol Compatible!</strong> Point existing Spring Kafka <code>bootstrap-servers</code> to <code>&lt;ns&gt;.servicebus.windows.net:9093</code> over <code>SASL_SSL</code> + Managed Identity OAuth!</td>
+          </tr>
+          <tr>
+            <td><strong>Best Use Case</strong></td>
+            <td>Transactional commands, Saga orchestration replies, scheduled payment retries, competing workers with DLQ.</td>
+            <td>High-throughput telemetry, KYC event streams, clickstreams, multi-consumer event replay.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 4: Kubernetes (AKS) Production Tuning for Java 21 -->
+    <section class="content-section">
+      <h2>☸️ 4. Kubernetes (AKS) Production Tuning for Java 21</h2>
+      <ul>
+        <li><strong>cgroups v2 Memory Sizing (<code>-XX:MaxRAMPercentage=70.0</code>):</strong> Java 21 inspects Linux container cgroups v1/v2 automatically (<code>UseContainerSupport</code>). Set <code>MaxRAMPercentage=70.0</code> so a <code>2Gi</code> pod caps Heap at ~<code>1.4Gi</code>, reserving ~600MB for Metaspace, Thread Stacks, Netty Direct Buffers, and JIT Code Cache! Always set Kubernetes <code>requests.memory == limits.memory</code> (<strong>Guaranteed QoS</strong>) so nodes never OOM-evict payment pods!</li>
+        <li><strong>Liveness vs Readiness vs Startup Probes (The Cascading Outage Trap):</strong>
+          <ul>
+            <li><strong>NEVER include downstream MySQL, Redis, or Kafka checks inside <code>/actuator/health/liveness</code>!</strong> If MySQL blips for 10 seconds, failing Liveness across all pods makes Kubernetes kill and restart <em>every single pod simultaneously</em>—wiping JIT warmup + L1 caches and causing a <strong>cascading thundering-herd restart storm</strong>!</li>
+            <li><strong>Startup Probe:</strong> Protects cold-starting Spring Boot pods (e.g., 60s budget) before Liveness begins firing.</li>
+            <li><strong>Liveness Probe:</strong> Checks ONLY JVM <code>livenessState</code> (deadlock / unrecoverable internal failure).</li>
+            <li><strong>Readiness Probe:</strong> Checks <code>readinessState</code> + downstream DB/Redis—cleanly removes an impaired pod from K8s LoadBalancer Endpoints without killing it!</li>
+          </ul>
+        </li>
+        <li><strong>Zero-Downtime Shutdown (<code>preStop</code> + Graceful Drain):</strong> Because Kubernetes removes a terminating pod from Endpoints/IPVS <em>asynchronously</em> at the exact same instant it sends <code>SIGTERM</code>, configure <code>lifecycle.preStop: sleep 10</code> so in-flight LoadBalancer traffic drains cleanly before Spring Boot executes <code>server.shutdown=graceful</code>!</li>
+      </ul>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 The Hidden K8s CPU Limit CFS Throttling Trap</div>
+        <p>
+          Suppose you set <code>limits.cpu: 500m</code> on a 16-core AKS node. Linux Completely Fair Scheduler (CFS) gives your pod a strict <strong>50ms CPU budget every 100ms period</strong> (<code>cfs_period_us=100ms</code>). When Java 21 runs parallel G1GC marking, C2 JIT compilation, or handles a burst of 8 Virtual-Thread carrier threads across 8 host cores, those 8 threads burn <code>8 &times; 6.25ms = 50ms</code> of CPU quota in just <strong>6.25ms wall-clock time</strong>—and the Linux kernel <strong>freezes ALL JVM threads for the remaining 93.75ms!</strong><br>
+          Even worse: <code>limits.cpu: 500m</code> tricks Java into reporting <code>Runtime.availableProcessors() == 1</code>, shrinking ForkJoinPool &amp; GC concurrency to 1! <strong>Fix:</strong> Size generous <code>requests.cpu</code> (e.g., <code>1000m</code>–<code>2000m</code>), remove tight fractional <code>limits.cpu</code> (many production teams omit CPU limits entirely or set generous integer bursts &ge; <code>4</code> cores), and monitor <code>container_cpu_cfs_throttled_periods_total</code> in Grafana!
+        </p>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">YAML — Production AKS Deployment + Spring Boot Graceful Probe Config</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment"># 1. Kubernetes AKS Deployment Snippet (Guaranteed Memory QoS + Zero CFS CPU Trap)</span>
+<span class="kw">spec</span>:
+  <span class="kw">terminationGracePeriodSeconds</span>: <span class="num">45</span>
+  <span class="kw">containers</span>:
+    - <span class="kw">name</span>: payment-service
+      <span class="kw">env</span>:
+        - <span class="kw">name</span>: JAVA_TOOL_OPTIONS
+          <span class="kw">value</span>: <span class="str">"-XX:MaxRAMPercentage=70.0 -XX:MaxDirectMemorySize=256m -XX:MaxMetaspaceSize=256m -XX:+ExitOnOutOfMemoryError"</span>
+      <span class="kw">resources</span>:
+        <span class="kw">requests</span>: { <span class="kw">memory</span>: <span class="str">"2Gi"</span>, <span class="kw">cpu</span>: <span class="str">"1000m"</span> }
+        <span class="kw">limits</span>:   { <span class="kw">memory</span>: <span class="str">"2Gi"</span> }   <span class="comment"># Omit tight limits.cpu to eliminate CFS throttling spikes!</span>
+      <span class="kw">startupProbe</span>:   { <span class="kw">httpGet</span>: { <span class="kw">path</span>: <span class="str">/actuator/health/readiness</span>, <span class="kw">port</span>: <span class="num">8080</span> }, <span class="kw">failureThreshold</span>: <span class="num">12</span>, <span class="kw">periodSeconds</span>: <span class="num">5</span> }
+      <span class="kw">livenessProbe</span>:  { <span class="kw">httpGet</span>: { <span class="kw">path</span>: <span class="str">/actuator/health/liveness</span>,  <span class="kw">port</span>: <span class="num">8080</span> }, <span class="kw">periodSeconds</span>: <span class="num">10</span> }
+      <span class="kw">readinessProbe</span>: { <span class="kw">httpGet</span>: { <span class="kw">path</span>: <span class="str">/actuator/health/readiness</span>, <span class="kw">port</span>: <span class="num">8080</span> }, <span class="kw">periodSeconds</span>: <span class="num">5</span> }
+      <span class="kw">lifecycle</span>:
+        <span class="kw">preStop</span>: { <span class="kw">exec</span>: { <span class="kw">command</span>: [<span class="str">"sh"</span>, <span class="str">"-c"</span>, <span class="str">"sleep 10"</span>] } }
+
+<span class="comment"># 2. Spring Boot application-prod.yml (Separate Liveness vs Readiness Groups)</span>
+<span class="kw">server</span>:
+  <span class="kw">shutdown</span>: <span class="str">graceful</span>
+<span class="kw">spring</span>:
+  <span class="kw">lifecycle</span>:
+    <span class="kw">timeout-per-shutdown-phase</span>: <span class="str">30s</span>
+<span class="kw">management</span>:
+  <span class="kw">endpoint</span>:
+    <span class="kw">health</span>:
+      <span class="kw">probes</span>: { <span class="kw">enabled</span>: <span class="kw">true</span> }
+      <span class="kw">group</span>:
+        <span class="kw">liveness</span>:  { <span class="kw">include</span>: <span class="str">livenessState</span> }             <span class="comment"># NEVER include db/redis here!</span>
+        <span class="kw">readiness</span>: { <span class="kw">include</span>: <span class="str">readinessState,db,redis</span> }</pre>
+      </div>
+    </section>
+
+    <!-- Section 5: Worst-Case Interview Questions -->
+    <section class="content-section">
+      <h2>🎯 5. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: A brief 15-second Azure MySQL failover causes ALL 20 payment service pods in AKS to restart simultaneously with CrashLoopBackOff. What misconfiguration caused this?</div>
+          <div class="answer">
+            Someone wired <strong><code>db</code> health indicator inside the Kubernetes Liveness Probe</strong> (e.g., pointing Liveness at generic <code>/actuator/health</code> instead of <code>/actuator/health/liveness</code>)! When MySQL blinked, all 20 pods returned <code>503 DOWN</code> on Liveness, so Kubernetes killed and restarted every pod at once—wiping JIT warmup and compounding the outage! Always bind Liveness strictly to <code>livenessState</code> and put <code>db</code>/<code>redis</code> exclusively inside <code>readinessState</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: During rolling deployments in AKS, clients briefly observe <code>502 Bad Gateway</code> errors for 3–5 seconds even though <code>server.shutdown=graceful</code> is enabled. Why?</div>
+          <div class="answer">
+            Kubernetes sends <code>SIGTERM</code> to the pod and starts updating <code>kube-proxy</code>/Ingress/LoadBalancer Endpoint rules <strong>asynchronously in parallel</strong>! For 3–8 seconds after Spring Boot stops accepting new connections (because <code>SIGTERM</code> triggered immediate graceful shutdown), LoadBalancer nodes still route new HTTP requests to the dying pod! Adding a <code>lifecycle.preStop: sleep 10</code> hook delays <code>SIGTERM</code> until Endpoint removal has propagated cluster-wide!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: Why is User Delegation SAS preferred over Account Key SAS when issuing pre-signed Azure Blob URLs from AKS?</div>
+          <div class="answer">
+            Account Key SAS requires storing the Storage Account Master Key in Kubernetes/Key Vault—if leaked, an attacker gains full read/write/delete control over every container in the storage account and rotating it impacts all services! <strong>User Delegation SAS</strong> authenticates via <strong>Microsoft Entra ID / Workload Identity (<code>DefaultAzureCredential</code>)</strong>, generates a short-lived signed delegation key scoped strictly by RBAC (<code>Storage Blob Data Contributor</code>), and leaves zero static master keys anywhere!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: Your AKS pod shows only 25% average CPU utilization on Grafana, yet p99 latency spikes to 250ms every few hundred milliseconds. What Linux kernel mechanism is hurting your JVM?</div>
+          <div class="answer">
+            <strong>Linux CFS CPU Throttling!</strong> A tight <code>limits.cpu</code> (e.g., <code>500m</code>) restricts the pod to 50ms of CPU time per 100ms window across <em>all</em> threads combined. Bursty parallel JVM tasks (G1GC concurrent marking, C2 JIT compilation, or Virtual Thread carrier bursts) consume the 50ms budget in ~10ms, causing the kernel to suspend every thread in the pod for ~90ms! Check <code>container_cpu_cfs_throttled_seconds_total</code> and remove restrictive fractional CPU limits while keeping generous <code>requests.cpu</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Azure &amp; Kubernetes Production Java</h3>
+      <ul>
+        <li><strong>Azure Secrets:</strong> Use <code>DefaultAzureCredential</code> (AKS Workload Identity); cache Key Vault secrets at startup + Event Grid refresh to prevent <code>429</code> throttling.</li>
+        <li><strong>Document Service:</strong> Offload 20MB PDFs via short-TTL <strong>User Delegation SAS</strong> URLs; when inline scan/encryption is mandatory, stream with <code>InputStream</code> / <code>BlobAsyncClient</code> <code>Flux&lt;ByteBuffer&gt;</code>.</li>
+        <li><strong>Messaging:</strong> Service Bus for Sessions + Peek-Lock + <code>$DeadLetterQueue</code>; Event Hubs offers drop-in Apache Kafka wire compatibility.</li>
+        <li><strong>AKS Tuning:</strong> <code>MaxRAMPercentage=70.0</code>, avoid tight <code>limits.cpu</code> CFS throttling, keep DB/Redis out of Liveness probes, and pair <code>preStop: sleep 10</code> with <code>server.shutdown=graceful</code>.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="distributed-transactions.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">17 · Saga, Transactional Outbox &amp; Idempotency</span>
+      </a>
+      <a href="coding-concurrency.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">19 · Live Coding: Producer-Consumer &amp; ThreadPool</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 18 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

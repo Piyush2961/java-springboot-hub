@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spring Security 6, SecurityFilterChain, JWT, OAuth2 &amp; HMAC — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring" class="active">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#spring">Spring Internals</a>
+      <span class="separator">›</span>
+      <span class="current">08 · Spring Security 6, SecurityFilterChain, JWT &amp; OAuth2</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge spring">Track 02 · Spring Internals</span>
+      <h1>Spring Security 6, SecurityFilterChain, JWT &amp; OAuth2</h1>
+      <p class="subtitle">
+        In production Payments and KYC APIs, security bugs cause regulatory breaches. Master Spring Security 6's <strong>Lambda DSL</strong>, <code>DelegatingFilterProxy</code> &amp; <code>FilterChainProxy</code> architecture, <strong>Stateless JWT + Refresh Token Rotation with Redis JTI revocation</strong>, <strong>OAuth2/OIDC JWKS</strong> (Azure Entra ID claims), <code>@PreAuthorize</code> method security, and <strong>constant-time HMAC-SHA256 webhook verification</strong>.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="spring-security">
+        <button type="button" class="listen-btn" data-lecture-listen="spring-security">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 10m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="spring-security" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="spring-security">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="spring-security">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1 -->
+    <section class="content-section">
+      <h2>🔐 1. Spring Security 6 Architecture &amp; <code>SecurityContextHolder</code></h2>
+      <p>
+        Spring Security 6 completely removed the deprecated <code>WebSecurityConfigurerAdapter</code>, replacing inheritance with composable <code>@Bean SecurityFilterChain</code> components configured via pure <strong>Lambda DSL</strong> (<code>requestMatchers()</code> instead of <code>antMatchers()</code>). Under the hood, Servlet containers know nothing about Spring beans—so Spring registers a bridge filter named <code>DelegatingFilterProxy</code> that delegates straight into Spring's <code>FilterChainProxy</code>.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 355" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="335" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">SPRING SECURITY 6 SERVLET FILTER ARCHITECTURE</text>
+
+            <!-- Top Request Flow -->
+            <rect x="24" y="54" width="90" height="52" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="69" y="77" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">HTTP</text>
+            <text x="69" y="93" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Tomcat Container</text>
+
+            <path d="M114 80 H136" stroke="var(--action)" stroke-width="1.8"/>
+            <rect x="138" y="54" width="154" height="52" rx="6" fill="var(--surface-elevated)" stroke="var(--distributed)"/>
+            <text x="215" y="76" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">DelegatingFilterProxy</text>
+            <text x="215" y="93" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">Servlet → Spring Bean Bridge</text>
+
+            <path d="M292 80 H314" stroke="var(--action)" stroke-width="1.8"/>
+            <rect x="316" y="54" width="160" height="52" rx="6" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="396" y="76" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">FilterChainProxy</text>
+            <text x="396" y="93" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9">Matches ordered SecurityFilterChain</text>
+
+            <path d="M476 80 H498" stroke="var(--action)" stroke-width="1.8"/>
+            <rect x="500" y="54" width="234" height="52" rx="6" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="617" y="76" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">SecurityFilterChain (@Bean)</text>
+            <text x="617" y="93" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9">@Order(1) /webhooks · @Order(2) /api/**</text>
+
+            <!-- Inner Filter Chain Box -->
+            <rect x="24" y="126" width="710" height="122" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
+            <text x="379" y="148" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">ORDERED SECURITY FILTERS INSIDE MATCHED CHAIN</text>
+
+            <rect x="40" y="162" width="122" height="68" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="101" y="185" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">CorsFilter &amp;</text>
+            <text x="101" y="200" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">SecurityContextFilter</text>
+            <text x="101" y="218" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="8.5">Clears ctx in finally</text>
+
+            <path d="M162 196 H178" stroke="var(--spring)" stroke-width="1.6"/>
+            <rect x="180" y="162" width="136" height="68" rx="5" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="248" y="185" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">JwtAuthFilter</text>
+            <text x="248" y="200" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">(OncePerRequestFilter)</text>
+            <text x="248" y="218" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="8.5">Validates JWT + Redis JTI</text>
+
+            <path d="M316 196 H332" stroke="var(--spring)" stroke-width="1.6"/>
+            <rect x="334" y="162" width="144" height="68" rx="5" fill="rgba(251,113,133,0.1)" stroke="rgba(251,113,133,0.45)"/>
+            <text x="406" y="185" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">ExceptionTranslationFilter</text>
+            <text x="406" y="202" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="8.5">401 AuthenticationEntryPoint</text>
+            <text x="406" y="217" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="8.5">403 AccessDeniedHandler</text>
+
+            <path d="M478 196 H494" stroke="var(--spring)" stroke-width="1.6"/>
+            <rect x="496" y="162" width="120" height="68" rx="5" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="556" y="185" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">AuthorizationFilter</text>
+            <text x="556" y="202" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="8.5">Checks URL matchers</text>
+            <text x="556" y="217" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="8.5">(replaces FilterSecurityInt.)</text>
+
+            <path d="M616 196 H632" stroke="var(--spring)" stroke-width="1.6"/>
+            <rect x="634" y="162" width="84" height="68" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="676" y="191" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">Dispatcher</text>
+            <text x="676" y="206" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">Servlet</text>
+
+            <!-- SecurityContextHolder Box -->
+            <rect x="24" y="264" width="710" height="62" rx="7" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="379" y="286" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">SecurityContextHolder Storage Strategies</text>
+            <text x="379" y="308" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">MODE_THREADLOCAL (default, safe per request) vs MODE_INHERITABLETHREADLOCAL (dangerous with thread pools!) → use DelegatingSecurityContextAsyncTaskExecutor</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Spring Security 6 filter delegation flow and <code>SecurityContextHolder</code> concurrency boundaries.</div>
+      </div>
+
+      <div class="info-box warning">
+        <div class="box-title">⚠️ <code>MODE_THREADLOCAL</code> vs <code>MODE_INHERITABLETHREADLOCAL</code> Pool Poisoning</div>
+        <p>
+          By default, <code>SecurityContextHolder</code> uses <code>MODE_THREADLOCAL</code>. Never switch globally to <code>MODE_INHERITABLETHREADLOCAL</code> when using <code>@Async</code> or fixed thread pools! Why? An <code>InheritableThreadLocal</code> copies references <strong>only when a thread is first created</strong>—so if User A triggers thread creation inside a pool, User A's security context sticks permanently onto that pooled worker thread for subsequent User B requests! Instead, wrap async executors in <code>DelegatingSecurityContextAsyncTaskExecutor</code> (or Boot 3 context propagation), which explicitly copies and clears context per task execution.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 2 -->
+    <section class="content-section">
+      <h2>🪪 2. Stateless JWT Auth, Refresh Rotation &amp; Redis JTI Blacklist</h2>
+      <p>
+        Production stateless authentication combines a clean <code>SecurityFilterChain</code> (distinguishing <strong>401 Unauthenticated</strong> vs <strong>403 Forbidden</strong>), a <code>OncePerRequestFilter</code> verifying JWT signatures + Redis JTI revocations, and <strong>Refresh Token Rotation with Reuse Detection</strong>.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Spring Security 6 Stateless SecurityFilterChain + OncePerRequestFilter</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@Configuration</span>
+<span class="kw">@EnableWebSecurity</span>
+<span class="kw">@EnableMethodSecurity</span> <span class="comment">// Replaces @EnableGlobalMethodSecurity; prePostEnabled=true by default</span>
+<span class="kw">@RequiredArgsConstructor</span>
+<span class="kw">public class</span> <span class="type">SecurityConfig</span> {
+
+    <span class="kw">private final</span> <span class="type">JwtAuthenticationFilter</span> jwtAuthFilter;
+    <span class="kw">private final</span> <span class="type">RestAuthenticationEntryPoint</span> entryPoint;   <span class="comment">// 401 JSON ProblemDetail</span>
+    <span class="kw">private final</span> <span class="type">RestAccessDeniedHandler</span> deniedHandler;     <span class="comment">// 403 JSON ProblemDetail</span>
+
+    <span class="kw">@Bean</span>
+    <span class="kw">public</span> <span class="type">SecurityFilterChain</span> <span class="fn">apiSecurityFilterChain</span>(<span class="type">HttpSecurity</span> http) <span class="kw">throws</span> <span class="type">Exception</span> {
+        <span class="kw">return</span> http
+            .<span class="fn">securityMatcher</span>(<span class="str">"/api/**"</span>)
+            .<span class="fn">csrf</span>(<span class="type">AbstractHttpConfigurer</span>::disable) <span class="comment">// Safe ONLY because auth uses Bearer headers, NOT cookies!</span>
+            .<span class="fn">cors</span>(cors -&gt; cors.<span class="fn">configurationSource</span>(<span class="fn">corsConfigSource</span>()))
+            .<span class="fn">sessionManagement</span>(sm -&gt; sm.<span class="fn">sessionCreationPolicy</span>(<span class="type">SessionCreationPolicy</span>.STATELESS))
+            .<span class="fn">exceptionHandling</span>(ex -&gt; ex
+                .<span class="fn">authenticationEntryPoint</span>(entryPoint)  <span class="comment">// Missing/invalid JWT → 401 Unauthorized</span>
+                .<span class="fn">accessDeniedHandler</span>(deniedHandler))   <span class="comment">// Valid JWT lacking role → 403 Forbidden</span>
+            .<span class="fn">authorizeHttpRequests</span>(auth -&gt; auth
+                .<span class="fn">requestMatchers</span>(<span class="str">"/api/v1/auth/login"</span>, <span class="str">"/api/v1/auth/refresh"</span>).<span class="fn">permitAll</span>()
+                .<span class="fn">requestMatchers</span>(<span class="str">"/api/v1/admin/**"</span>).<span class="fn">hasRole</span>(<span class="str">"ADMIN"</span>)
+                .<span class="fn">anyRequest</span>().<span class="fn">authenticated</span>())
+            .<span class="fn">addFilterBefore</span>(jwtAuthFilter, <span class="type">UsernamePasswordAuthenticationFilter</span>.<span class="kw">class</span>)
+            .<span class="fn">build</span>();
+    }
+
+    <span class="kw">@Bean</span>
+    <span class="type">CorsConfigurationSource</span> <span class="fn">corsConfigSource</span>() {
+        <span class="type">CorsConfiguration</span> cfg = <span class="kw">new</span> <span class="type">CorsConfiguration</span>();
+        cfg.<span class="fn">setAllowedOrigins</span>(<span class="type">List</span>.<span class="fn">of</span>(<span class="str">"https://app.payments.example"</span>)); <span class="comment">// Never "*" with allowCredentials=true!</span>
+        cfg.<span class="fn">setAllowedMethods</span>(<span class="type">List</span>.<span class="fn">of</span>(<span class="str">"GET"</span>, <span class="str">"POST"</span>, <span class="str">"PUT"</span>, <span class="str">"DELETE"</span>, <span class="str">"OPTIONS"</span>));
+        cfg.<span class="fn">setAllowedHeaders</span>(<span class="type">List</span>.<span class="fn">of</span>(<span class="str">"Authorization"</span>, <span class="str">"Content-Type"</span>, <span class="str">"Idempotency-Key"</span>));
+        <span class="type">UrlBasedCorsConfigurationSource</span> src = <span class="kw">new</span> <span class="type">UrlBasedCorsConfigurationSource</span>();
+        src.<span class="fn">registerCorsConfiguration</span>(<span class="str">"/api/**"</span>, cfg);
+        <span class="kw">return</span> src;
+    }
+}</pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Custom OncePerRequestFilter with Redis JTI Blacklist &amp; SecurityContext Best Practice</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@Component</span>
+<span class="kw">@RequiredArgsConstructor</span>
+<span class="kw">public class</span> <span class="type">JwtAuthenticationFilter</span> <span class="kw">extends</span> <span class="type">OncePerRequestFilter</span> {
+
+    <span class="kw">private final</span> <span class="type">JwtVerifier</span> jwtVerifier; <span class="comment">// Validates RS256/HS256 signature, exp, iss, aud</span>
+    <span class="kw">private final</span> <span class="type">StringRedisTemplate</span> redisTemplate;
+
+    <span class="kw">@Override</span>
+    <span class="kw">protected void</span> <span class="fn">doFilterInternal</span>(<span class="type">HttpServletRequest</span> req, <span class="type">HttpServletResponse</span> res,
+                                    <span class="type">FilterChain</span> chain) <span class="kw">throws</span> <span class="type">ServletException</span>, <span class="type">IOException</span> {
+        <span class="type">String</span> header = req.<span class="fn">getHeader</span>(<span class="type">HttpHeaders</span>.AUTHORIZATION);
+        <span class="kw">if</span> (header == <span class="kw">null</span> || !header.<span class="fn">startsWith</span>(<span class="str">"Bearer "</span>)) {
+            chain.<span class="fn">doFilter</span>(req, res);
+            <span class="kw">return</span>;
+        }
+
+        <span class="type">String</span> token = header.<span class="fn">substring</span>(<span class="num">7</span>);
+        <span class="kw">try</span> {
+            <span class="type">JwtClaims</span> claims = jwtVerifier.<span class="fn">verify</span>(token);
+            <span class="comment">// Check Redis JTI revocation list (populated on logout / password reset / compromise)</span>
+            <span class="kw">if</span> (<span class="type">Boolean</span>.TRUE.<span class="fn">equals</span>(redisTemplate.<span class="fn">hasKey</span>(<span class="str">"jwt:revoked:"</span> + claims.<span class="fn">jti</span>()))) {
+                <span class="type">SecurityContextHolder</span>.<span class="fn">clearContext</span>();
+                chain.<span class="fn">doFilter</span>(req, res); <span class="comment">// ExceptionTranslationFilter triggers 401 EntryPoint</span>
+                <span class="kw">return</span>;
+            }
+
+            <span class="comment">// Spring Security 6 best practice: createEmptyContext() avoids race conditions</span>
+            <span class="type">SecurityContext</span> context = <span class="type">SecurityContextHolder</span>.<span class="fn">createEmptyContext</span>();
+            <span class="type">var</span> auth = <span class="kw">new</span> <span class="type">UsernamePasswordAuthenticationToken</span>(
+                    claims.<span class="fn">subject</span>(), <span class="kw">null</span>, claims.<span class="fn">authorities</span>());
+            auth.<span class="fn">setDetails</span>(<span class="kw">new</span> <span class="type">WebAuthenticationDetailsSource</span>().<span class="fn">buildDetails</span>(req));
+            context.<span class="fn">setAuthentication</span>(auth);
+            <span class="type">SecurityContextHolder</span>.<span class="fn">setContext</span>(context);
+        } <span class="kw">catch</span> (<span class="type">JwtException</span> ex) {
+            <span class="type">SecurityContextHolder</span>.<span class="fn">clearContext</span>();
+        }
+        chain.<span class="fn">doFilter</span>(req, res);
+    }
+}</pre>
+      </div>
+
+      <ul>
+        <li><strong>Why <code>OncePerRequestFilter</code>?</strong> In Servlet containers, internal <code>RequestDispatcher.forward()</code> or error dispatches re-invoke servlet filters on the same HTTP request. Extending <code>OncePerRequestFilter</code> uses a request attribute marker to guarantee JWT parsing runs exactly once.</li>
+        <li><strong>Refresh Token Rotation &amp; Theft Detection:</strong> Keep Access JWTs short-lived (5–15 min) and store opaque Refresh Tokens (hashed with SHA-256) in Redis/DB grouped by a <code>familyId</code>. Each <code>/refresh</code> call issues a new Refresh Token and marks the old token as <em>used</em>. If an attacker replays an already-rotated token, immediately revoke the entire <code>familyId</code> and force re-login!</li>
+        <li><strong>Stateless Revocation with Redis JTI:</strong> On logout or account lock, insert <code>SET jwt:revoked:&lt;jti&gt; 1 EX &lt;remainingTtlSeconds&gt;</code> in Redis—auto-expiring cleanly when the JWT would have expired anyway!</li>
+      </ul>
+    </section>
+
+    <!-- Section 3 -->
+    <section class="content-section">
+      <h2>🌐 3. OAuth2 / OIDC Resource Server &amp; Method Security</h2>
+      <p>
+        When delegating login to an Identity Provider like <strong>Azure AD (Microsoft Entra ID)</strong>, Auth0, or Keycloak, configure Spring Boot as an <strong>OAuth2 Resource Server</strong> verifying asymmetric RS256/ES256 JWTs against the IdP's public <strong>JWKS endpoint</strong> (<code>/.well-known/jwks.json</code>, cached locally by key ID <code>kid</code>).
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — OAuth2 Resource Server Custom JwtAuthenticationConverter + @PreAuthorize</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">// Maps Entra ID / Keycloak "roles" + "scp" claims into Spring Security ROLE_* authorities</span>
+<span class="kw">@Bean</span>
+<span class="type">JwtAuthenticationConverter</span> <span class="fn">entraJwtConverter</span>() {
+    <span class="type">JwtAuthenticationConverter</span> converter = <span class="kw">new</span> <span class="type">JwtAuthenticationConverter</span>();
+    converter.<span class="fn">setJwtGrantedAuthoritiesConverter</span>(jwt -&gt; {
+        <span class="type">Collection</span>&lt;<span class="type">GrantedAuthority</span>&gt; authorities = <span class="kw">new</span> <span class="type">ArrayList</span>&lt;&gt;();
+        <span class="type">List</span>&lt;<span class="type">String</span>&gt; roles = jwt.<span class="fn">getClaimAsStringList</span>(<span class="str">"roles"</span>); <span class="comment">// Entra ID App Roles</span>
+        <span class="kw">if</span> (roles != <span class="kw">null</span>) {
+            roles.<span class="fn">forEach</span>(r -&gt; authorities.<span class="fn">add</span>(<span class="kw">new</span> <span class="type">SimpleGrantedAuthority</span>(<span class="str">"ROLE_"</span> + r.<span class="fn">toUpperCase</span>())));
+        }
+        <span class="type">JwtGrantedAuthoritiesConverter</span> scopeConverter = <span class="kw">new</span> <span class="type">JwtGrantedAuthoritiesConverter</span>();
+        authorities.<span class="fn">addAll</span>(scopeConverter.<span class="fn">convert</span>(jwt));
+        <span class="kw">return</span> authorities;
+    });
+    <span class="kw">return</span> converter;
+}
+
+<span class="comment">// Method Security: Prevents BOLA / IDOR vulnerabilities at Service boundary</span>
+<span class="kw">@PreAuthorize</span>(<span class="str">"hasRole('PAYMENT_ADMIN') or #merchantId == authentication.name"</span>)
+<span class="kw">public</span> <span class="type">SettlementReport</span> <span class="fn">getSettlement</span>(<span class="type">String</span> merchantId) { ... }
+
+<span class="kw">@PostAuthorize</span>(<span class="str">"returnObject.ownerId == authentication.name"</span>) <span class="comment">// Use ONLY on read-only queries!</span>
+<span class="kw">public</span> <span class="type">KycProfile</span> <span class="fn">fetchKycProfile</span>(<span class="type">UUID</span> profileId) { ... }</pre>
+      </div>
+
+      <p>
+        Need fine-grained ABAC/RBAC beyond simple SpEL expressions? Register a custom <code>PermissionEvaluator</code> (<code>hasPermission(#docId, 'KycDocument', 'APPROVE')</code>) backed by your domain authorization policy—keeping security rules testable and decoupled from controllers.
+      </p>
+    </section>
+
+    <!-- Section 4 -->
+    <section class="content-section">
+      <h2>🏦 4. Production API Security &amp; Fintech Hardening</h2>
+      <p>
+        Payment gateways and KYC platforms face relentless automated attacks: CSRF token theft, credential brute-forcing, and spoofed PSP webhooks. Here is the exact production checklist:
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Hardening Area</th>
+            <th>Correct Production Choice</th>
+            <th>Dangerous Mistake to Avoid</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>CSRF Protection</strong></td>
+            <td>Disable <strong>only</strong> for stateless <code>Authorization: Bearer</code> APIs. Keep enabled (<code>CookieCsrfTokenRepository</code> + SPA handler) if JWTs live in <code>HttpOnly</code> cookies!</td>
+            <td>Putting JWT inside an <code>HttpOnly</code> cookie <em>and</em> calling <code>csrf.disable()</code> (exposes users to cross-site fund transfers!).</td>
+          </tr>
+          <tr>
+            <td><strong>Password Hashing</strong></td>
+            <td><strong>Argon2id</strong> (<code>Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8()</code>)—memory-hard + GPU/ASIC-resistant—or <strong>BCrypt</strong> (cost 10–12).</td>
+            <td>Unsalted SHA-256 or forgetting BCrypt's silent <strong>72-byte truncation limit</strong>!</td>
+          </tr>
+          <tr>
+            <td><strong>Webhook Signatures</strong></td>
+            <td>HMAC-SHA256 over <code>timestamp + "." + rawBody</code> verified via <strong><code>MessageDigest.isEqual()</code></strong> + 5-min timestamp replay window.</td>
+            <td>Comparing hex strings with <code>String.equals()</code> (timing side-channel attack!) or hashing re-serialized Jackson JSON instead of raw request bytes.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Constant-Time Webhook HMAC-SHA256 Verification + Replay Timestamp Guard</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@RestController</span>
+<span class="kw">@RequestMapping</span>(<span class="str">"/webhooks/psp"</span>)
+<span class="kw">public class</span> <span class="type">PspWebhookController</span> {
+
+    <span class="kw">private static final long</span> MAX_SKEW_SECONDS = <span class="num">300</span>; <span class="comment">// 5-minute replay-attack window</span>
+
+    <span class="kw">@PostMapping</span>(<span class="str">"/events"</span>)
+    <span class="kw">public</span> <span class="type">ResponseEntity</span>&lt;<span class="type">Void</span>&gt; <span class="fn">onWebhook</span>(
+            <span class="kw">@RequestHeader</span>(<span class="str">"X-Webhook-Timestamp"</span>) <span class="kw">long</span> timestampSec,
+            <span class="kw">@RequestHeader</span>(<span class="str">"X-Webhook-Signature"</span>) <span class="type">String</span> signatureHex,
+            <span class="kw">@RequestBody byte</span>[] rawBody) <span class="kw">throws</span> <span class="type">Exception</span> {
+
+        <span class="comment">// 1. Replay-Attack Window Check</span>
+        <span class="kw">long</span> nowSec = <span class="type">Instant</span>.<span class="fn">now</span>().<span class="fn">getEpochSecond</span>();
+        <span class="kw">if</span> (<span class="type">Math</span>.<span class="fn">abs</span>(nowSec - timestampSec) &gt; MAX_SKEW_SECONDS) {
+            <span class="kw">return</span> <span class="type">ResponseEntity</span>.<span class="fn">status</span>(<span class="type">HttpStatus</span>.UNAUTHORIZED).<span class="fn">build</span>();
+        }
+
+        <span class="comment">// 2. Compute HMAC-SHA256 over exact "timestamp.rawBody" bytes (never re-serialized JSON!)</span>
+        <span class="type">Mac</span> mac = <span class="type">Mac</span>.<span class="fn">getInstance</span>(<span class="str">"HmacSHA256"</span>);
+        mac.<span class="fn">init</span>(<span class="kw">new</span> <span class="type">SecretKeySpec</span>(webhookSecretBytes, <span class="str">"HmacSHA256"</span>));
+        mac.<span class="fn">update</span>((timestampSec + <span class="str">"."</span>).<span class="fn">getBytes</span>(<span class="type">StandardCharsets</span>.UTF_8));
+        <span class="kw">byte</span>[] expectedSig = mac.<span class="fn">doFinal</span>(rawBody);
+        <span class="kw">byte</span>[] providedSig = <span class="type">HexFormat</span>.<span class="fn">of</span>().<span class="fn">parseHex</span>(signatureHex);
+
+        <span class="comment">// 3. Constant-Time Comparison prevents byte-by-byte timing leaks!</span>
+        <span class="kw">if</span> (!<span class="type">MessageDigest</span>.<span class="fn">isEqual</span>(expectedSig, providedSig)) {
+            <span class="kw">return</span> <span class="type">ResponseEntity</span>.<span class="fn">status</span>(<span class="type">HttpStatus</span>.UNAUTHORIZED).<span class="fn">build</span>();
+        }
+
+        <span class="comment">// 4. Deserialize JSON + enforce Idempotency-Key before processing</span>
+        <span class="kw">return</span> <span class="type">ResponseEntity</span>.<span class="fn">ok</span>().<span class="fn">build</span>();
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 5: Interview Flashcards -->
+    <section class="content-section">
+      <h2>🎯 5. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: How does Spring Security plug into Tomcat's Servlet filter chain when Tomcat doesn't know about Spring Beans?</div>
+          <div class="answer">
+            Spring Boot registers a standard Servlet filter called <strong><code>DelegatingFilterProxy</code></strong> with the Servlet container. When a request arrives, <code>DelegatingFilterProxy</code> looks up the Spring-managed bean named <code>springSecurityFilterChain</code>—which is actually <strong><code>FilterChainProxy</code></strong>. <code>FilterChainProxy</code> then matches the request URI against your ordered <code>@Bean SecurityFilterChain</code> instances and runs its internal security filters.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: Why do Spring Security exceptions return 401 vs 403, and why does <code>@RestControllerAdvice</code> miss them?</div>
+          <div class="answer">
+            <code>AuthenticationException</code> (missing, malformed, or expired JWT) triggers <strong>401 Unauthorized</strong> via <code>AuthenticationEntryPoint</code>, while <code>AccessDeniedException</code> (authenticated user lacking required role/authority) triggers <strong>403 Forbidden</strong> via <code>AccessDeniedHandler</code>. <code>ExceptionTranslationFilter</code> catches both <em>before</em> requests ever reach <code>DispatcherServlet</code>, which is why <code>@RestControllerAdvice</code> doesn't see filter-layer security exceptions unless forwarded to <code>HandlerExceptionResolver</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: A team stores their stateless JWT inside an <code>HttpOnly; Secure; SameSite=Lax</code> cookie and disables CSRF thinking "JWTs don't need CSRF". Are they vulnerable?</div>
+          <div class="answer">
+            <strong>Yes!</strong> CSRF doesn't care whether the token is a JSESSIONID or a JWT—it exploits the fact that browsers <strong>automatically attach cookies</strong> on cross-site requests (like hidden forms or top-level redirects). You may ONLY call <code>csrf.disable()</code> when authentication credentials are transmitted explicitly via HTTP headers (<code>Authorization: Bearer</code>) that malicious sites cannot inject cross-origin.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: Why must payment/KYC webhook signature checks use <code>MessageDigest.isEqual()</code> and read raw <code>byte[]</code> instead of a parsed DTO?</div>
+          <div class="answer">
+            Two critical reasons: (1) Normal <code>String.equals()</code> short-circuits on the first mismatched character, enabling <strong>timing side-channel attacks</strong> to forge HMAC bytes iteratively; <code>MessageDigest.isEqual()</code> compares every byte in constant time. (2) Re-serializing a Jackson POJO changes whitespace and JSON key order, breaking the signature computed by the PSP over the exact HTTP payload bytes.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q5: Why is <code>@PostAuthorize</code> dangerous on a <code>POST</code> or <code>DELETE</code> service method?</div>
+          <div class="answer">
+            Because <code>@PostAuthorize</code> evaluates its SpEL check <strong>after</strong> the target method has already executed! If the method mutates state or calls an external payment API and isn't rolled back—or triggers an irreversible side effect—throwing <code>AccessDeniedException</code> afterward is too late. Use <code>@PreAuthorize</code> (or DB query tenant scoping) on mutations and reserve <code>@PostAuthorize</code> strictly for read-only lookups.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Spring Security 6 &amp; API Hardening</h3>
+      <ul>
+        <li><strong>Filter Plumbing:</strong> <code>DelegatingFilterProxy</code> &rarr; <code>FilterChainProxy</code> &rarr; ordered <code>SecurityFilterChain</code> Lambda beans (no <code>WebSecurityConfigurerAdapter</code>).</li>
+        <li><strong>Stateless JWT:</strong> <code>OncePerRequestFilter</code> + <code>SecurityContextHolder.createEmptyContext()</code> + Redis JTI blacklist + Refresh Token Rotation family revocation.</li>
+        <li><strong>OAuth2 &amp; Method Auth:</strong> <code>oauth2ResourceServer</code> verifies JWKS keys; custom <code>JwtAuthenticationConverter</code> maps Entra ID roles; <code>@PreAuthorize</code> stops IDOR/BOLA.</li>
+        <li><strong>Fintech Defense:</strong> Keep CSRF when using cookies; prefer Argon2id; guard webhooks with <code>MessageDigest.isEqual()</code> + raw bytes + 5-minute timestamp window.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="spring-mvc-clients.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">07 · DispatcherServlet, ProblemDetail &amp; RestClient</span>
+      </a>
+      <a href="spring-observability-testing.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">09 · Actuator, OTel, New Relic &amp; Testcontainers</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 08 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

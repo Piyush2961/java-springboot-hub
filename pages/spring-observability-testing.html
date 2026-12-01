@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Actuator, Micrometer, OTel, New Relic &amp; Testcontainers — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring" class="active">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#spring">Spring Internals</a>
+      <span class="separator">›</span>
+      <span class="current">09 · Actuator, Micrometer, OTel, New Relic &amp; Testcontainers</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge spring">Track 02 · Spring Internals</span>
+      <h1>Actuator, Micrometer, OTel, New Relic &amp; Testcontainers</h1>
+      <p class="subtitle">
+        Production readiness separates hobby apps from resilient payment and KYC systems. Master <strong>Spring Boot Actuator probes</strong>, <strong>Micrometer <code>@Observed</code></strong> + <strong>OpenTelemetry OTLP</strong>, <strong>Prometheus Exemplars</strong>, <strong>New Relic custom attributes</strong>, <strong>JUnit 5 + Mockito + Testcontainers <code>@ServiceConnection</code></strong>, <strong>Layered Docker JARs</strong>, <strong>Graceful Shutdown</strong>, and <strong>AOT/GraalVM tradeoffs</strong>.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="spring-observability-testing">
+        <button type="button" class="listen-btn" data-lecture-listen="spring-observability-testing">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 9m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="spring-observability-testing" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="spring-observability-testing">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="spring-observability-testing">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1 -->
+    <section class="content-section">
+      <h2>🩺 1. Spring Boot Actuator &amp; Kubernetes Probe Hardening</h2>
+      <p>
+        Spring Boot Actuator exposes operational endpoints out of the box, but misconfiguring probes or exposing diagnostics on public Ingress is a classic production outage and security vulnerability.
+      </p>
+      <ul>
+        <li><strong><code>/actuator/health/liveness</code> (<code>LivenessState</code>):</strong> Answers <em>"Is the JVM deadlocked or irreparably broken?"</em> Only transitions to <code>BROKEN</code> on fatal internal state—do <strong>NOT</strong> tie liveness to downstream Redis/PSP outages, or Kubernetes will restart-loop every pod simultaneously!</li>
+        <li><strong><code>/actuator/health/readiness</code> (<code>ReadinessState</code>):</strong> Answers <em>"Should Kubernetes Service Endpoints route traffic to this pod right now?"</em> Checks DB/Kafka connectivity and flips to <code>REFUSING_TRAFFIC</code> immediately during graceful shutdown.</li>
+        <li><strong><code>/actuator/metrics</code> &amp; <code>/actuator/prometheus</code>:</strong> Exposes JVM GC, HikariCP pool, Tomcat threads, and custom Micrometer timers.</li>
+        <li><strong><code>/actuator/threaddump</code> &amp; <code>/actuator/heapdump</code>:</strong> Captures live thread lock traces or full binary <code>.hprof</code> memory dumps. <strong>Critical Security Rule:</strong> Never expose <code>heapdump</code>, <code>env</code>, or <code>beans</code> on public ingress—<code>heapdump</code> leaks DB passwords, JWT secrets, and PII straight from RAM! Bind Actuator to a separate internal management port: <code>management.server.port=8081</code> and allow only <code>health,info,prometheus</code> over web.</li>
+      </ul>
+    </section>
+
+    <!-- Section 2 -->
+    <section class="content-section">
+      <h2>🔭 2. Micrometer <code>@Observed</code>, OpenTelemetry, Exemplars &amp; New Relic</h2>
+      <p>
+        In Spring Boot 3+, <strong>Spring Cloud Sleuth is retired</strong>. Instead, Micrometer's unified <strong>Observation API</strong> instruments a method once (<code>@Observed</code> or <code>Observation.createNotStarted()</code>) and emits <em>both</em> Metrics and Distributed Traces simultaneously—bridging to <strong>OpenTelemetry (<code>micrometer-tracing-bridge-otel</code>)</strong> via W3C <code>traceparent</code> headers and feeding <strong>Prometheus Exemplars</strong> or <strong>New Relic APM</strong>.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 330" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="310" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">MICROMETER OBSERVATION API → METRICS, OTEL TRACES &amp; NEW RELIC APM</text>
+
+            <!-- Source Observation -->
+            <rect x="24" y="106" width="186" height="108" rx="8" fill="var(--action-tint)" stroke="var(--action-border)" stroke-width="1.5"/>
+            <text x="117" y="132" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">@Observed Method</text>
+            <text x="117" y="152" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10">payment.authorize</text>
+            <text x="117" y="176" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Low-card: psp, country</text>
+            <text x="117" y="194" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">High-card: paymentId</text>
+
+            <path d="M210 160 H252" stroke="var(--action)" stroke-width="1.8"/>
+            <rect x="254" y="120" width="150" height="80" rx="8" fill="var(--surface-elevated)" stroke="var(--border-strong)"/>
+            <text x="329" y="154" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">Observation</text>
+            <text x="329" y="172" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">Registry</text>
+            <text x="329" y="190" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">Single instrumentation</text>
+
+            <!-- Branch 1: Metrics + Exemplars -->
+            <path d="M404 140 L456 96" stroke="var(--spring)" stroke-width="1.8"/>
+            <rect x="458" y="54" width="276" height="84" rx="7" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="596" y="76" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">1. Metrics + Prometheus Exemplars</text>
+            <text x="596" y="96" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Timer + Counter (low-cardinality tags ONLY)</text>
+            <text x="596" y="114" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9">p99 spike bucket links {traceId="9f2a.."} → Tempo</text>
+
+            <!-- Branch 2: OTel + MDC -->
+            <path d="M404 160 H456" stroke="var(--data)" stroke-width="1.8"/>
+            <rect x="458" y="148" width="276" height="72" rx="7" fill="var(--surface)" stroke="var(--data)"/>
+            <text x="596" y="168" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">2. OTel Bridge + SLF4J MDC</text>
+            <text x="596" y="186" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">W3C traceparent HTTP/Kafka + high-card Span attrs</text>
+            <text x="596" y="204" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9">Exports via OTLP gRPC → Jaeger / Tempo / NR</text>
+
+            <!-- Branch 3: New Relic APM -->
+            <path d="M404 180 L456 248" stroke="var(--distributed)" stroke-width="1.8"/>
+            <rect x="458" y="230" width="276" height="70" rx="7" fill="var(--surface)" stroke="var(--distributed)"/>
+            <text x="596" y="251" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">3. New Relic APM Custom Attributes</text>
+            <text x="596" y="269" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">NewRelic.addCustomParameter("psp", pspCode)</text>
+            <text x="596" y="286" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">NRQL alerts on psp_timeout &amp; country conversion drop</text>
+
+            <!-- Bottom Tip -->
+            <rect x="24" y="242" width="380" height="58" rx="6" fill="rgba(251,113,133,0.1)" stroke="rgba(251,113,133,0.45)"/>
+            <text x="214" y="264" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">CARDINALITY RULE: NEVER PUT userId/orderId IN METRIC TAGS!</text>
+            <text x="214" y="283" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9">Millions of unique metric time series crash Prometheus TSDB RAM.</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Single Micrometer <code>@Observed</code> call emitting low-cardinality Metrics (with Exemplar <code>traceId</code> links), OpenTelemetry Spans, and New Relic business attributes.</div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — @Observed Aspect + Cardinality-Safe Tags &amp; New Relic Payment Attributes</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@Configuration</span>
+<span class="kw">public class</span> <span class="type">ObservabilityConfig</span> {
+    <span class="comment">// Required for @Observed annotation proxy (needs spring-boot-starter-aop)</span>
+    <span class="kw">@Bean</span>
+    <span class="type">ObservedAspect</span> <span class="fn">observedAspect</span>(<span class="type">ObservationRegistry</span> registry) {
+        <span class="kw">return new</span> <span class="type">ObservedAspect</span>(registry);
+    }
+}
+
+<span class="kw">@Service</span>
+<span class="kw">@RequiredArgsConstructor</span>
+<span class="kw">public class</span> <span class="type">PaymentGatewayRouter</span> {
+
+    <span class="kw">private final</span> <span class="type">ObservationRegistry</span> observationRegistry;
+
+    <span class="kw">@Observed</span>(name = <span class="str">"payment.psp.authorize"</span>,
+              contextualName = <span class="str">"psp-authorize"</span>,
+              lowCardinalityKeyValues = {<span class="str">"flow"</span>, <span class="str">"checkout"</span>})
+    <span class="kw">public</span> <span class="type">AuthResult</span> <span class="fn">authorize</span>(<span class="type">String</span> psp, <span class="type">String</span> country, <span class="type">String</span> paymentId) {
+        <span class="comment">// Attach dynamic low-cardinality tag to BOTH metric &amp; span, high-cardinality ONLY to span!</span>
+        <span class="type">Observation</span> current = observationRegistry.<span class="fn">getCurrentObservation</span>();
+        <span class="kw">if</span> (current != <span class="kw">null</span>) {
+            current.<span class="fn">lowCardinalityKeyValue</span>(<span class="str">"psp"</span>, psp)
+                   .<span class="fn">lowCardinalityKeyValue</span>(<span class="str">"country"</span>, country)
+                   .<span class="fn">highCardinalityKeyValue</span>(<span class="str">"payment.id"</span>, paymentId); <span class="comment">// Span/Trace only, NOT Prometheus!</span>
+        }
+        <span class="comment">// New Relic APM business event/transaction attributes for NRQL funnel dashboards</span>
+        <span class="type">NewRelic</span>.<span class="fn">addCustomParameter</span>(<span class="str">"psp"</span>, psp);
+        <span class="type">NewRelic</span>.<span class="fn">addCustomParameter</span>(<span class="str">"country"</span>, country);
+        <span class="kw">return</span> <span class="fn">callPsp</span>(psp, paymentId);
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 3 -->
+    <section class="content-section">
+      <h2>🧪 3. Modern Testing Pyramid: JUnit 5, Mockito &amp; Testcontainers</h2>
+      <p>
+        Fast feedback requires balancing isolated unit tests, fast Spring slices, and real database integration tests via <strong>Testcontainers</strong>. Relying on in-memory <strong>H2</strong> to test MySQL or skipping real MongoDB tests hides production failures!
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Test Layer</th>
+            <th>Annotations &amp; Tools</th>
+            <th>Context Loaded</th>
+            <th>What It Catches &amp; Key Gotchas</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Unit Test</strong></td>
+            <td><code>@ExtendWith(MockitoExtension.class)</code>, <code>@ParameterizedTest</code>, <code>@Nested</code></td>
+            <td>Zero Spring context (~5ms/test)</td>
+            <td>Domain math, state machines. Use <code>@Spy</code> carefully with <code>doReturn().when(spy)</code>; inject <code>Clock</code> instead of static mocking <code>Instant.now()</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Web Slice</strong></td>
+            <td><code>@WebMvcTest(PaymentController.class)</code> + <code>MockMvc</code> + <code>@MockitoBean</code></td>
+            <td>Controllers, Filters, Security, Jackson, <code>@RestControllerAdvice</code></td>
+            <td>Validation, <code>ProblemDetail</code>, 401/403 security rules, JSON serialization. Note: Spring Boot 3.4 replaces deprecated <code>@MockBean</code> with <code>@MockitoBean</code>!</td>
+          </tr>
+          <tr>
+            <td><strong>DB Slice</strong></td>
+            <td><code>@DataJpaTest</code> / <code>@DataMongoTest</code> + Testcontainers</td>
+            <td>Repositories, Entities, Hibernate/MongoTemplate</td>
+            <td>Real MySQL InnoDB gap locks, native queries, Liquibase/Flyway migrations, MongoDB ESR compound indexes &amp; aggregation pipelines.</td>
+          </tr>
+          <tr>
+            <td><strong>Full Integration</strong></td>
+            <td><code>@SpringBootTest</code> + <code>@ServiceConnection</code> (Boot 3.1+)</td>
+            <td>Full application + real Docker MySQL/Redis/Kafka</td>
+            <td>End-to-end AOP proxies, <code>@Transactional</code> rollbacks, Outbox + Kafka wiring. Share <code>static</code> singleton containers so CI stays fast!</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 Why H2 In-Memory DB Lies About MySQL &amp; MongoDB</div>
+        <p>
+          H2 does <strong>not</strong> replicate MySQL InnoDB's <strong>Next-Key / Gap Locks</strong>, <code>FOR UPDATE SKIP LOCKED</code> lock contention, <code>ON DUPLICATE KEY UPDATE</code> semantics, or strict collation behaviors—meaning a concurrent wallet debit deadlock will pass H2 tests 100% of the time and deadlock in production! Similarly, embedded/mocked MongoDB ignores real index sort limits, <code>WriteConcern.MAJORITY</code>, and multi-document transaction snapshot rules. Always run real Docker images via <strong>Testcontainers</strong>.
+        </p>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Testcontainers @ServiceConnection (Boot 3.1+) &amp; JUnit 5 + Mockito ArgumentCaptor</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">// 1. Singleton Testcontainers + Boot 3.1+ @ServiceConnection (No @DynamicPropertySource needed for JDBC/Redis/Kafka!)</span>
+<span class="kw">@SpringBootTest</span>
+<span class="kw">@Testcontainers</span>
+<span class="kw">class</span> <span class="type">PaymentLedgerIntegrationTest</span> {
+
+    <span class="kw">@Container</span>
+    <span class="kw">@ServiceConnection</span> <span class="comment">// Automatically injects spring.datasource.url/username/password</span>
+    <span class="kw">static final</span> <span class="type">MySQLContainer</span>&lt;?&gt; MYSQL = <span class="kw">new</span> <span class="type">MySQLContainer</span>&lt;&gt;(<span class="str">"mysql:8.4"</span>);
+
+    <span class="kw">@Container</span>
+    <span class="kw">@ServiceConnection</span>(name = <span class="str">"redis"</span>)
+    <span class="kw">static final</span> <span class="type">GenericContainer</span>&lt;?&gt; REDIS = <span class="kw">new</span> <span class="type">GenericContainer</span>&lt;&gt;(<span class="str">"redis:7.2-alpine"</span>).<span class="fn">withExposedPorts</span>(<span class="num">6379</span>);
+
+    <span class="comment">// Keep @DynamicPropertySource ONLY for custom app properties (e.g., WireMock PSP URL)</span>
+    <span class="kw">@DynamicPropertySource</span>
+    <span class="kw">static void</span> <span class="fn">registerCustomProps</span>(<span class="type">DynamicPropertyRegistry</span> reg) {
+        reg.<span class="fn">add</span>(<span class="str">"payments.psp.base-url"</span>, () -&gt; <span class="str">"http://localhost:"</span> + wireMock.<span class="fn">port</span>());
+    }
+}
+
+<span class="comment">// 2. JUnit 5 @ParameterizedTest + Mockito ArgumentCaptor</span>
+<span class="kw">@ExtendWith</span>(<span class="type">MockitoExtension</span>.<span class="kw">class</span>)
+<span class="kw">class</span> <span class="type">OutboxPublisherTest</span> {
+    <span class="kw">@Mock</span> <span class="type">OutboxRepository</span> outboxRepo;
+    <span class="kw">@InjectMocks</span> <span class="type">PaymentService</span> paymentService;
+    <span class="kw">@Captor</span> <span class="type">ArgumentCaptor</span>&lt;<span class="type">OutboxEvent</span>&gt; eventCaptor;
+
+    <span class="kw">@ParameterizedTest</span>
+    <span class="kw">@CsvSource</span>({<span class="str">"AED,100.00"</span>, <span class="str">"SAR,250.50"</span>})
+    <span class="kw">void</span> <span class="fn">shouldEmitOutboxEvent</span>(<span class="type">String</span> currency, <span class="type">BigDecimal</span> amount) {
+        paymentService.<span class="fn">capture</span>(currency, amount);
+        <span class="fn">verify</span>(outboxRepo).<span class="fn">save</span>(eventCaptor.<span class="fn">capture</span>());
+        <span class="fn">assertEquals</span>(currency, eventCaptor.<span class="fn">getValue</span>().<span class="fn">getCurrency</span>());
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 4 -->
+    <section class="content-section">
+      <h2>🐳 4. Docker Layered JARs, Graceful Shutdown &amp; AOT / GraalVM</h2>
+      <p>
+        Shipping fat 80MB Spring Boot JARs directly into a container wastes CI bandwidth and causes dropped connections during rolling deployments.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Dockerfile + YAML — Multi-Stage Layered JAR (layertools) &amp; K8s Graceful Shutdown</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment"># ---- Multi-Stage Layered JAR Dockerfile ----</span>
+<span class="kw">FROM</span> eclipse-temurin:21-jre-alpine <span class="kw">AS</span> builder
+WORKDIR /app
+ARG JAR_FILE=target/*.jar
+COPY ${JAR_FILE} app.jar
+<span class="kw">RUN</span> java -Djarmode=layertools -jar app.jar extract
+
+<span class="kw">FROM</span> eclipse-temurin:21-jre-alpine
+WORKDIR /app
+<span class="comment"># Copy stable layers first for maximum Docker layer cache hit rate!</span>
+COPY --from=builder /app/dependencies/ ./
+COPY --from=builder /app/spring-boot-loader/ ./
+COPY --from=builder /app/snapshot-dependencies/ ./
+COPY --from=builder /app/application/ ./
+ENTRYPOINT [<span class="str">"java"</span>, <span class="str">"org.springframework.boot.loader.launch.JarLauncher"</span>]</pre>
+      </div>
+
+      <ul>
+        <li><strong>Graceful Shutdown + Kubernetes EndpointSlices Race:</strong> Enable <code>server.shutdown=graceful</code> and <code>spring.lifecycle.timeout-per-shutdown-phase=30s</code>. When Kubernetes terminates a pod during a rolling update, it sends <code>SIGTERM</code> to PID 1 <em>asynchronously in parallel</em> with updating Ingress/<code>EndpointSlices</code> across nodes (which takes 1–3 seconds!). Without a K8s <code>preStop: exec: command: ["sh", "-c", "sleep 5"]</code> hook, Spring instantly closes incoming ports while kube-proxy still routes new requests to the pod, causing 502s! With <code>preStop</code> sleep + graceful shutdown, the pod finishes draining in-flight HTTP and <code>@KafkaListener</code> records cleanly before exiting with code 0.</li>
+        <li><strong>Spring Boot AOT &amp; GraalVM Native Images:</strong> Ahead-Of-Time processing evaluates <code>@Conditional</code> beans at build time and compiles to a standalone native binary—dropping startup from ~3s to ~40ms and cutting memory RSS by ~60%. <strong>Tradeoffs:</strong> GraalVM assumes a <em>closed world</em> (reflection, dynamic proxies, and resources need explicit <code>RuntimeHints</code>), builds take minutes with heavy CI RAM, dynamic runtime JMX/flight profiling is limited, and peak throughput trails HotSpot C2 JIT. Best for scale-to-zero serverless workloads; for long-lived microservices, prefer <strong>JVM + AppCDS (Boot 3.3+)</strong>.</li>
+      </ul>
+    </section>
+
+    <!-- Section 5: Interview Flashcards -->
+    <section class="content-section">
+      <h2>🎯 5. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: During a Kubernetes rolling deploy with <code>server.shutdown=graceful</code> enabled, clients still see brief 502 Bad Gateway errors. Why?</div>
+          <div class="answer">
+            Because Kubernetes sends <code>SIGTERM</code> to the container at the <strong>exact same instant</strong> it starts removing the pod IP from <code>EndpointSlices</code> and updating kube-proxy/Ingress rules (which takes 1–4 seconds). Spring immediately stops accepting new connections, so requests already in transit hit connection refused! Fix it by adding a 5-second K8s <code>lifecycle.preStop</code> sleep (and flipping Readiness probe to failing) before Spring begins shutting down.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: You annotated a method with <code>@Observed</code>, yet zero metrics or spans appear. What two common things get missed?</div>
+          <div class="answer">
+            (1) Missing an <strong><code>ObservedAspect</code></strong> <code>@Bean</code> + <code>spring-boot-starter-aop</code> dependency (without it, the <code>@Observed</code> annotation is never intercepted!). (2) Self-invocation (<code>this.method()</code>) bypassing the AOP proxy, or missing <code>management.tracing.sampling.probability</code> (which defaults to 0.1 / 10% in Boot 3!).
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: Why did adding <code>paymentId</code> as a Prometheus metric tag via Micrometer crash your monitoring server?</div>
+          <div class="answer">
+            <strong>Metric Cardinality Explosion!</strong> Prometheus creates a separate time series in memory for every unique combination of metric name and label values. Unbounded IDs like <code>paymentId</code>, <code>userId</code>, or <code>requestId</code> create millions of dead time series that OOM Prometheus. Put only bounded <code>lowCardinalityKeyValue</code> tags (<code>psp</code>, <code>country</code>, <code>status</code>) on metrics, and put IDs in <code>highCardinalityKeyValue</code> (OTel Spans), logs, and <strong>Prometheus Exemplars</strong>!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: When using Mockito <code>@Spy</code> on a real object, why does <code>when(spy.fetchRate()).thenReturn(val)</code> fail or call real network I/O?</div>
+          <div class="answer">
+            Because Java evaluates the argument inside <code>when(...)</code> <strong>before</strong> Mockito intercepts it! On a real <code>@Spy</code> object, <code>spy.fetchRate()</code> executes the actual method body first (triggering real DB/HTTP calls or NPEs). Always use <code>doReturn(val).when(spy).fetchRate()</code> for spies and void methods.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q5: Why should you bind Actuator to a separate <code>management.server.port=8081</code> and keep <code>liveness</code> decoupled from MySQL/Redis health?</div>
+          <div class="answer">
+            (1) Separating <code>management.server.port</code> isolates operational endpoints like <code>/actuator/heapdump</code>, <code>/threaddump</code>, and <code>/prometheus</code> onto internal cluster networks away from public API Gateway ingress so secrets can never leak from RAM dumps. (2) Decoupling liveness from DB/Redis prevents a temporary DB blip from triggering K8s cascading pod restarts across your entire fleet (use <code>readiness</code> for dependency checks!).
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Observability, Testing &amp; Containers</h3>
+      <ul>
+        <li><strong>Actuator &amp; Probes:</strong> Isolate management port (<code>8081</code>), guard <code>/heapdump</code>, keep liveness independent of external DBs.</li>
+        <li><strong>Unified Telemetry:</strong> <code>@Observed</code> + <code>ObservedAspect</code> feeds Prometheus metrics (low-cardinality tags + Exemplars), OTel spans (<code>micrometer-tracing-bridge-otel</code>), and New Relic custom parameters.</li>
+        <li><strong>Testcontainers:</strong> Prefer real Docker MySQL/MongoDB via <code>@ServiceConnection</code> over H2 so Gap Locks and ESR indexes are truly tested.</li>
+        <li><strong>Container Ops:</strong> Use <code>layertools</code> multi-stage Dockerfiles, K8s <code>preStop</code> + <code>server.shutdown=graceful</code>, and AppCDS before jumping to GraalVM Native.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="spring-security.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">08 · Spring Security 6, JWT &amp; OAuth2</span>
+      </a>
+      <a href="jpa-hibernate-tuning.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">10 · Hibernate L1/L2 Cache, OSIV &amp; N+1</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 09 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

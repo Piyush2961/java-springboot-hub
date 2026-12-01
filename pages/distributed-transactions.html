@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Saga Pattern, Transactional Outbox, CDC &amp; Idempotency — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed" class="active">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#distributed">Distributed &amp; Cloud</a>
+      <span class="separator">›</span>
+      <span class="current">17 · Saga, Transactional Outbox, CDC &amp; Idempotency</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge distributed">Track 04 · Distributed &amp; Cloud</span>
+      <h1>Saga Pattern, Transactional Outbox, CDC &amp; API Idempotency</h1>
+      <p class="subtitle">
+        You cannot span a single ACID transaction across MySQL, MongoDB, Kafka, and external payment gateways. At the <strong>SDE-2 (4.5+ YoE)</strong> bar, you must explain why <strong>2PC/XA fails</strong>, eliminate the <strong>Dual-Write race</strong> using <strong>Transactional Outbox + Debezium CDC</strong> (or <code>FOR UPDATE SKIP LOCKED</code>), design <strong>Orchestrated Sagas</strong> with Pivot &amp; Compensating transactions, and build crash-safe <strong><code>Idempotency-Key</code> state machines</strong>.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="distributed-transactions">
+        <button type="button" class="listen-btn" data-lecture-listen="distributed-transactions">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 9m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="distributed-transactions" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="distributed-transactions">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="distributed-transactions">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: Why 2PC Fails & Dual-Write Problem -->
+    <section class="content-section">
+      <h2>🚫 1. Why 2PC / XA Fails &amp; The Dual-Write Problem</h2>
+      <p>
+        Two-Phase Commit (<strong>2PC / XA</strong>) tries to provide distributed ACID across multiple resources via a Prepare phase and a Commit phase. Across modern microservices, 2PC collapses for three reasons:
+      </p>
+      <ul>
+        <li><strong>Blocking &amp; Lock Contention:</strong> All participants hold exclusive row/table locks throughout network round-trips; if the Coordinator crashes between Phase 1 (Prepare) and Phase 2 (Commit), participants remain wedged indefinitely in an uncertain prepared state!</li>
+        <li><strong>Availability Collapse:</strong> Overall availability equals the product of every participant's uptime; one degraded downstream halts the entire workflow.</li>
+        <li><strong>Heterogeneous Ecosystems:</strong> Kafka brokers, MongoDB, Redis, and external HTTP PSPs (Cybersource, Checkout.com) do not speak XA two-phase protocols together.</li>
+      </ul>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 The Dual-Write Bug: <code>orderRepo.save(order); kafkaTemplate.send(...);</code></div>
+        <p>
+          Never update a database and publish to Kafka directly in the same method! If you commit MySQL first and Kafka throws a network timeout (or pod crashes 2ms later), your ledger records the order while downstream Fraud/Fulfillment services <strong>never hear about it</strong>! Conversely, if you publish to Kafka first and MySQL throws a constraint violation and rolls back, downstream services process a <strong>phantom order</strong> that does not exist!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 2: Transactional Outbox + Debezium CDC SVG -->
+    <section class="content-section">
+      <h2>📦 2. Transactional Outbox: Debezium CDC vs <code>SKIP LOCKED</code> Polling</h2>
+      <p>
+        The <strong>Transactional Outbox Pattern</strong> solves Dual-Writes by writing both the business entity AND the domain event into the <strong>same local ACID database transaction</strong>. An external asynchronous relay then guarantees At-Least-Once delivery to Kafka.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 780 315" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="8" width="764" height="299" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="390" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">TRANSACTIONAL OUTBOX: ATOMIC DB COMMIT → CDC / SKIP LOCKED → IDEMPOTENT CONSUMER</text>
+
+            <!-- Service -->
+            <rect x="24" y="88" width="136" height="122" rx="8" fill="var(--surface)" stroke="var(--action)" stroke-width="1.5"/>
+            <text x="92" y="112" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">Order Service</text>
+            <text x="92" y="135" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">@Transactional</text>
+            <rect x="36" y="152" width="112" height="44" rx="5" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="92" y="170" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="10">Single Local ACID</text>
+            <text x="92" y="186" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="10">DB Transaction</text>
+
+            <!-- MySQL -->
+            <rect x="192" y="64" width="176" height="172" rx="8" fill="var(--surface)" stroke="var(--success)" stroke-width="1.5"/>
+            <text x="280" y="86" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">MySQL InnoDB</text>
+            <rect x="206" y="98" width="148" height="40" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="280" y="115" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10">1. INSERT orders</text>
+            <text x="280" y="130" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9">status = PENDING</text>
+
+            <rect x="206" y="146" width="148" height="44" rx="5" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="280" y="164" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">2. INSERT outbox_events</text>
+            <text x="280" y="180" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9">event_id, payload, topic</text>
+
+            <rect x="206" y="198" width="148" height="28" rx="4" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="280" y="216" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="9.5">InnoDB Binlog (Row)</text>
+
+            <!-- Relay Options -->
+            <rect x="400" y="64" width="172" height="80" rx="8" fill="var(--surface)" stroke="var(--distributed)" stroke-width="1.5"/>
+            <text x="486" y="86" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Option A: Debezium CDC</text>
+            <text x="486" y="106" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">Tails MySQL Binlog</text>
+            <text x="486" y="122" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Zero DB polling · &lt;50ms lag</text>
+
+            <rect x="400" y="156" width="172" height="80" rx="8" fill="var(--surface)" stroke="var(--data)" stroke-width="1.5"/>
+            <text x="486" y="178" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Option B: Poller Relay</text>
+            <text x="486" y="198" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">FOR UPDATE SKIP LOCKED</text>
+            <text x="486" y="216" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Multi-pod safe · LIMIT 100</text>
+
+            <!-- Kafka + Consumer -->
+            <rect x="604" y="64" width="152" height="76" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="680" y="92" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">Apache Kafka</text>
+            <text x="680" y="112" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9.5">At-Least-Once</text>
+            <text x="680" y="127" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9.5">Key = aggregate_id</text>
+
+            <rect x="604" y="160" width="152" height="76" rx="8" fill="var(--success-tint)" stroke="var(--success-border)" stroke-width="1.5"/>
+            <text x="680" y="186" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Idempotent</text>
+            <text x="680" y="202" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Consumer</text>
+            <text x="680" y="221" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">PK(event_id) dedup</text>
+
+            <!-- Arrows -->
+            <path d="M 160 148 L 184 148" stroke="var(--action)" stroke-width="1.6" marker-end="url(#o-arr)"/>
+            <path d="M 354 212 L 394 114" stroke="var(--distributed)" stroke-width="1.6" marker-end="url(#o-arr)"/>
+            <path d="M 354 170 L 394 196" stroke="var(--data)" stroke-width="1.6" marker-end="url(#o-arr)"/>
+            <path d="M 572 102 L 596 102" stroke="var(--distributed)" stroke-width="1.6" marker-end="url(#o-arr)"/>
+            <path d="M 572 196 L 596 118" stroke="var(--data)" stroke-width="1.6" marker-end="url(#o-arr)"/>
+            <path d="M 680 140 L 680 153" stroke="var(--success)" stroke-width="1.6" marker-end="url(#o-arr)"/>
+
+            <rect x="24" y="252" width="732" height="40" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="390" y="276" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10.5">Why Polling LIMIT 100 WITHOUT SKIP LOCKED breaks: 4 K8s pods grab the exact same 100 rows &amp; double-publish or deadlock!</text>
+
+            <defs>
+              <marker id="o-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ink-secondary)"/>
+              </marker>
+            </defs>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Eliminating Dual-Writes via Transactional Outbox, Debezium CDC vs SKIP LOCKED polling, and Idempotent Consumer dedup.</div>
+      </div>
+
+      <ul>
+        <li><strong>Debezium MySQL Binlog CDC (Preferred at Scale):</strong> Reads InnoDB's sequential binary log asynchronously via Kafka Connect Outbox Event Router SMT. Zero periodic SQL <code>SELECT</code> load on the primary DB, sub-100ms publish latency, preserves strict transaction commit order!</li>
+        <li><strong>Polling Relay with <code>FOR UPDATE SKIP LOCKED</code>:</strong> If you cannot deploy Debezium yet, poll with <code>SELECT * FROM outbox_events WHERE status = 'PENDING' ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED</code>. Why is <code>SKIP LOCKED</code> mandatory? Plain <code>LIMIT 100</code> across 4 pods causes all 4 pods to fetch rows <code>1..100</code> simultaneously and publish duplicates (while plain <code>FOR UPDATE</code> stalls Pods 2–4 waiting on Pod 1's lock!). With <code>SKIP LOCKED</code>, Pod 1 locks <code>1..100</code> while Pod 2 immediately locks <code>101..200</code> concurrently!</li>
+      </ul>
+    </section>
+
+    <!-- Section 3: Saga Pattern -->
+    <section class="content-section">
+      <h2>🎭 3. Saga Pattern: Choreography vs Orchestration &amp; Pivot Transactions</h2>
+      <p>
+        A <strong>Saga</strong> breaks a long-running business flow into sequential <strong>local ACID transactions</strong>. Remember: Sagas achieve <strong>ACD (No Isolation!)</strong>—intermediate states like <code>PENDING_CAPTURE</code> are visible to concurrent reads, requiring <em>Semantic Locks</em> (e.g., holding wallet funds in <code>RESERVED</code> state until capture/release).
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>Choreography (Event-Driven)</th>
+            <th>Orchestration (Coordinator / Temporal)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Mechanism</strong></td>
+            <td>Services emit domain events to Kafka; peers react independently.</td>
+            <td>Central Orchestrator state machine sends commands &amp; handles replies.</td>
+          </tr>
+          <tr>
+            <td><strong>Best For</strong></td>
+            <td>Simple <strong>2–3 hop</strong> flows with minimal conditional branching.</td>
+            <td>Complex <strong>4+ step</strong> Payment/KYC pipelines requiring explicit timeouts &amp; rollbacks.</td>
+          </tr>
+          <tr>
+            <td><strong>Failure Mode</strong></td>
+            <td>Cyclic event loops, business flow scattered across 6 repos, hard to trace stuck orders.</td>
+            <td>Risk of creating a "God Orchestrator" if domain logic leaks into the coordinator.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Classifying Every Step: Compensable, Pivot &amp; Retryable</h3>
+      <ul>
+        <li><strong>Compensable Transactions (Pre-Pivot):</strong> Reversible via explicit semantic undo actions in reverse order (e.g., <code>ReserveWallet</code> &harr; <code>ReleaseWalletHold</code>, <code>ReserveInventory</code> &harr; <code>ReleaseInventory</code>). Compensations MUST be idempotent and retryable!</li>
+        <li><strong>Pivot Transaction (Point of No Return):</strong> Once the Pivot succeeds, the Saga <strong>cannot abort</strong>—it must drive forward to completion! Example: external PSP <code>CaptureCardPayment</code> or committing final double-entry ledger settlement.</li>
+        <li><strong>Retryable Transactions (Post-Pivot):</strong> Steps after the pivot guaranteed to succeed eventually via idempotent retries + DLT (e.g., <code>MarkOrderConfirmed</code>, <code>AwardLoyaltyPoints</code>, <code>SendReceiptEmail</code>).</li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Orchestrated Payment Saga State Machine + Atomic Outbox</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@Service</span>
+<span class="kw">public class</span> <span class="type">CheckoutSagaOrchestrator</span> {
+
+    <span class="kw">private final</span> <span class="type">SagaInstanceRepository</span> sagaRepo;
+    <span class="kw">private final</span> <span class="type">OutboxEventRepository</span> outboxRepo;
+
+    <span class="kw">@Transactional</span>
+    <span class="kw">public void</span> <span class="fn">onWalletReserved</span>(<span class="type">WalletReservedReply</span> reply) {
+        <span class="type">SagaInstance</span> saga = sagaRepo.<span class="fn">findByIdForUpdate</span>(reply.<span class="fn">sagaId</span>());
+        <span class="kw">if</span> (saga.<span class="fn">getState</span>() != <span class="type">SagaState</span>.AWAITING_WALLET) <span class="kw">return</span>; <span class="comment">// Idempotent guard!</span>
+
+        <span class="kw">if</span> (reply.<span class="fn">success</span>()) {
+            saga.<span class="fn">transitionTo</span>(<span class="type">SagaState</span>.AWAITING_PSP_CAPTURE); <span class="comment">// Pivot Transaction next!</span>
+            outboxRepo.<span class="fn">save</span>(<span class="type">OutboxEvent</span>.<span class="fn">command</span>(<span class="str">"psp.capture.cmd"</span>, saga.<span class="fn">getOrderId</span>(), reply.<span class="fn">amount</span>()));
+        } <span class="kw">else</span> {
+            saga.<span class="fn">transitionTo</span>(<span class="type">SagaState</span>.FAILED_COMPENSATED);
+        }
+        sagaRepo.<span class="fn">save</span>(saga);
+    }
+
+    <span class="kw">@Transactional</span>
+    <span class="kw">public void</span> <span class="fn">onPspCaptureResult</span>(<span class="type">PspCaptureReply</span> reply) {
+        <span class="type">SagaInstance</span> saga = sagaRepo.<span class="fn">findByIdForUpdate</span>(reply.<span class="fn">sagaId</span>());
+        <span class="kw">if</span> (saga.<span class="fn">getState</span>() != <span class="type">SagaState</span>.AWAITING_PSP_CAPTURE) <span class="kw">return</span>;
+
+        <span class="kw">if</span> (reply.<span class="fn">success</span>()) {
+            <span class="comment">// Pivot succeeded: drive forward with Retryable steps (never compensate!)</span>
+            saga.<span class="fn">transitionTo</span>(<span class="type">SagaState</span>.COMPLETED);
+            outboxRepo.<span class="fn">save</span>(<span class="type">OutboxEvent</span>.<span class="fn">command</span>(<span class="str">"order.mark_paid.cmd"</span>, saga.<span class="fn">getOrderId</span>(), <span class="kw">null</span>));
+        } <span class="kw">else</span> {
+            <span class="comment">// Pivot failed: trigger reverse Compensating Transaction for Wallet Hold</span>
+            saga.<span class="fn">transitionTo</span>(<span class="type">SagaState</span>.COMPENSATING_WALLET);
+            outboxRepo.<span class="fn">save</span>(<span class="type">OutboxEvent</span>.<span class="fn">command</span>(<span class="str">"wallet.release_hold.cmd"</span>, saga.<span class="fn">getOrderId</span>(), reply.<span class="fn">amount</span>()));
+        }
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 4: End-to-End API Idempotency -->
+    <section class="content-section">
+      <h2>🔑 4. End-to-End API Idempotency (Handling Timeout After Charge)</h2>
+      <p>
+        Suppose a mobile user taps <strong>Pay $250</strong>, your Spring Boot API charges Checkout.com, and a tunnel cellular drop kills the HTTP response before reaching the client. The client retries <code>POST /v1/payments</code> with the same <code>Idempotency-Key</code>. Without a crash-safe DB state machine, you double-charge the customer!
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">SQL + Java — Stripe-Grade Idempotency-Key State Machine</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">-- Schema enforces uniqueness atomically at DB level across all K8s pods</span>
+<span class="kw">CREATE TABLE</span> idempotency_keys (
+    id              <span class="type">BIGINT AUTO_INCREMENT PRIMARY KEY</span>,
+    merchant_id     <span class="type">VARCHAR</span>(<span class="num">64</span>)  <span class="kw">NOT NULL</span>,
+    idem_key        <span class="type">VARCHAR</span>(<span class="num">128</span>) <span class="kw">NOT NULL</span>,
+    request_hash    <span class="type">CHAR</span>(<span class="num">64</span>)     <span class="kw">NOT NULL</span>, <span class="comment">-- SHA-256 of canonical body</span>
+    status          <span class="type">ENUM</span>(<span class="str">'PROCESSING'</span>, <span class="str">'SUCCESS'</span>, <span class="str">'FAILED'</span>) <span class="kw">NOT NULL</span>,
+    http_status     <span class="type">INT</span>,
+    response_body   <span class="type">JSON</span>,
+    locked_at       <span class="type">TIMESTAMP(3)</span> <span class="kw">NOT NULL</span>,
+    expires_at      <span class="type">TIMESTAMP(3)</span> <span class="kw">NOT NULL</span>,
+    <span class="kw">UNIQUE KEY</span> uk_merchant_idem (merchant_id, idem_key)
+);</pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — INSERT-First Concurrency Guard (409 / 422 / Cached Replay)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">public</span> <span class="type">ResponseEntity</span>&lt;<span class="type">String</span>&gt; <span class="fn">executeIdempotentPayment</span>(<span class="type">String</span> merchantId, <span class="type">String</span> idemKey, <span class="type">ChargeRequest</span> req) {
+    <span class="type">String</span> payloadHash = <span class="fn">sha256</span>(req);
+
+    <span class="kw">try</span> {
+        <span class="comment">// Step 1: Atomic claim in its OWN short transaction (NEVER wrap PSP HTTP call in DB txn!)</span>
+        idemRepo.<span class="fn">insertProcessing</span>(merchantId, idemKey, payloadHash);
+    } <span class="kw">catch</span> (<span class="type">DataIntegrityViolationException</span> duplicate) {
+        <span class="type">IdempotencyRecord</span> existing = idemRepo.<span class="fn">findByMerchantAndKey</span>(merchantId, idemKey);
+
+        <span class="comment">// Guard A: Same key reused with DIFFERENT amount/currency =&gt; 422 Unprocessable!</span>
+        <span class="kw">if</span> (!existing.<span class="fn">requestHash</span>().<span class="fn">equals</span>(payloadHash)) {
+            <span class="kw">return</span> <span class="type">ResponseEntity</span>.<span class="fn">unprocessableEntity</span>().<span class="fn">body</span>(<span class="str">"Idempotency key payload mismatch"</span>);
+        }
+        <span class="comment">// Guard B: First request still calling external PSP =&gt; 409 Conflict (ask client to retry)</span>
+        <span class="kw">if</span> (existing.<span class="fn">status</span>() == <span class="type">Status</span>.PROCESSING) {
+            <span class="kw">return</span> <span class="type">ResponseEntity</span>.<span class="fn">status</span>(<span class="num">409</span>).<span class="fn">header</span>(<span class="str">"Retry-After"</span>, <span class="str">"2"</span>).<span class="fn">body</span>(<span class="str">"Request in progress"</span>);
+        }
+        <span class="comment">// Guard C: Already completed =&gt; Replay exact stored HTTP status &amp; JSON body without charging PSP!</span>
+        <span class="kw">return</span> <span class="type">ResponseEntity</span>.<span class="fn">status</span>(existing.<span class="fn">httpStatus</span>()).<span class="fn">body</span>(existing.<span class="fn">responseBody</span>());
+    }
+
+    <span class="comment">// Step 2: Call PSP OUTSIDE DB transaction, passing idemKey downstream too!</span>
+    <span class="type">PspResponse</span> pspRes = pspClient.<span class="fn">charge</span>(req, idemKey);
+    idemRepo.<span class="fn">markSuccess</span>(merchantId, idemKey, <span class="num">200</span>, pspRes.<span class="fn">toJson</span>());
+    <span class="kw">return</span> <span class="type">ResponseEntity</span>.<span class="fn">ok</span>(pspRes.<span class="fn">toJson</span>());
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 5: Worst-Case Interview Questions -->
+    <section class="content-section">
+      <h2>🎯 5. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: In the Outbox pattern, what happens if a pod crashes AFTER inserting <code>PROCESSING</code> in <code>idempotency_keys</code> and calling the PSP, BEFORE updating status to <code>SUCCESS</code>?</div>
+          <div class="answer">
+            If the row stays stuck in <code>PROCESSING</code> forever, all future client retries receive <code>409 Conflict</code> forever! Fix: track <code>locked_at</code> timestamp. When a subsequent retry sees <code>PROCESSING</code> older than a stale-lease threshold (e.g., <code>&gt; 90 seconds</code>), a recovery path queries the downstream PSP's <code>GET /payments?idempotency_key=...</code> endpoint first to verify whether the charge actually succeeded, updates <code>idempotency_keys</code> atomically, and never blindly re-charges!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: Why shouldn't you execute the external PSP HTTP call inside the same Spring <code>@Transactional</code> method that inserts into <code>idempotency_keys</code>?</div>
+          <div class="answer">
+            Two disasters occur: (1) Holding a HikariCP database connection open while waiting 2–10 seconds on a slow external PSP HTTP call exhausts your database connection pool across all API traffic! (2) Until the DB transaction commits, concurrent retries won't even see the row (under <code>READ COMMITTED</code>) or will block inside InnoDB lock waits instead of returning a fast <code>409 Conflict</code>! Always commit the <code>PROCESSING</code> row in its own tiny sub-millisecond transaction first.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: What happens if a Saga's Compensating Transaction (like <code>ReleaseWalletHold</code>) fails due to a transient DB outage?</div>
+          <div class="answer">
+            Because Sagas cannot roll back using database undo logs, Compensating Transactions must obey the <strong>backward-recovery invariant</strong>: they MUST be retryable infinitely with exponential backoff (via Kafka DLT/alerting or Orchestrator retry timer) AND strictly idempotent! Also monitor stuck compensations via SLO alerts so an operator or reconciliation job resolves permanent poison failures without leaving customer funds locked.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: How do you prevent the <code>outbox_events</code> table from growing to 500GB and slowing down MySQL?</div>
+          <div class="answer">
+            With <strong>Debezium CDC</strong>, you can actually <code>DELETE</code> the outbox row immediately (or update/delete inside the same transaction via Debezium's tombstoned log tailing—since Debezium reads the <em>Binlog</em>, it captures the <code>INSERT</code> event even if you purge rows right after, or use Debezium's <code>drop.tombstones</code> + scheduled partition drops!). With a <strong>Polling Relay</strong>, partition <code>outbox_events</code> by day (<code>PARTITION BY RANGE</code>) and execute instant O(1) <code>ALTER TABLE ... DROP PARTITION</code> instead of heavy row-by-row <code>DELETE</code> scans that fragment InnoDB B+Trees!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Distributed Transactions &amp; Idempotency</h3>
+      <ul>
+        <li><strong>Avoid 2PC &amp; Dual-Writes:</strong> Never call <code>db.save()</code> + <code>kafkaTemplate.send()</code> directly—write business state + <code>outbox_events</code> inside one local ACID DB transaction.</li>
+        <li><strong>Outbox Relay:</strong> Prefer <strong>Debezium Binlog CDC</strong> (zero polling overhead); if polling with multiple pods, strictly require <code>FOR UPDATE SKIP LOCKED</code>.</li>
+        <li><strong>Sagas:</strong> Choreography for simple 2–3 step flows; Orchestration for complex multi-step payments with explicit Compensable, <strong>Pivot</strong>, and Retryable steps.</li>
+        <li><strong>Idempotency Keys:</strong> Claim <code>PROCESSING</code> row via DB <code>UNIQUE KEY</code> outside PSP HTTP call; return <code>409</code> on concurrent active retry, <code>422</code> on SHA-256 payload mismatch, and cached replay on <code>SUCCESS</code>.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="redis-caching-locks.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">16 · Redis Internals, Locks &amp; Rate Limiters</span>
+      </a>
+      <a href="java-cloud-azure-k8s.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">18 · Azure Key Vault, Blob SAS &amp; K8s Tuning</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 17 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Producer-Consumer, Custom ThreadPool &amp; Deadlock Fix — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding" class="active">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#coding">Live Coding</a>
+      <span class="separator">›</span>
+      <span class="current">19 · Producer-Consumer, Custom ThreadPool &amp; Deadlock Fix</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge coding">Track 05 · Live Coding</span>
+      <h1>Producer-Consumer, Custom ThreadPool &amp; Deadlock Fix</h1>
+      <p class="subtitle">
+        Concurrency live-coding rounds test far more than <code>synchronized</code> syntax—interviewers watch for <strong>spurious wakeup loops</strong>, <strong>shutdown-vs-submit race conditions</strong>, deterministic <strong>deadlock breaking</strong>, and <strong>lock-free CAS state transitions</strong>. Every Java 21 implementation below is production-hardened and zero-bug compilable.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="coding-concurrency">
+        <button type="button" class="listen-btn" data-lecture-listen="coding-concurrency">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 10m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="coding-concurrency" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="coding-concurrency">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="coding-concurrency">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: Problem 1 -->
+    <section class="content-section">
+      <h2>🔄 1. Problem 1: Bounded Blocking Queue &amp; Producer-Consumer</h2>
+      <p>
+        Start by demonstrating you know the idiomatic JDK solution (<code>ArrayBlockingQueue</code>), then immediately pivot when the interviewer asks you to <strong>implement the bounded queue from scratch</strong> using <code>ReentrantLock</code> and separate <code>Condition</code> queues.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 270" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="250" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">BOUNDED BLOCKING QUEUE — DUAL CONDITION WAIT SETS</text>
+
+            <rect x="28" y="64" width="146" height="110" rx="8" fill="var(--surface)" stroke="var(--coding)" stroke-width="1.5"/>
+            <text x="101" y="88" text-anchor="middle" fill="var(--coding)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">PRODUCERS</text>
+            <text x="101" y="112" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10.5">put(item)</text>
+            <rect x="42" y="128" width="118" height="32" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="101" y="148" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="10">while(full) notFull.await()</text>
+
+            <rect x="218" y="54" width="324" height="144" rx="8" fill="var(--surface)" stroke="var(--action)" stroke-width="1.5"/>
+            <text x="380" y="76" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">ReentrantLock + Circular Buffer items[N]</text>
+            <rect x="238" y="92" width="66" height="44" rx="4" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="271" y="118" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5">[0] takeIdx</text>
+            <rect x="310" y="92" width="66" height="44" rx="4" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="343" y="118" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5">[1] item</text>
+            <rect x="382" y="92" width="66" height="44" rx="4" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="415" y="118" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="10.5">[2] putIdx</text>
+            <rect x="454" y="92" width="66" height="44" rx="4" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="487" y="118" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="10.5">[3] null</text>
+            <text x="380" y="160" text-anchor="middle" fill="var(--success)" font-family="Inter, sans-serif" font-size="10.5">put() signals notEmpty · take() signals notFull</text>
+            <text x="380" y="180" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9.5">Zero wasted Producer-waking-Producer thundering herds</text>
+
+            <rect x="586" y="64" width="146" height="110" rx="8" fill="var(--surface)" stroke="var(--spring)" stroke-width="1.5"/>
+            <text x="659" y="88" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">CONSUMERS</text>
+            <text x="659" y="112" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10.5">take() -&gt; T</text>
+            <rect x="600" y="128" width="118" height="32" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="659" y="148" text-anchor="middle" fill="var(--info)" font-family="JetBrains Mono, monospace" font-size="10">while(empty) notEmpty.await()</text>
+
+            <path d="M174 118 L214 118" stroke="var(--coding)" stroke-width="2" stroke-linecap="round"/>
+            <path d="M542 118 L582 118" stroke="var(--spring)" stroke-width="2" stroke-linecap="round"/>
+
+            <rect x="28" y="212" width="704" height="34" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="380" y="233" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="11">Edge Cases: reject null items (Objects.requireNonNull) · clear items[takeIndex] = null on dequeue · use while() guard</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Separate Condition wait queues isolate Producers and Consumers cleanly under a single ReentrantLock.</div>
+      </div>
+
+      <h3>Part A — Idiomatic JDK Approach (<code>ArrayBlockingQueue</code>)</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — Production Producer-Consumer via ArrayBlockingQueue</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.concurrent.*;
+
+<span class="kw">public</span> <span class="kw">class</span> <span class="type">IdiomaticProducerConsumer</span> {
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">final</span> <span class="type">String</span> <span class="type">POISON_PILL</span> = <span class="str">"__SHUTDOWN__"</span>;
+
+    <span class="kw">public</span> <span class="kw">static</span> <span class="kw">void</span> <span class="fn">main</span>(<span class="type">String</span>[] args) <span class="kw">throws</span> <span class="type">InterruptedException</span> {
+        <span class="comment">// Bounded queue provides automatic backpressure when consumers lag</span>
+        <span class="type">BlockingQueue</span>&lt;<span class="type">String</span>&gt; queue = <span class="kw">new</span> <span class="type">ArrayBlockingQueue</span>&lt;&gt;(<span class="num">16</span>);
+
+        <span class="type">Thread</span> producer = <span class="type">Thread</span>.<span class="fn">ofPlatform</span>().<span class="fn">name</span>(<span class="str">"producer-1"</span>).<span class="fn">start</span>(() -&gt; {
+            <span class="kw">try</span> {
+                <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">1</span>; i &lt;= <span class="num">10</span>; i++) {
+                    queue.<span class="fn">put</span>(<span class="str">"order-event-"</span> + i); <span class="comment">// Blocks when full</span>
+                }
+                queue.<span class="fn">put</span>(<span class="type">POISON_PILL</span>);
+            } <span class="kw">catch</span> (<span class="type">InterruptedException</span> e) {
+                <span class="type">Thread</span>.<span class="fn">currentThread</span>().<span class="fn">interrupt</span>(); <span class="comment">// Restore interrupt status!</span>
+            }
+        });
+
+        <span class="type">Thread</span> consumer = <span class="type">Thread</span>.<span class="fn">ofPlatform</span>().<span class="fn">name</span>(<span class="str">"consumer-1"</span>).<span class="fn">start</span>(() -&gt; {
+            <span class="kw">try</span> {
+                <span class="kw">while</span> (<span class="kw">true</span>) {
+                    <span class="type">String</span> event = queue.<span class="fn">take</span>(); <span class="comment">// Blocks when empty</span>
+                    <span class="kw">if</span> (<span class="type">POISON_PILL</span>.<span class="fn">equals</span>(event)) {
+                        <span class="kw">break</span>;
+                    }
+                    <span class="fn">process</span>(event);
+                }
+            } <span class="kw">catch</span> (<span class="type">InterruptedException</span> e) {
+                <span class="type">Thread</span>.<span class="fn">currentThread</span>().<span class="fn">interrupt</span>();
+            }
+        });
+
+        producer.<span class="fn">join</span>();
+        consumer.<span class="fn">join</span>();
+    }
+
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">void</span> <span class="fn">process</span>(<span class="type">String</span> event) {
+        <span class="type">System</span>.out.<span class="fn">println</span>(<span class="str">"Processed: "</span> + event);
+    }
+}</pre>
+      </div>
+
+      <h3>Part B — From Scratch (<code>ReentrantLock</code> + Dual <code>Condition</code>s)</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — BoundedBlockingQueue.java (From Scratch)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.<span class="type">Objects</span>;
+<span class="kw">import</span> java.util.concurrent.<span class="type">TimeUnit</span>;
+<span class="kw">import</span> java.util.concurrent.locks.<span class="type">Condition</span>;
+<span class="kw">import</span> java.util.concurrent.locks.<span class="type">ReentrantLock</span>;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">BoundedBlockingQueue</span>&lt;<span class="type">T</span>&gt; {
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Object</span>[] items;
+    <span class="kw">private</span> <span class="kw">int</span> putIndex = <span class="num">0</span>;
+    <span class="kw">private</span> <span class="kw">int</span> takeIndex = <span class="num">0</span>;
+    <span class="kw">private</span> <span class="kw">int</span> count = <span class="num">0</span>;
+
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">ReentrantLock</span> lock = <span class="kw">new</span> <span class="type">ReentrantLock</span>(<span class="kw">false</span>); <span class="comment">// Non-fair = higher throughput</span>
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Condition</span> notFull = lock.<span class="fn">newCondition</span>();
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Condition</span> notEmpty = lock.<span class="fn">newCondition</span>();
+
+    <span class="kw">public</span> <span class="type">BoundedBlockingQueue</span>(<span class="kw">int</span> capacity) {
+        <span class="kw">if</span> (capacity &lt;= <span class="num">0</span>) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Capacity must be &gt; 0"</span>);
+        }
+        <span class="kw">this</span>.items = <span class="kw">new</span> <span class="type">Object</span>[capacity];
+    }
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">put</span>(<span class="type">T</span> item) <span class="kw">throws</span> <span class="type">InterruptedException</span> {
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(item, <span class="str">"Null elements are not allowed"</span>);
+        lock.<span class="fn">lockInterruptibly</span>();
+        <span class="kw">try</span> {
+            <span class="comment">// ALWAYS use while (not if) to guard against spurious &amp; stolen wakeups</span>
+            <span class="kw">while</span> (count == items.length) {
+                notFull.<span class="fn">await</span>();
+            }
+            items[putIndex] = item;
+            putIndex = (putIndex + <span class="num">1</span>) % items.length;
+            count++;
+            notEmpty.<span class="fn">signalAll</span>(); <span class="comment">// Wake waiting consumers cleanly</span>
+        } <span class="kw">finally</span> {
+            lock.<span class="fn">unlock</span>();
+        }
+    }
+
+    <span class="type">@SuppressWarnings</span>(<span class="str">"unchecked"</span>)
+    <span class="kw">public</span> <span class="type">T</span> <span class="fn">take</span>() <span class="kw">throws</span> <span class="type">InterruptedException</span> {
+        lock.<span class="fn">lockInterruptibly</span>();
+        <span class="kw">try</span> {
+            <span class="kw">while</span> (count == <span class="num">0</span>) {
+                notEmpty.<span class="fn">await</span>();
+            }
+            <span class="type">T</span> item = (<span class="type">T</span>) items[takeIndex];
+            items[takeIndex] = <span class="kw">null</span>; <span class="comment">// Clear reference so GC can reclaim item!</span>
+            takeIndex = (takeIndex + <span class="num">1</span>) % items.length;
+            count--;
+            notFull.<span class="fn">signalAll</span>(); <span class="comment">// Wake waiting producers cleanly</span>
+            <span class="kw">return</span> item;
+        } <span class="kw">finally</span> {
+            lock.<span class="fn">unlock</span>();
+        }
+    }
+
+    <span class="kw">public</span> <span class="kw">boolean</span> <span class="fn">offer</span>(<span class="type">T</span> item, <span class="kw">long</span> timeout, <span class="type">TimeUnit</span> unit) <span class="kw">throws</span> <span class="type">InterruptedException</span> {
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(item, <span class="str">"Null elements are not allowed"</span>);
+        <span class="kw">long</span> nanosRemaining = unit.<span class="fn">toNanos</span>(timeout);
+        lock.<span class="fn">lockInterruptibly</span>();
+        <span class="kw">try</span> {
+            <span class="kw">while</span> (count == items.length) {
+                <span class="kw">if</span> (nanosRemaining &lt;= <span class="num">0L</span>) {
+                    <span class="kw">return</span> <span class="kw">false</span>;
+                }
+                nanosRemaining = notFull.<span class="fn">awaitNanos</span>(nanosRemaining);
+            }
+            items[putIndex] = item;
+            putIndex = (putIndex + <span class="num">1</span>) % items.length;
+            count++;
+            notEmpty.<span class="fn">signalAll</span>();
+            <span class="kw">return</span> <span class="kw">true</span>;
+        } <span class="kw">finally</span> {
+            lock.<span class="fn">unlock</span>();
+        }
+    }
+
+    <span class="kw">public</span> <span class="kw">int</span> <span class="fn">size</span>() {
+        lock.<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            <span class="kw">return</span> count;
+        } <span class="kw">finally</span> {
+            lock.<span class="fn">unlock</span>();
+        }
+    }
+}</pre>
+      </div>
+
+      <div class="info-box warning">
+        <div class="box-title">⚠️ Critical Edge Cases Interviewers Watch For</div>
+        <ul>
+          <li><strong>Why <code>while</code> instead of <code>if</code>:</strong> OS/JVM threads can wake spuriously without a signal, AND between <code>signalAll()</code> and re-acquiring the lock, another waiting producer/consumer might steal the newly freed slot. Always re-check the predicate inside <code>while</code>!</li>
+          <li><strong>Why <code>signalAll()</code> on dual Conditions:</strong> Dual <code>Condition</code> objects already partition producers (<code>notFull</code>) from consumers (<code>notEmpty</code>). Using <code>signalAll()</code> avoids a subtle lost-wakeup bug if a signaled thread gets interrupted concurrently right before waking.</li>
+          <li><strong>GC Loitering Prevention:</strong> Setting <code>items[takeIndex] = null</code> ensures consumed objects do not stay reachable inside the backing array.</li>
+          <li><strong>Null Rejection:</strong> Blocking queues reject <code>null</code> because <code>poll()</code> returns <code>null</code> to signal an empty queue.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Section 2: Problem 2 -->
+    <section class="content-section">
+      <h2>⚙️ 2. Problem 2: Custom <code>ThreadPoolExecutor</code> From Scratch</h2>
+      <p>
+        Writing a fixed worker pool reveals whether you understand lifecycle concurrency: what happens when Thread A submits a task <strong>at the exact microsecond</strong> Thread B invokes <code>shutdown()</code>, or when a worker throws a <code>RuntimeException</code>?
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — CustomThreadPool.java (Bounded Queue + Callable Future + Graceful Shutdown)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.*;
+<span class="kw">import</span> java.util.concurrent.*;
+<span class="kw">import</span> java.util.concurrent.atomic.<span class="type">AtomicBoolean</span>;
+<span class="kw">import</span> java.util.concurrent.locks.<span class="type">ReentrantLock</span>;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">CustomThreadPool</span> {
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">BlockingQueue</span>&lt;<span class="type">Runnable</span>&gt; taskQueue;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">List</span>&lt;<span class="type">Worker</span>&gt; workers;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">AtomicBoolean</span> isShutdown = <span class="kw">new</span> <span class="type">AtomicBoolean</span>(<span class="kw">false</span>);
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">ReentrantLock</span> lifecycleLock = <span class="kw">new</span> <span class="type">ReentrantLock</span>();
+
+    <span class="kw">public</span> <span class="type">CustomThreadPool</span>(<span class="kw">int</span> poolSize, <span class="kw">int</span> queueCapacity) {
+        <span class="kw">if</span> (poolSize &lt;= <span class="num">0</span> || queueCapacity &lt;= <span class="num">0</span>) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"poolSize and queueCapacity must be &gt; 0"</span>);
+        }
+        <span class="kw">this</span>.taskQueue = <span class="kw">new</span> <span class="type">ArrayBlockingQueue</span>&lt;&gt;(queueCapacity);
+        <span class="kw">this</span>.workers = <span class="kw">new</span> <span class="type">ArrayList</span>&lt;&gt;(poolSize);
+        <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; poolSize; i++) {
+            <span class="type">Worker</span> worker = <span class="kw">new</span> <span class="type">Worker</span>(<span class="str">"custom-worker-"</span> + i);
+            workers.<span class="fn">add</span>(worker);
+            worker.<span class="fn">start</span>();
+        }
+    }
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">execute</span>(<span class="type">Runnable</span> task) {
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(task, <span class="str">"Task must not be null"</span>);
+        <span class="comment">// Acquire lifecycleLock around non-blocking offer() to prevent execute-vs-shutdown orphan race</span>
+        lifecycleLock.<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            <span class="kw">if</span> (isShutdown.<span class="fn">get</span>()) {
+                <span class="kw">throw</span> <span class="kw">new</span> <span class="type">RejectedExecutionException</span>(<span class="str">"Pool is already shut down"</span>);
+            }
+            <span class="kw">if</span> (!taskQueue.<span class="fn">offer</span>(task)) {
+                <span class="kw">throw</span> <span class="kw">new</span> <span class="type">RejectedExecutionException</span>(<span class="str">"Task queue is full"</span>);
+            }
+        } <span class="kw">finally</span> {
+            lifecycleLock.<span class="fn">unlock</span>();
+        }
+    }
+
+    <span class="kw">public</span> &lt;<span class="type">T</span>&gt; <span class="type">CompletableFuture</span>&lt;<span class="type">T</span>&gt; <span class="fn">submit</span>(<span class="type">Callable</span>&lt;<span class="type">T</span>&gt; callable) {
+        <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(callable, <span class="str">"Callable must not be null"</span>);
+        <span class="type">CompletableFuture</span>&lt;<span class="type">T</span>&gt; future = <span class="kw">new</span> <span class="type">CompletableFuture</span>&lt;&gt;();
+        <span class="kw">try</span> {
+            <span class="fn">execute</span>(() -&gt; {
+                <span class="kw">try</span> {
+                    future.<span class="fn">complete</span>(callable.<span class="fn">call</span>());
+                } <span class="kw">catch</span> (<span class="type">Throwable</span> ex) {
+                    future.<span class="fn">completeExceptionally</span>(ex);
+                }
+            });
+        } <span class="kw">catch</span> (<span class="type">RejectedExecutionException</span> ex) {
+            future.<span class="fn">completeExceptionally</span>(ex);
+            <span class="kw">throw</span> ex;
+        }
+        <span class="kw">return</span> future;
+    }
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">shutdown</span>() {
+        lifecycleLock.<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            <span class="kw">if</span> (isShutdown.<span class="fn">compareAndSet</span>(<span class="kw">false</span>, <span class="kw">true</span>)) {
+                <span class="kw">for</span> (<span class="type">Worker</span> worker : workers) {
+                    worker.<span class="fn">interruptIfIdle</span>(); <span class="comment">// Wake workers blocked on take() so they drain &amp; exit</span>
+                }
+            }
+        } <span class="kw">finally</span> {
+            lifecycleLock.<span class="fn">unlock</span>();
+        }
+    }
+
+    <span class="kw">public</span> <span class="kw">boolean</span> <span class="fn">awaitTermination</span>(<span class="kw">long</span> timeout, <span class="type">TimeUnit</span> unit) <span class="kw">throws</span> <span class="type">InterruptedException</span> {
+        <span class="kw">long</span> deadlineNanos = <span class="type">System</span>.<span class="fn">nanoTime</span>() + unit.<span class="fn">toNanos</span>(timeout);
+        <span class="kw">for</span> (<span class="type">Worker</span> worker : workers) {
+            <span class="kw">long</span> remainingMillis = <span class="type">TimeUnit</span>.<span class="type">NANOSECONDS</span>.<span class="fn">toMillis</span>(deadlineNanos - <span class="type">System</span>.<span class="fn">nanoTime</span>());
+            <span class="kw">if</span> (remainingMillis &lt;= <span class="num">0L</span>) {
+                <span class="kw">return</span> workers.<span class="fn">stream</span>().<span class="fn">noneMatch</span>(<span class="type">Thread</span>::isAlive);
+            }
+            worker.<span class="fn">join</span>(remainingMillis);
+        }
+        <span class="kw">return</span> workers.<span class="fn">stream</span>().<span class="fn">noneMatch</span>(<span class="type">Thread</span>::isAlive);
+    }
+
+    <span class="kw">private</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">Worker</span> <span class="kw">extends</span> <span class="type">Thread</span> {
+        <span class="kw">private</span> <span class="kw">volatile</span> <span class="kw">boolean</span> idleOnQueue = <span class="kw">false</span>;
+
+        <span class="type">Worker</span>(<span class="type">String</span> name) {
+            <span class="kw">super</span>(name);
+        }
+
+        <span class="kw">void</span> <span class="fn">interruptIfIdle</span>() {
+            <span class="kw">if</span> (idleOnQueue) {
+                <span class="fn">interrupt</span>();
+            }
+        }
+
+        <span class="type">@Override</span>
+        <span class="kw">public</span> <span class="kw">void</span> <span class="fn">run</span>() {
+            <span class="kw">while</span> (<span class="kw">true</span>) {
+                <span class="type">Runnable</span> task;
+                <span class="kw">try</span> {
+                    <span class="kw">if</span> (isShutdown.<span class="fn">get</span>()) {
+                        task = taskQueue.<span class="fn">poll</span>(); <span class="comment">// Drain queued tasks without blocking</span>
+                        <span class="kw">if</span> (task == <span class="kw">null</span>) {
+                            <span class="kw">break</span>;
+                        }
+                    } <span class="kw">else</span> {
+                        idleOnQueue = <span class="kw">true</span>;
+                        <span class="kw">try</span> {
+                            task = taskQueue.<span class="fn">take</span>();
+                        } <span class="kw">finally</span> {
+                            idleOnQueue = <span class="kw">false</span>;
+                        }
+                    }
+                } <span class="kw">catch</span> (<span class="type">InterruptedException</span> e) {
+                    <span class="kw">if</span> (isShutdown.<span class="fn">get</span>() &amp;&amp; taskQueue.<span class="fn">isEmpty</span>()) {
+                        <span class="kw">break</span>;
+                    }
+                    <span class="kw">continue</span>; <span class="comment">// Loop to drain remaining queued tasks before exiting</span>
+                }
+                <span class="kw">try</span> {
+                    task.<span class="fn">run</span>();
+                } <span class="kw">catch</span> (<span class="type">Throwable</span> t) {
+                    <span class="comment">// Isolate task failure so worker thread stays healthy</span>
+                    <span class="type">System</span>.err.<span class="fn">println</span>(<span class="fn">getName</span>() + <span class="str">" caught task error: "</span> + t.<span class="fn">getMessage</span>());
+                }
+            }
+        }
+    }
+}</pre>
+      </div>
+
+      <div class="info-box tip">
+        <div class="box-title">💡 Production Edge-Case Notes for Custom Thread Pools</div>
+        <p>
+          <strong>1. Submit-vs-Shutdown Orphan Race:</strong> Checking <code>isShutdown.get()</code> without synchronization before <code>taskQueue.offer(task)</code> risks inserting a task after workers already noticed shutdown and exited. Wrapping the check + non-blocking <code>offer()</code> inside <code>lifecycleLock</code> keeps task acceptance and shutdown atomic.<br>
+          <strong>2. Graceful Drain vs <code>shutdownNow()</code>:</strong> On <code>shutdown()</code>, idle workers blocked on <code>take()</code> receive an interrupt only when idle, then switch to non-blocking <code>taskQueue.poll()</code> to drain remaining queued work cleanly before terminating.<br>
+          <strong>3. Worker Survival:</strong> Catching <code>Throwable</code> inside the worker loop prevents an uncaught task error from killing a pool thread silently, while <code>submit(Callable)</code> forwards the failure into <code>CompletableFuture.completeExceptionally(ex)</code>.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 3: Problem 3 -->
+    <section class="content-section">
+      <h2>🔀 3. Problem 3: Alternating Sequence (<code>Odd-Even</code> &amp; <code>ZeroEvenOdd</code>)</h2>
+      <p>
+        Coordination puzzles test two distinct synchronization styles: shared-state predicates (<code>ReentrantLock</code> + <code>Condition</code>) versus stateless permit handoffs (<code>Semaphore</code>).
+      </p>
+
+      <h3>Approach A — Odd-Even Printer with <code>ReentrantLock</code> + <code>Condition</code></h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — OddEvenPrinter.java</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.concurrent.locks.<span class="type">Condition</span>;
+<span class="kw">import</span> java.util.concurrent.locks.<span class="type">ReentrantLock</span>;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">OddEvenPrinter</span> {
+    <span class="kw">private</span> <span class="kw">final</span> <span class="kw">int</span> max;
+    <span class="kw">private</span> <span class="kw">int</span> current = <span class="num">1</span>;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">ReentrantLock</span> lock = <span class="kw">new</span> <span class="type">ReentrantLock</span>();
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Condition</span> turnChanged = lock.<span class="fn">newCondition</span>();
+
+    <span class="kw">public</span> <span class="type">OddEvenPrinter</span>(<span class="kw">int</span> max) {
+        <span class="kw">this</span>.max = max;
+    }
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">printOdd</span>() { <span class="fn">printMatching</span>(<span class="kw">true</span>); }
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">printEven</span>() { <span class="fn">printMatching</span>(<span class="kw">false</span>); }
+
+    <span class="kw">private</span> <span class="kw">void</span> <span class="fn">printMatching</span>(<span class="kw">boolean</span> oddTurn) {
+        lock.<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            <span class="kw">while</span> (current &lt;= max) {
+                <span class="kw">while</span> (current &lt;= max &amp;&amp; ((current % <span class="num">2</span> == <span class="num">1</span>) != oddTurn)) {
+                    turnChanged.<span class="fn">await</span>();
+                }
+                <span class="kw">if</span> (current &lt;= max) {
+                    <span class="type">System</span>.out.<span class="fn">println</span>(<span class="type">Thread</span>.<span class="fn">currentThread</span>().<span class="fn">getName</span>() + <span class="str">" -&gt; "</span> + current);
+                    current++;
+                    turnChanged.<span class="fn">signalAll</span>();
+                }
+            }
+        } <span class="kw">catch</span> (<span class="type">InterruptedException</span> e) {
+            <span class="type">Thread</span>.<span class="fn">currentThread</span>().<span class="fn">interrupt</span>();
+        } <span class="kw">finally</span> {
+            lock.<span class="fn">unlock</span>();
+        }
+    }
+}</pre>
+      </div>
+
+      <h3>Approach B — ZeroEvenOdd with Fair <code>Semaphore</code>s</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — ZeroEvenOdd.java (3 Semaphores, Zero State Loops)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.concurrent.<span class="type">Semaphore</span>;
+<span class="kw">import</span> java.util.function.<span class="type">IntConsumer</span>;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">ZeroEvenOdd</span> {
+    <span class="kw">private</span> <span class="kw">final</span> <span class="kw">int</span> n;
+    <span class="comment">// fair = true guarantees strict FIFO acquisition under contention (no starvation)</span>
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Semaphore</span> zeroSem = <span class="kw">new</span> <span class="type">Semaphore</span>(<span class="num">1</span>, <span class="kw">true</span>);
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Semaphore</span> oddSem = <span class="kw">new</span> <span class="type">Semaphore</span>(<span class="num">0</span>, <span class="kw">true</span>);
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">Semaphore</span> evenSem = <span class="kw">new</span> <span class="type">Semaphore</span>(<span class="num">0</span>, <span class="kw">true</span>);
+
+    <span class="kw">public</span> <span class="type">ZeroEvenOdd</span>(<span class="kw">int</span> n) {
+        <span class="kw">this</span>.n = n;
+    }
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">zero</span>(<span class="type">IntConsumer</span> printNumber) <span class="kw">throws</span> <span class="type">InterruptedException</span> {
+        <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">1</span>; i &lt;= n; i++) {
+            zeroSem.<span class="fn">acquire</span>();
+            printNumber.<span class="fn">accept</span>(<span class="num">0</span>);
+            <span class="kw">if</span> ((i &amp; <span class="num">1</span>) == <span class="num">1</span>) {
+                oddSem.<span class="fn">release</span>();
+            } <span class="kw">else</span> {
+                evenSem.<span class="fn">release</span>();
+            }
+        }
+    }
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">even</span>(<span class="type">IntConsumer</span> printNumber) <span class="kw">throws</span> <span class="type">InterruptedException</span> {
+        <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">2</span>; i &lt;= n; i += <span class="num">2</span>) {
+            evenSem.<span class="fn">acquire</span>();
+            printNumber.<span class="fn">accept</span>(i);
+            zeroSem.<span class="fn">release</span>();
+        }
+    }
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="fn">odd</span>(<span class="type">IntConsumer</span> printNumber) <span class="kw">throws</span> <span class="type">InterruptedException</span> {
+        <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">1</span>; i &lt;= n; i += <span class="num">2</span>) {
+            oddSem.<span class="fn">acquire</span>();
+            printNumber.<span class="fn">accept</span>(i);
+            zeroSem.<span class="fn">release</span>();
+        }
+    }
+}</pre>
+      </div>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Mechanism</th>
+            <th>State / Spurious Wakeup</th>
+            <th>Fairness &amp; Starvation</th>
+            <th>Best Interview Fit</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>synchronized</code> + <code>wait/notifyAll</code></strong></td>
+            <td>Single monitor wait-set; requires <code>while</code> loop + <code>notifyAll()</code> to avoid waking wrong waiter.</td>
+            <td>Unfair only; pins Java 21 Virtual Threads pre-Java 24 (JEP 491).</td>
+            <td>Legacy codebases only; explain why <code>ReentrantLock</code> is safer.</td>
+          </tr>
+          <tr>
+            <td><strong><code>ReentrantLock</code> + <code>Condition</code></strong></td>
+            <td>Multiple named conditions (<code>notFull</code>, <code>notEmpty</code>); requires <code>while</code> loop.</td>
+            <td>Optional FIFO fairness (<code>new ReentrantLock(true)</code>); non-pinning on Virtual Threads.</td>
+            <td>Bounded buffers, multi-condition predicates, timed waits (<code>awaitNanos</code>).</td>
+          </tr>
+          <tr>
+            <td><strong><code>Semaphore(permits, true)</code></strong></td>
+            <td>Permit count <strong>is</strong> the state token; <code>acquire()</code> works even if <code>release()</code> fired earlier!</td>
+            <td><code>fair = true</code> gives deterministic FIFO wakeup order without starvation.</td>
+            <td>Strict turn-based pipelines (<code>ZeroEvenOdd</code>), bounded concurrency limits.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 4: Problem 4 -->
+    <section class="content-section">
+      <h2>🔒 4. Problem 4: Live Deadlock Reproduction &amp; Production Fixes</h2>
+      <p>
+        Deadlocks require all four <strong>Coffman conditions</strong> simultaneously: Mutual Exclusion, Hold and Wait, No Preemption, and Circular Wait. Break <em>any one</em> condition to make deadlocks mathematically impossible.
+      </p>
+
+      <h3>Step 1 — Reproducing the Circular-Wait Deadlock</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — DeadlockRepro.java (Opposite-Order Account Locking)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.concurrent.locks.<span class="type">ReentrantLock</span>;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">DeadlockRepro</span> {
+    <span class="kw">static</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">Account</span> {
+        <span class="kw">final</span> <span class="kw">long</span> id;
+        <span class="kw">long</span> balance;
+        <span class="kw">final</span> <span class="type">ReentrantLock</span> lock = <span class="kw">new</span> <span class="type">ReentrantLock</span>();
+
+        <span class="type">Account</span>(<span class="kw">long</span> id, <span class="kw">long</span> balance) {
+            <span class="kw">this</span>.id = id;
+            <span class="kw">this</span>.balance = balance;
+        }
+    }
+
+    <span class="comment">// BUG: Thread 1 calls transfer(A, B) while Thread 2 calls transfer(B, A) -&gt; Circular Wait!</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="kw">void</span> <span class="fn">transferDeadlock</span>(<span class="type">Account</span> from, <span class="type">Account</span> to, <span class="kw">long</span> amount) {
+        from.lock.<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            <span class="comment">// Context switch here lets another thread acquire `to.lock` first</span>
+            <span class="kw">try</span> { <span class="type">Thread</span>.<span class="fn">sleep</span>(<span class="num">10</span>); } <span class="kw">catch</span> (<span class="type">InterruptedException</span> ignored) {}
+            to.lock.<span class="fn">lock</span>();
+            <span class="kw">try</span> {
+                from.balance -= amount;
+                to.balance += amount;
+            } <span class="kw">finally</span> {
+                to.lock.<span class="fn">unlock</span>();
+            }
+        } <span class="kw">finally</span> {
+            from.lock.<span class="fn">unlock</span>();
+        }
+    }
+}</pre>
+      </div>
+
+      <h3>Step 2 — Fix 1 (Deterministic Lock Ordering + Hash Collision Guard) &amp; Fix 2 (<code>tryLock</code> Backoff)</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — SafeAccountTransfer.java (Two Production Deadlock Fixes)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.concurrent.<span class="type">ThreadLocalRandom</span>;
+<span class="kw">import</span> java.util.concurrent.<span class="type">TimeUnit</span>;
+<span class="kw">import</span> java.util.concurrent.locks.<span class="type">ReentrantLock</span>;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">SafeAccountTransfer</span> {
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">final</span> <span class="type">Object</span> <span class="type">TIE_BREAKER_LOCK</span> = <span class="kw">new</span> <span class="type">Object</span>();
+
+    <span class="kw">public</span> <span class="kw">static</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">Account</span> {
+        <span class="kw">private</span> <span class="kw">final</span> <span class="kw">long</span> id;
+        <span class="kw">private</span> <span class="kw">long</span> balance;
+        <span class="kw">private</span> <span class="kw">final</span> <span class="type">ReentrantLock</span> lock = <span class="kw">new</span> <span class="type">ReentrantLock</span>();
+
+        <span class="kw">public</span> <span class="type">Account</span>(<span class="kw">long</span> id, <span class="kw">long</span> balance) {
+            <span class="kw">this</span>.id = id;
+            <span class="kw">this</span>.balance = balance;
+        }
+        <span class="kw">public</span> <span class="kw">long</span> <span class="fn">id</span>() { <span class="kw">return</span> id; }
+        <span class="kw">public</span> <span class="kw">long</span> <span class="fn">balance</span>() { <span class="kw">return</span> balance; }
+    }
+
+    <span class="comment">// FIX 1: Deterministic Total Lock Ordering (Breaks Coffman Circular Wait)</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="kw">void</span> <span class="fn">transferOrdered</span>(<span class="type">Account</span> from, <span class="type">Account</span> to, <span class="kw">long</span> amount) {
+        <span class="kw">if</span> (amount &lt;= <span class="num">0</span>) <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Amount must be positive"</span>);
+        <span class="kw">if</span> (from == to) <span class="kw">return</span>; <span class="comment">// Guard against self-transfer</span>
+
+        <span class="kw">int</span> cmp = <span class="type">Long</span>.<span class="fn">compare</span>(from.id, to.id);
+        <span class="kw">if</span> (cmp != <span class="num">0</span>) {
+            <span class="type">Account</span> first = cmp &lt; <span class="num">0</span> ? from : to;
+            <span class="type">Account</span> second = cmp &lt; <span class="num">0</span> ? to : from;
+            <span class="fn">lockBothAndExecute</span>(first, second, from, to, amount);
+            <span class="kw">return</span>;
+        }
+
+        <span class="comment">// Generic tie-breaker when no unique comparable ID exists</span>
+        <span class="kw">int</span> fromHash = <span class="type">System</span>.<span class="fn">identityHashCode</span>(from);
+        <span class="kw">int</span> toHash = <span class="type">System</span>.<span class="fn">identityHashCode</span>(to);
+        <span class="kw">if</span> (fromHash != toHash) {
+            <span class="type">Account</span> first = fromHash &lt; toHash ? from : to;
+            <span class="type">Account</span> second = fromHash &lt; toHash ? to : from;
+            <span class="fn">lockBothAndExecute</span>(first, second, from, to, amount);
+        } <span class="kw">else</span> {
+            <span class="comment">// Rare identityHashCode collision: serialize lock acquisition with global tie lock</span>
+            <span class="kw">synchronized</span> (<span class="type">TIE_BREAKER_LOCK</span>) {
+                <span class="fn">lockBothAndExecute</span>(from, to, from, to, amount);
+            }
+        }
+    }
+
+    <span class="comment">// FIX 2: Non-blocking tryLock + Randomized Backoff (Breaks Hold &amp; Wait, prevents Livelock)</span>
+    <span class="kw">public</span> <span class="kw">static</span> <span class="kw">boolean</span> <span class="fn">transferWithTryLock</span>(<span class="type">Account</span> from, <span class="type">Account</span> to, <span class="kw">long</span> amount, <span class="kw">long</span> timeoutMs)
+            <span class="kw">throws</span> <span class="type">InterruptedException</span> {
+        <span class="kw">if</span> (amount &lt;= <span class="num">0</span>) <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Amount must be positive"</span>);
+        <span class="kw">if</span> (from == to) <span class="kw">return</span> <span class="kw">true</span>;
+
+        <span class="kw">long</span> deadlineNanos = <span class="type">System</span>.<span class="fn">nanoTime</span>() + <span class="type">TimeUnit</span>.<span class="type">MILLISECONDS</span>.<span class="fn">toNanos</span>(timeoutMs);
+        <span class="kw">while</span> (<span class="type">System</span>.<span class="fn">nanoTime</span>() &lt; deadlineNanos) {
+            <span class="kw">if</span> (from.lock.<span class="fn">tryLock</span>()) {
+                <span class="kw">try</span> {
+                    <span class="kw">if</span> (to.lock.<span class="fn">tryLock</span>()) {
+                        <span class="kw">try</span> {
+                            <span class="fn">debitAndCredit</span>(from, to, amount);
+                            <span class="kw">return</span> <span class="kw">true</span>;
+                        } <span class="kw">finally</span> {
+                            to.lock.<span class="fn">unlock</span>();
+                        }
+                    }
+                } <span class="kw">finally</span> {
+                    from.lock.<span class="fn">unlock</span>();
+                }
+            }
+            <span class="comment">// Randomized sleep jitter breaks synchronized retry livelock</span>
+            <span class="type">Thread</span>.<span class="fn">sleep</span>(<span class="type">ThreadLocalRandom</span>.<span class="fn">current</span>().<span class="fn">nextInt</span>(<span class="num">1</span>, <span class="num">6</span>));
+        }
+        <span class="kw">return</span> <span class="kw">false</span>; <span class="comment">// Timed out safely without deadlocking</span>
+    }
+
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">void</span> <span class="fn">lockBothAndExecute</span>(<span class="type">Account</span> first, <span class="type">Account</span> second,
+                                           <span class="type">Account</span> from, <span class="type">Account</span> to, <span class="kw">long</span> amount) {
+        first.lock.<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            second.lock.<span class="fn">lock</span>();
+            <span class="kw">try</span> {
+                <span class="fn">debitAndCredit</span>(from, to, amount);
+            } <span class="kw">finally</span> {
+                second.lock.<span class="fn">unlock</span>();
+            }
+        } <span class="kw">finally</span> {
+            first.lock.<span class="fn">unlock</span>();
+        }
+    }
+
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">void</span> <span class="fn">debitAndCredit</span>(<span class="type">Account</span> from, <span class="type">Account</span> to, <span class="kw">long</span> amount) {
+        <span class="kw">if</span> (from.balance &lt; amount) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalStateException</span>(<span class="str">"Insufficient balance on account "</span> + from.id);
+        }
+        from.balance -= amount;
+        to.balance += amount;
+    }
+}</pre>
+      </div>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Deadlock Fix</th>
+            <th>Coffman Condition Broken</th>
+            <th>Key Trade-Off / Watchout</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Deterministic Lock Ordering</strong></td>
+            <td>Circular Wait (locks always acquired in ascending order).</td>
+            <td>Zero retries and zero livelock; requires tie-breaker (<code>TIE_BREAKER_LOCK</code>) if <code>identityHashCode</code> collides!</td>
+          </tr>
+          <tr>
+            <td><strong><code>tryLock()</code> + Jitter Backoff</strong></td>
+            <td>Hold &amp; Wait (releases first lock immediately if second is busy).</td>
+            <td>Works when lock order cannot be known upfront; needs randomized sleep jitter to prevent livelock under high contention.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 5: Problem 5 -->
+    <section class="content-section">
+      <h2>⏱️ 5. Problem 5: Token Bucket Rate Limiter &amp; DCL Singleton</h2>
+      <p>
+        Token Bucket algorithms power API throttling in payment gateways and microservices. Interviewers love comparing a straightforward lock-based bucket against a <strong>lock-free CAS</strong> version using an immutable state record.
+      </p>
+
+      <h3>Version A — Lock-Based Token Bucket (<code>ReentrantLock</code> + Monotonic <code>nanoTime</code>)</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — LockedTokenBucket.java</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.concurrent.locks.<span class="type">ReentrantLock</span>;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">LockedTokenBucket</span> {
+    <span class="kw">private</span> <span class="kw">final</span> <span class="kw">long</span> capacity;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="kw">double</span> refillPerNanos;
+    <span class="kw">private</span> <span class="kw">double</span> availableTokens;
+    <span class="kw">private</span> <span class="kw">long</span> lastRefillNanos;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">ReentrantLock</span> lock = <span class="kw">new</span> <span class="type">ReentrantLock</span>();
+
+    <span class="kw">public</span> <span class="type">LockedTokenBucket</span>(<span class="kw">long</span> capacity, <span class="kw">double</span> refillTokensPerSec) {
+        <span class="kw">if</span> (capacity &lt;= <span class="num">0</span> || refillTokensPerSec &lt;= <span class="num">0</span>) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Capacity and refill rate must be &gt; 0"</span>);
+        }
+        <span class="kw">this</span>.capacity = capacity;
+        <span class="kw">this</span>.refillPerNanos = refillTokensPerSec / <span class="num">1_000_000_000.0</span>;
+        <span class="kw">this</span>.availableTokens = capacity;
+        <span class="kw">this</span>.lastRefillNanos = <span class="type">System</span>.<span class="fn">nanoTime</span>();
+    }
+
+    <span class="kw">public</span> <span class="kw">boolean</span> <span class="fn">tryConsume</span>(<span class="kw">int</span> <span class="kw">permits</span>) {
+        <span class="kw">if</span> (<span class="kw">permits</span> &lt;= <span class="num">0</span>) <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Permits must be &gt; 0"</span>);
+        lock.<span class="fn">lock</span>();
+        <span class="kw">try</span> {
+            <span class="kw">long</span> now = <span class="type">System</span>.<span class="fn">nanoTime</span>();
+            <span class="kw">long</span> elapsedNanos = <span class="type">Math</span>.<span class="fn">max</span>(<span class="num">0L</span>, now - lastRefillNanos);
+            availableTokens = <span class="type">Math</span>.<span class="fn">min</span>(capacity, availableTokens + elapsedNanos * refillPerNanos);
+            lastRefillNanos = now;
+
+            <span class="kw">if</span> (availableTokens &gt;= <span class="kw">permits</span>) {
+                availableTokens -= <span class="kw">permits</span>;
+                <span class="kw">return</span> <span class="kw">true</span>;
+            }
+            <span class="kw">return</span> <span class="kw">false</span>;
+        } <span class="kw">finally</span> {
+            lock.<span class="fn">unlock</span>();
+        }
+    }
+}</pre>
+      </div>
+
+      <h3>Version B — Lock-Free CAS Token Bucket (<code>AtomicReference&lt;BucketState&gt;</code>)</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — LockFreeTokenBucket.java (Wait-Free Read Reject, Lock-Free CAS Refill)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.concurrent.atomic.<span class="type">AtomicReference</span>;
+
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">LockFreeTokenBucket</span> {
+    <span class="kw">private</span> <span class="kw">record</span> <span class="type">BucketState</span>(<span class="kw">double</span> tokens, <span class="kw">long</span> lastRefillNanos) {}
+
+    <span class="kw">private</span> <span class="kw">final</span> <span class="kw">long</span> capacity;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="kw">double</span> refillPerNanos;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">AtomicReference</span>&lt;<span class="type">BucketState</span>&gt; state;
+
+    <span class="kw">public</span> <span class="type">LockFreeTokenBucket</span>(<span class="kw">long</span> capacity, <span class="kw">double</span> refillTokensPerSec) {
+        <span class="kw">if</span> (capacity &lt;= <span class="num">0</span> || refillTokensPerSec &lt;= <span class="num">0</span>) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Capacity and refill rate must be &gt; 0"</span>);
+        }
+        <span class="kw">this</span>.capacity = capacity;
+        <span class="kw">this</span>.refillPerNanos = refillTokensPerSec / <span class="num">1_000_000_000.0</span>;
+        <span class="kw">this</span>.state = <span class="kw">new</span> <span class="type">AtomicReference</span>&lt;&gt;(<span class="kw">new</span> <span class="type">BucketState</span>(capacity, <span class="type">System</span>.<span class="fn">nanoTime</span>()));
+    }
+
+    <span class="kw">public</span> <span class="kw">boolean</span> <span class="fn">tryConsume</span>(<span class="kw">int</span> <span class="kw">permits</span>) {
+        <span class="kw">if</span> (<span class="kw">permits</span> &lt;= <span class="num">0</span>) <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Permits must be &gt; 0"</span>);
+        <span class="kw">while</span> (<span class="kw">true</span>) {
+            <span class="type">BucketState</span> current = state.<span class="fn">get</span>();
+            <span class="kw">long</span> now = <span class="type">System</span>.<span class="fn">nanoTime</span>();
+            <span class="kw">long</span> elapsedNanos = <span class="type">Math</span>.<span class="fn">max</span>(<span class="num">0L</span>, now - current.<span class="fn">lastRefillNanos</span>());
+            <span class="kw">double</span> refilled = <span class="type">Math</span>.<span class="fn">min</span>(capacity, current.<span class="fn">tokens</span>() + elapsedNanos * refillPerNanos);
+            <span class="kw">if</span> (refilled &lt; <span class="kw">permits</span>) {
+                <span class="kw">return</span> <span class="kw">false</span>; <span class="comment">// Fast reject without CAS retry</span>
+            }
+            <span class="type">BucketState</span> next = <span class="kw">new</span> <span class="type">BucketState</span>(refilled - <span class="kw">permits</span>, now);
+            <span class="kw">if</span> (state.<span class="fn">compareAndSet</span>(current, next)) {
+                <span class="kw">return</span> <span class="kw">true</span>;
+            }
+            <span class="comment">// CAS lost under contention -&gt; retry immediately with fresh state</span>
+        }
+    }
+}</pre>
+      </div>
+
+      <h3>Double-Checked Locking (DCL) Singleton vs Bill Pugh Holder</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21 — Thread-Safe Singleton Implementations</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">// Pattern A: Double-Checked Locking (DCL) with volatile + Local Variable Optimization</span>
+<span class="kw">public</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">ConfigRegistry</span> {
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">volatile</span> <span class="type">ConfigRegistry</span> instance;
+
+    <span class="kw">private</span> <span class="type">ConfigRegistry</span>() {
+        <span class="kw">if</span> (instance != <span class="kw">null</span>) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalStateException</span>(<span class="str">"Use getInstance(); reflection blocked"</span>);
+        }
+    }
+
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">ConfigRegistry</span> <span class="fn">getInstance</span>() {
+        <span class="type">ConfigRegistry</span> local = instance; <span class="comment">// Single volatile read on the fast path (~25% faster)</span>
+        <span class="kw">if</span> (local == <span class="kw">null</span>) {
+            <span class="kw">synchronized</span> (<span class="type">ConfigRegistry</span>.<span class="kw">class</span>) {
+                local = instance;
+                <span class="kw">if</span> (local == <span class="kw">null</span>) {
+                    local = <span class="kw">new</span> <span class="type">ConfigRegistry</span>();
+                    instance = local; <span class="comment">// volatile write prevents publishing half-constructed object</span>
+                }
+            }
+        }
+        <span class="kw">return</span> local;
+    }
+}
+
+<span class="comment">// Pattern B: Lazy Initialization Holder (Bill Pugh Idiom) - Zero volatile overhead!</span>
+<span class="kw">final</span> <span class="kw">class</span> <span class="type">HolderConfigRegistry</span> {
+    <span class="kw">private</span> <span class="type">HolderConfigRegistry</span>() {}
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">final</span> <span class="kw">class</span> <span class="type">Holder</span> {
+        <span class="kw">static</span> <span class="kw">final</span> <span class="type">HolderConfigRegistry</span> <span class="type">INSTANCE</span> = <span class="kw">new</span> <span class="type">HolderConfigRegistry</span>();
+    }
+    <span class="kw">public</span> <span class="kw">static</span> <span class="type">HolderConfigRegistry</span> <span class="fn">getInstance</span>() {
+        <span class="kw">return</span> <span class="type">Holder</span>.<span class="type">INSTANCE</span>; <span class="comment">// JVM &lt;clinit&gt; lock guarantees thread-safe lazy publication</span>
+    }
+}</pre>
+      </div>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 Subtle Rate-Limiter &amp; Singleton Gotchas</div>
+        <p>
+          <strong>1. Never use <code>System.currentTimeMillis()</code> for elapsed duration:</strong> NTP clock sync or leap-second adjustments can jump wall time backward, producing negative elapsed time or bursting extra tokens! Always use monotonic <code>System.nanoTime()</code> guarded with <code>Math.max(0L, now - last)</code>.<br>
+          <strong>2. Why <code>volatile</code> is mandatory in DCL:</strong> Without <code>volatile</code>, JIT/CPU can reorder object allocation/reference assignment before constructor initialization finishes, exposing a partially initialized singleton to another thread. Storing <code>ConfigRegistry local = instance;</code> avoids reading the volatile field twice on the uncontended fast path.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 6: Flashcards -->
+    <section class="content-section">
+      <h2>🎯 6. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: If you implement <code>BoundedBlockingQueue</code> with <code>synchronized</code> and call <code>notify()</code> instead of <code>notifyAll()</code>, what catastrophic bug occurs?</div>
+          <div class="answer">
+            <strong>Deadlock via wrong-role wakeup!</strong> Suppose the queue is full (capacity 1) with Producer A and Producer B waiting, and Consumer C consumes 1 item and calls <code>notify()</code>. If Producer A wakes up, fills the slot, and another Consumer D hasn't arrived yet while Consumer E waits—later a Producer calling <code>notify()</code> might wake another waiting Producer instead of a Consumer, stalling the whole pipeline permanently. Dual <code>Condition</code>s (<code>notFull</code> / <code>notEmpty</code>) solve this cleanly.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: In our <code>BankAccount</code> deadlock fix using <code>System.identityHashCode()</code>, why isn't comparing hash codes alone enough?</div>
+          <div class="answer">
+            Two distinct objects can return the exact same 32-bit <code>System.identityHashCode()</code> (birthday-paradox hash collision!). If <code>fromHash == toHash</code> and you fall back to arbitrary <code>from</code>-then-<code>to</code> order, two threads calling <code>transfer(A, B)</code> and <code>transfer(B, A)</code> still deadlock! Using a global <code>TIE_BREAKER_LOCK</code> exclusively on rare collisions guarantees strict total ordering.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: When does the lock-free <code>AtomicReference&lt;BucketState&gt;</code> Token Bucket degrade compared to <code>ReentrantLock</code>?</div>
+          <div class="answer">
+            Under extreme multi-core contention on a <strong>single shared hot key</strong> (e.g., 100 threads slamming one global rate-limiter key concurrently), CAS retries spin repeatedly, burning CPU cycles. In contrast, <code>ReentrantLock</code> parks queued threads cleanly. For per-user or per-IP keys (high cardinality, low per-key contention), lock-free CAS shines!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: Why does JDK <code>ThreadPoolExecutor</code> recommend bounded queues over <code>Executors.newFixedThreadPool()</code> in production Spring Boot services?</div>
+          <div class="answer">
+            <code>Executors.newFixedThreadPool(n)</code> internally creates an <strong>unbounded <code>LinkedBlockingQueue</code></strong> (capacity <code>Integer.MAX_VALUE</code>). If downstream DB/HTTP calls slow down, incoming tasks queue indefinitely until the JVM exhausts Heap and crashes with <code>OutOfMemoryError</code> instead of failing fast with <code>CallerRunsPolicy</code> or HTTP 503 backpressure.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Live Concurrency Coding</h3>
+      <ul>
+        <li><strong>Bounded Blocking Queue:</strong> <code>ReentrantLock</code> + dual <code>Condition</code>s (<code>notFull</code>/<code>notEmpty</code>) + <code>while</code> wakeup loop + null slot cleanup.</li>
+        <li><strong>Custom ThreadPool:</strong> Synchronized lifecycle gate around non-blocking <code>offer()</code> eliminates the submit-vs-shutdown orphan race; isolate worker errors.</li>
+        <li><strong>Alternating Threads:</strong> Fair <code>Semaphore</code>s remove external state variables and prevent starvation cleanly.</li>
+        <li><strong>Deadlock &amp; Rate Limiter:</strong> Total lock ordering (+ hash tie-breaker) beats circular wait; monotonic <code>System.nanoTime()</code> + CAS <code>AtomicReference</code> scales lock-free.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="java-cloud-azure-k8s.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">18 · Azure Key Vault, Blob SAS &amp; K8s JVM Tuning</span>
+      </a>
+      <a href="coding-caches-pools.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">20 · O(1) LRU/LFU Cache, TTL Cache, Hashing &amp; Pools</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 19 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

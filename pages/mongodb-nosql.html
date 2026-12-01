@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MongoDB Modeling, ESR Indexing, Aggregation &amp; Seek Paging — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data" class="active">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#data">Data &amp; Persistence</a>
+      <span class="separator">›</span>
+      <span class="current">13 · MongoDB Modeling, ESR Indexing &amp; Aggregation</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge data">Track 03 · Data &amp; Persistence</span>
+      <h1>MongoDB Modeling, ESR Indexing, Aggregation &amp; Seek Paging</h1>
+      <p class="subtitle">
+        Tailored directly for <strong>KYC Document Metadata &amp; Event Stores</strong>: modeling <code>1:Few</code> vs <code>1:Squillions</code> under the <strong>16MB BSON cap</strong>, mastering the <strong>ESR (Equality &rarr; Sort &rarr; Range)</strong> compound index rule, verifying <strong>Covered Queries (<code>totalDocsExamined == 0</code>)</strong>, Spring <code>MongoTemplate</code> aggregations, eliminating <code>skip()</code> O(N) stalls with <strong>Keyset / Seek Pagination</strong>, and tuning <code>w: "majority"</code> &amp; sharding keys.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="mongodb-nosql">
+        <button type="button" class="listen-btn" data-lecture-listen="mongodb-nosql">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 9m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="mongodb-nosql" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="mongodb-nosql">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="mongodb-nosql">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1 -->
+    <section class="content-section">
+      <h2>📄 1. Document Modeling: Embedding vs Referencing &amp; KYC Metadata</h2>
+      <p>
+        In MongoDB (backed by the WiredTiger storage engine), the core design maxim is: <em>"Data that is accessed together should be stored together."</em> Single-document updates in MongoDB are <strong>atomic by default</strong>—if you model well, you get ACID consistency without slow distributed multi-document transactions.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Relationship</th>
+            <th>Recommended Pattern</th>
+            <th>Real KYC / Fintech Example</th>
+            <th>Why / Trap Avoided</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>1 : Few</code></strong> (bounded &lt; 100)</td>
+            <td><strong>Embed</strong> subdocuments / array inside parent doc.</td>
+            <td><code>KycDocument</code> embedding 2–5 verification checks, OCR fields &amp; rejection reasons.</td>
+            <td>1 disk read &amp; atomic single-doc state transitions with zero joins.</td>
+          </tr>
+          <tr>
+            <td><strong><code>1 : Many</code></strong> (hundreds–thousands)</td>
+            <td><strong>Reference</strong> (<code>userId</code> on child docs) or <strong>Subset Pattern</strong>.</td>
+            <td>Embed latest 5 verification attempts on user KYC summary; store full history in <code>kyc_attempts</code>.</td>
+            <td>Keeps working-set documents compact inside WiredTiger RAM cache.</td>
+          </tr>
+          <tr>
+            <td><strong><code>1 : Squillions</code></strong> (unbounded)</td>
+            <td><strong>Child-to-Parent Reference</strong> (<code>documentId</code> in audit log collection).</td>
+            <td>Millions of vendor webhook callbacks, audit logs, or idempotency events.</td>
+            <td>Prevents unbounded array rewrites, disk fragmentation &amp; hitting the hard <strong>16MB BSON</strong> crash!</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ul>
+        <li><strong>Polymorphic Documents + Schema Validation (GoTo OneKYC Document Service):</strong> Different countries submit completely different KYC artifacts (Passport, National ID/KTP, Tax Card, Driver License). Rather than creating 12 sparse SQL tables, store a single <code>kyc_documents</code> collection with a uniform top-level envelope (<code>_id</code>, <code>userId</code>, <code>tenantId</code>, <code>docType</code>, <code>status</code>, <code>blobPath</code>, <code>version</code>, <code>createdAt</code>) plus a polymorphic <code>attributes</code> subdocument—guarded by MongoDB's native <strong><code>$jsonSchema</code> validator</strong> (<code>validationLevel: "moderate"</code>, <code>validationAction: "error"</code>) so malformed writes fail at DB boundary!</li>
+        <li><strong>Outbox Pattern on Single Document:</strong> When updating a KYC status from <code>PENDING</code> to <code>VERIFIED</code>, embed/update an <code>outboxPending</code> marker (or write to an outbox collection within a transaction) so Kafka publishing never drifts from document state!</li>
+      </ul>
+    </section>
+
+    <!-- Section 2 -->
+    <section class="content-section">
+      <h2>🧭 2. Indexing Mastery: ESR Rule, Multikey, TTL, Partial &amp; Covered Queries</h2>
+      <p>
+        Most MongoDB latency incidents happen because a compound index has fields in the wrong order—forcing MongoDB to scan tens of thousands of keys or hit its hard <strong>32MB in-memory blocking sort limit</strong> (<code>QueryExceededMemoryLimitNoDiskUseAllowed</code>). Always order compound indexes using the <strong>ESR Rule</strong>.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="260" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">MONGODB ESR COMPOUND INDEX RULE &amp; COVERED QUERY EXECUTION</text>
+
+            <!-- Query box -->
+            <rect x="28" y="50" width="704" height="44" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="380" y="76" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11.5">
+              db.kyc_docs.find({ tenantId: "ID", status: "PENDING", createdAt: { $gte: T0 } }).sort({ priority: -1 })
+            </text>
+
+            <!-- E -->
+            <rect x="28" y="112" width="222" height="92" rx="8" fill="var(--success-tint)" stroke="var(--success-border)" stroke-width="1.5"/>
+            <text x="139" y="136" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">1. E — EQUALITY FIRST</text>
+            <text x="139" y="158" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11">tenantId: 1, status: 1</text>
+            <text x="139" y="182" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">Narrows B-Tree to exact</text>
+            <text x="139" y="196" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">contiguous matching slice</text>
+
+            <!-- S -->
+            <rect x="268" y="112" width="224" height="92" rx="8" fill="rgba(56, 189, 248, 0.12)" stroke="var(--data)" stroke-width="1.5"/>
+            <text x="380" y="136" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">2. S — SORT SECOND</text>
+            <text x="380" y="158" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11">priority: -1</text>
+            <text x="380" y="182" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">Results arrive pre-sorted;</text>
+            <text x="380" y="196" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">avoids 32MB SORT stage!</text>
+
+            <!-- R -->
+            <rect x="510" y="112" width="222" height="92" rx="8" fill="rgba(251, 191, 36, 0.1)" stroke="var(--warning)" stroke-width="1.5"/>
+            <text x="621" y="136" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">3. R — RANGE LAST</text>
+            <text x="621" y="158" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11">createdAt: 1</text>
+            <text x="621" y="182" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">$gte / $lt / $ne placed last</text>
+            <text x="621" y="196" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">so sort order stays intact</text>
+
+            <!-- Footer bar -->
+            <rect x="28" y="218" width="704" height="36" rx="6" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="380" y="240" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">
+              COVERED QUERY CHECK: .explain("executionStats") -&gt; IXSCAN + PROJECTION_COVERED + totalDocsExamined === 0!
+            </text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: ESR Compound Index construction ensures index-backed sorting and zero-document-fetch Covered Queries.</div>
+      </div>
+
+      <ul>
+        <li><strong>Why Sort Before Range Matters:</strong> If you mistakenly put <code>createdAt</code> before <code>priority</code>, a range filter (<code>createdAt &gt;= T0</code>) matches multiple dates, each having unsorted <code>priority</code> values scattered across the index—forcing MongoDB to load documents and run a blocking in-memory <code>SORT</code> stage! Putting <strong>Equality &rarr; Sort &rarr; Range</strong> keeps <code>priority</code> monotonically ordered within each equality prefix! (Note: <code>$in</code> behaves like Equality when used with a single small set, or acts like Range when sorting across multiple <code>$in</code> branches—always check <code>explain("executionStats")</code>!).</li>
+        <li><strong>Multikey Indexes &amp; Parallel Array Restriction:</strong> Indexing an array field (e.g., <code>tags: ["kyc", "urgent"]</code>) creates a Multikey Index entry per array element. MongoDB strictly forbids creating a compound index on <strong>two array fields simultaneously</strong> (<code>cannot index parallel arrays</code>) to prevent Cartesian index size explosions!</li>
+        <li><strong>TTL Indexes:</strong> A single-field index on a <code>Date</code> field with <code>expireAfterSeconds</code> (e.g., <code>@Indexed(expireAfter = "24h")</code>) causes MongoDB's background thread (~every 60s) to automatically purge expired OTPs, verification tokens, or idempotency logs with zero cron jobs!</li>
+        <li><strong>Partial vs Sparse Indexes:</strong> Prefer <strong>Partial Indexes</strong> (<code>partialFilterExpression: { status: "PENDING" }</code>) over legacy Sparse indexes. Indexing only the 2% of KYC docs currently in <code>PENDING</code> shrinks index RAM footprint by 98% inside WiredTiger!</li>
+        <li><strong>Covered Queries (<code>totalDocsExamined == 0</code>):</strong> If your filter AND projection use ONLY fields contained in the index—AND you explicitly exclude <code>_id: 0</code> (unless <code>_id</code> is part of the index!)—MongoDB answers the query straight from RAM index pages without touching a single collection document! Verify via <code>.explain("executionStats")</code> checking <code>stage: "PROJECTION_COVERED"</code> and <code>totalDocsExamined: 0</code>.</li>
+      </ul>
+    </section>
+
+    <!-- Section 3 -->
+    <section class="content-section">
+      <h2>⚡ 3. Spring Data Aggregation Pipelines &amp; Keyset / Seek Pagination</h2>
+      <p>
+        Never fetch 100,000 documents into Spring Boot just to group or count them, and never let REST pagination call <code>PageRequest.of(5000, 20)</code> using offset <code>skip(100000)</code>!
+      </p>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 The Deep Pagination Trap: Why <code>skip(100000).limit(20)</code> Collapses</div>
+        <p>
+          Even with an index, <code>.sort({ createdAt: -1 }).skip(100000).limit(20)</code> forces MongoDB to walk and discard all <strong>100,000 leading index keys/documents</strong> on every single request (<code>O(offset + limit)</code>). At page 5,000 under concurrency, p99 CPU and IOPS spike cleanly! Fix it with <strong>Keyset / Seek Pagination</strong> using a deterministic tie-breaker cursor <code>(lastCreatedAt, lastId)</code> backed by index <code>{ tenantId: 1, createdAt: -1, _id: -1 }</code> for constant <strong><code>O(log N)</code></strong> latency at any depth!
+        </p>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Spring Data MongoTemplate Aggregation + Keyset Seek Pagination</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">// 1. AGGREGATION: Put $match &amp; $sort FIRST so MongoDB uses the B-Tree index!</span>
+<span class="kw">public</span> <span class="type">List</span>&lt;<span class="type">DocStatusCount</span>&gt; <span class="fn">countByStatusForTenant</span>(<span class="type">String</span> tenantId, <span class="type">Instant</span> since) {
+    <span class="type">Aggregation</span> agg = <span class="type">Aggregation</span>.<span class="fn">newAggregation</span>(
+        <span class="type">Aggregation</span>.<span class="fn">match</span>(<span class="type">Criteria</span>.<span class="fn">where</span>(<span class="str">"tenantId"</span>).<span class="fn">is</span>(tenantId).<span class="fn">and</span>(<span class="str">"createdAt"</span>).<span class="fn">gte</span>(since)),
+        <span class="type">Aggregation</span>.<span class="fn">group</span>(<span class="str">"status"</span>).<span class="fn">count</span>().<span class="fn">as</span>(<span class="str">"count"</span>),
+        <span class="type">Aggregation</span>.<span class="fn">project</span>(<span class="str">"count"</span>).<span class="fn">and</span>(<span class="str">"_id"</span>).<span class="fn">as</span>(<span class="str">"status"</span>).<span class="fn">andExclude</span>(<span class="str">"_id"</span>),
+        <span class="type">Aggregation</span>.<span class="fn">sort</span>(<span class="type">Sort</span>.Direction.DESC, <span class="str">"count"</span>)
+    ).<span class="fn">withOptions</span>(<span class="type">AggregationOptions</span>.<span class="fn">builder</span>().<span class="fn">allowDiskUse</span>(<span class="kw">true</span>).<span class="fn">build</span>());
+
+    <span class="kw">return</span> mongoTemplate.<span class="fn">aggregate</span>(agg, <span class="str">"kyc_documents"</span>, <span class="type">DocStatusCount</span>.<span class="kw">class</span>).<span class="fn">getMappedResults</span>();
+}
+
+<span class="comment">// 2. KEYSET / SEEK PAGINATION: Zero skip(), constant O(log N) via (createdAt, _id) tie-breaker</span>
+<span class="kw">public</span> <span class="type">List</span>&lt;<span class="type">KycDocument</span>&gt; <span class="fn">findNextPage</span>(<span class="type">String</span> tenantId, <span class="type">Instant</span> lastCreatedAt, <span class="type">ObjectId</span> lastId, <span class="type">int</span> size) {
+    <span class="type">Criteria</span> base = <span class="type">Criteria</span>.<span class="fn">where</span>(<span class="str">"tenantId"</span>).<span class="fn">is</span>(tenantId);
+    <span class="kw">if</span> (lastCreatedAt != <span class="kw">null</span> &amp;&amp; lastId != <span class="kw">null</span>) {
+        <span class="type">Criteria</span> tieBreaker = <span class="kw">new</span> <span class="type">Criteria</span>().<span class="fn">orOperator</span>(
+            <span class="type">Criteria</span>.<span class="fn">where</span>(<span class="str">"createdAt"</span>).<span class="fn">lt</span>(lastCreatedAt),
+            <span class="type">Criteria</span>.<span class="fn">where</span>(<span class="str">"createdAt"</span>).<span class="fn">is</span>(lastCreatedAt).<span class="fn">and</span>(<span class="str">"_id"</span>).<span class="fn">lt</span>(lastId)
+        );
+        base = <span class="kw">new</span> <span class="type">Criteria</span>().<span class="fn">andOperator</span>(base, tieBreaker);
+    }
+    <span class="type">Query</span> q = <span class="kw">new</span> <span class="type">Query</span>(base)
+        .<span class="fn">with</span>(<span class="type">Sort</span>.<span class="fn">by</span>(<span class="type">Sort</span>.Order.<span class="fn">desc</span>(<span class="str">"createdAt"</span>), <span class="type">Sort</span>.Order.<span class="fn">desc</span>(<span class="str">"_id"</span>)))
+        .<span class="fn">limit</span>(size);
+    <span class="kw">return</span> mongoTemplate.<span class="fn">find</span>(q, <span class="type">KycDocument</span>.<span class="kw">class</span>);
+}</pre>
+      </div>
+
+      <ul>
+        <li><strong>Aggregation Pipeline Rules:</strong>
+          <ul>
+            <li>Always place <code>$match</code> and <code>$sort</code> at the very top—once <code>$group</code>, <code>$unwind</code>, or <code>$project</code> transforms documents, downstream stages lose B-Tree index access!</li>
+            <li>Watch the <strong>100MB per-stage RAM cap</strong> (pass <code>allowDiskUse(true)</code> for large analytics) and the <strong>16MB BSON output cap</strong> when using <code>$facet</code> (multi-pipeline dashboards/counts in one round-trip).</li>
+            <li><strong><code>$lookup</code> Sharding Limits:</strong> Before MongoDB 5.1, <code>$lookup</code> failed entirely if the target <code>from</code> collection was sharded; even on modern clusters, cross-shard <code>$lookup</code> triggers scatter-gather network fan-out. Index <code>foreignField</code> and avoid <code>$lookup</code> on hot OLTP request paths!</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Section 4 -->
+    <section class="content-section">
+      <h2>🛡️ 4. Write Concern, Read Concern, Multi-Doc ACID &amp; Sharding Keys</h2>
+      <p>
+        Using default MongoDB settings for financial or KYC verification state transitions can silently lose committed writes during a Replica Set primary failover! Know which durability knobs to tune explicitly.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Setting</th>
+            <th>Default / Fast Option</th>
+            <th>Fintech / KYC Durable Option</th>
+            <th>Trade-off &amp; Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Write Concern</strong></td>
+            <td><code>w: 1</code> (Primary RAM ack)</td>
+            <td><strong><code>w: "majority", j: true</code></strong></td>
+            <td>Wait for majority replica-set members + WiredTiger on-disk journal sync. Prevents primary-crash write rollback!</td>
+          </tr>
+          <tr>
+            <td><strong>Read Concern</strong></td>
+            <td><code>local</code> (Primary current state)</td>
+            <td><strong><code>majority</code></strong> (or <code>linearizable</code>)</td>
+            <td><code>local</code> can return writes that roll back if primary steps down; <code>majority</code> reads only durable committed data; <code>linearizable</code> adds quorum round-trip for strict real-time primary reads.</td>
+          </tr>
+          <tr>
+            <td><strong>Transactions</strong></td>
+            <td>Single-document atomic ops</td>
+            <td>Multi-doc ACID (<code>MongoTransactionManager</code>)</td>
+            <td>Multi-doc txns pin WiredTiger snapshots/oplog &amp; retry on <code>WriteConflict</code>—avoid in hot loops by modeling single-doc atomicity!</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="info-box tip">
+        <div class="box-title">💡 Sharding Keys: Avoiding Write Hotspots &amp; Jumbo Chunks</div>
+        <p>
+          <strong>1. Monotonic Ranged Hotspot Trap:</strong> Sharding on sequential <code>_id</code> (<code>ObjectId</code>) or <code>createdAt</code> routes 100% of new inserts to the highest-range chunk on a single shard, bottlenecking your entire cluster to 1 shard's write IOPS!<br>
+          <strong>2. Hashed Shard Key (<code>{ tenantId: "hashed" }</code> or <code>{ _id: "hashed" }</code>):</strong> Spreads writes uniformly across all shards—great for write scale, though range queries scatter-gather across shards.<br>
+          <strong>3. Compound Ranged Shard Key (<code>{ tenantId: 1, documentId: 1 }</code>):</strong> Keeps a tenant's queries targeted to specific shards while preventing <strong>Jumbo Chunks</strong> (un-splittable mega-chunks caused by low-cardinality keys like <code>country</code> or one giant tenant)!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 5: Interview Flashcards -->
+    <section class="content-section">
+      <h2>🎯 5. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: A query filters <code>tenantId = 'X'</code>, <code>createdAt &gt;= lastWeek</code>, and sorts by <code>priority DESC</code>. You created <code>{ tenantId: 1, createdAt: 1, priority: -1 }</code>—why did it crash with a 32MB Sort Memory Limit error?</div>
+          <div class="answer">
+            It violated the <strong>ESR Rule (Equality &rarr; Sort &rarr; Range)</strong>! Placing the range predicate <code>createdAt</code> before the sort field <code>priority</code> means documents matching <code>createdAt &gt;= lastWeek</code> are ordered by timestamp, NOT priority—forcing MongoDB to add an expensive blocking in-memory <code>SORT</code> stage capped at 32MB. Reorder the index to <strong><code>{ tenantId: 1, priority: -1, createdAt: 1 }</code></strong> so results stream straight out of the index already sorted!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: You created an index <code>{ tenantId: 1, status: 1 }</code> and run <code>find({ tenantId: "t1" }, { status: 1 })</code>, yet <code>explain("executionStats")</code> still shows <code>totalDocsExamined &gt; 0</code>. Why wasn't it a Covered Query?</div>
+          <div class="answer">
+            Because MongoDB implicitly projects <strong><code>_id: 1</code></strong> unless you explicitly suppress it with <strong><code>_id: 0</code></strong>! Since <code>_id</code> is NOT inside <code>{ tenantId: 1, status: 1 }</code>, MongoDB must fetch every matching document from disk/WiredTiger just to read <code>_id</code>. Adding <code>{ _id: 0, status: 1 }</code> (or appending <code>_id</code> to the index) turns it into a true Covered Query with <code>totalDocsExamined: 0</code>!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: Why do MongoDB architects warn against relying heavily on Multi-Document ACID Transactions, even though MongoDB supports them?</div>
+          <div class="answer">
+            Unlike single-document atomic operations, multi-document transactions acquire WiredTiger snapshot pins and distributed locks across documents/shards, hold open cache pressure and oplog entries (increasing eviction/stalls under load), suffer <code>TransientTransactionError</code> / <code>WriteConflict</code> retries under contention, and are bounded by a 60s lifetime &amp; 16MB oplog limits. Use single-document embedding + optimistic <code>@Version</code> whenever possible, saving multi-doc transactions for rare cross-entity invariants.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: Your KYC document stores an unbounded <code>auditEvents</code> array via <code>$push</code>. After 6 months, write latency spikes and large merchants fail inserts. What happened and how do you redesign it?</div>
+          <div class="answer">
+            An unbounded <code>$push</code> array causes WiredTiger to repeatedly relocate/rewrite ever-larger BSON documents, fragmenting memory/disk, blowing past cache, and eventually hitting the hard <strong>16MB BSON document limit</strong> (<code>DocumentTooLargeException</code>). Redesign using the <code>1:Squillions</code> pattern: extract audit logs into a dedicated <code>kyc_audit_events</code> collection referencing <code>documentId</code> (indexed with <code>{ documentId: 1, createdAt: -1 }</code>), or keep only the latest 5 summaries on the parent via the Subset Pattern!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — MongoDB &amp; NoSQL Mastery</h3>
+      <ul>
+        <li><strong>Modeling:</strong> Embed <code>1:Few</code> for single-doc atomicity; reference <code>1:Squillions</code> to prevent 16MB BSON bloat; enforce polymorphic KYC schemas via <code>$jsonSchema</code>.</li>
+        <li><strong>ESR &amp; Indexes:</strong> Strictly order compound indexes <strong>Equality &rarr; Sort &rarr; Range</strong>; use Partial &amp; TTL indexes; verify Covered Queries (<code>totalDocsExamined == 0</code>, <code>_id: 0</code>).</li>
+        <li><strong>Queries &amp; Paging:</strong> Place <code>$match</code> &amp; <code>$sort</code> first in <code>Aggregation</code>; replace <code>skip()</code> with Keyset / Seek pagination <code>(sortField, _id)</code>.</li>
+        <li><strong>Durability &amp; Sharding:</strong> Use <code>w: "majority", j: true</code> + <code>readConcern: "majority"</code> for critical state; avoid monotonic shard keys using hashed or compound <code>{ tenantId, docId }</code> keys.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="mysql-innodb-internals.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">12 · MySQL InnoDB, B+Tree, MVCC &amp; Gap Locks</span>
+      </a>
+      <a href="microservices-resilience.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">14 · Microservices, CAP/PACELC &amp; Resilience4j</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 13 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

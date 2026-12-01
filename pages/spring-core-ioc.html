@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spring IoC, 11-Step Bean Lifecycle, Scopes &amp; Auto-Configuration — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring" class="active">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#spring">Spring Internals</a>
+      <span class="separator">›</span>
+      <span class="current">05 · Spring IoC, Bean Lifecycle &amp; Auto-Config</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge spring">Track 02 · Spring Internals</span>
+      <h1>IoC Container, 11-Step Bean Lifecycle &amp; Auto-Configuration</h1>
+      <p class="subtitle">
+        Understand how Spring actually builds, wires, proxies, and tears down your application: <strong><code>BeanFactory</code> vs <code>ApplicationContext</code></strong>, why <strong>Constructor DI</strong> dominates, all <strong>11 Bean Lifecycle steps</strong>, the <strong>Narrower-Scope-in-Singleton Trap</strong>, the <strong>3-Level Circular Dependency Cache</strong>, and building a custom <strong>Spring Boot 3.x/4.x Starter</strong> via <code>AutoConfiguration.imports</code>.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="spring-core-ioc">
+        <button type="button" class="listen-btn" data-lecture-listen="spring-core-ioc">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 10m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="spring-core-ioc" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="spring-core-ioc">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="spring-core-ioc">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: BeanFactory vs ApplicationContext & DI -->
+    <section class="content-section">
+      <h2>🌱 1. <code>BeanFactory</code> vs <code>ApplicationContext</code> &amp; DI Strategies</h2>
+      <ul>
+        <li><strong><code>BeanFactory</code> (<code>DefaultListableBeanFactory</code>):</strong> The foundational IoC registry. Instantiates singletons <strong>lazily</strong> when <code>getBean()</code> is first called, handles basic DI, and requires manual registration of <code>BeanPostProcessor</code>s.</li>
+        <li><strong><code>ApplicationContext</code> (e.g., <code>AnnotationConfigServletWebServerApplicationContext</code>):</strong> Extends <code>BeanFactory</code> with <strong>eager singleton instantiation at startup</strong> (fail-fast configuration verification!), automatic discovery of <code>BeanFactoryPostProcessor</code> / <code>BeanPostProcessor</code> (enabling AOP proxies), <code>Environment</code>/<code>@Value</code> resolution, <code>ApplicationEventPublisher</code>, and i18n <code>MessageSource</code>.</li>
+      </ul>
+
+      <h3>Constructor vs Setter vs Field Injection — Why Constructor Wins</h3>
+      <ul>
+        <li><strong>Constructor Injection (Default Standard):</strong> Enables immutable <code>private final</code> fields, guarantees an object is never constructed half-initialized (eliminating NPEs), makes unit testing pure POJO (<code>new OrderService(mockRepo)</code> without Spring or Reflection!), highlights bloated SRP violations when constructor params grow too large, and detects circular dependencies loudly at startup. (Since Spring 4.3, a single constructor needs no <code>@Autowired</code>).</li>
+        <li><strong>Setter Injection:</strong> Reserved strictly for optional or reconfigurable dependencies.</li>
+        <li><strong>Field Injection (<code>@Autowired private Repo repo;</code> — Anti-Pattern):</strong> Hides dependencies behind reflection, forbids <code>final</code> fields, forces Spring/Mockito reflection hacks in unit tests, and silently masks circular coupling.</li>
+      </ul>
+    </section>
+
+    <!-- Section 2: 11-Step Spring Bean Lifecycle -->
+    <section class="content-section">
+      <h2>🔄 2. All 11 Steps of the Spring Bean Lifecycle (Including Proxy Wrapping)</h2>
+      <p>
+        Before any bean instance exists, <code>BeanFactoryPostProcessor</code>s (like <code>ConfigurationClassPostProcessor</code> and property placeholder resolvers) inspect and mutate <code>BeanDefinition</code> metadata. Then, for every singleton bean, Spring executes this exact 11-step lifecycle:
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 365" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="345" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">11-STEP SPRING BEAN LIFECYCLE &amp; AOP PROXY WRAPPING HOOK</text>
+
+            <!-- Row 1: Steps 1-4 -->
+            <rect x="24" y="54" width="164" height="58" rx="6" fill="var(--surface)" stroke="var(--action)" stroke-width="1.5"/>
+            <text x="106" y="75" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">1. Instantiate Bean</text>
+            <text x="106" y="92" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Constructor / @Bean factory</text>
+            <text x="106" y="104" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">(L3 Cache Factory Added)</text>
+
+            <line x1="188" y1="83" x2="208" y2="83" stroke="var(--ink-secondary)" stroke-width="1.5"/>
+            <polygon points="208,79 216,83 208,87" fill="var(--ink-secondary)"/>
+
+            <rect x="216" y="54" width="164" height="58" rx="6" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="298" y="75" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">2. Populate Properties</text>
+            <text x="298" y="92" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Inject fields / setters / @Value</text>
+
+            <line x1="380" y1="83" x2="400" y2="83" stroke="var(--ink-secondary)" stroke-width="1.5"/>
+            <polygon points="400,79 408,83 400,87" fill="var(--ink-secondary)"/>
+
+            <rect x="408" y="54" width="154" height="58" rx="6" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="485" y="74" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">3–5. Aware Callbacks</text>
+            <text x="485" y="90" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">BeanName · BeanFactory</text>
+            <text x="485" y="103" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">ApplicationContextAware</text>
+
+            <line x1="562" y1="83" x2="582" y2="83" stroke="var(--ink-secondary)" stroke-width="1.5"/>
+            <polygon points="582,79 590,83 582,87" fill="var(--ink-secondary)"/>
+
+            <rect x="590" y="54" width="146" height="58" rx="6" fill="var(--action-tint)" stroke="var(--action-border)" stroke-width="1.5"/>
+            <text x="663" y="74" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">6. BPP BeforeInit</text>
+            <text x="663" y="91" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">BeanPostProcessor</text>
+            <text x="663" y="103" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">postProcessBeforeInit</text>
+
+            <!-- Connector down from Step 6 to Step 7 -->
+            <path d="M663 112 L663 128 L106 128 L106 142" stroke="var(--ink-secondary)" stroke-width="1.5" fill="none"/>
+            <polygon points="102,142 106,150 110,142" fill="var(--ink-secondary)"/>
+
+            <!-- Row 2: Steps 7-10 -->
+            <rect x="24" y="150" width="164" height="58" rx="6" fill="var(--success-tint)" stroke="var(--success-border)" stroke-width="1.5"/>
+            <text x="106" y="171" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">7. @PostConstruct</text>
+            <text x="106" y="188" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Jakarta annotation init</text>
+            <text x="106" y="200" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="8.5">(CommonAnnotationBPP)</text>
+
+            <line x1="188" y1="179" x2="208" y2="179" stroke="var(--ink-secondary)" stroke-width="1.5"/>
+            <polygon points="208,175 216,179 208,183" fill="var(--ink-secondary)"/>
+
+            <rect x="216" y="150" width="164" height="58" rx="6" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="298" y="171" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">8. InitializingBean</text>
+            <text x="298" y="188" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">afterPropertiesSet()</text>
+
+            <line x1="380" y1="179" x2="400" y2="179" stroke="var(--ink-secondary)" stroke-width="1.5"/>
+            <polygon points="400,175 408,179 400,183" fill="var(--ink-secondary)"/>
+
+            <rect x="408" y="150" width="154" height="58" rx="6" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="485" y="171" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">9. Custom initMethod</text>
+            <text x="485" y="188" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">@Bean(initMethod="...")</text>
+
+            <line x1="562" y1="179" x2="582" y2="179" stroke="var(--distributed)" stroke-width="1.8"/>
+            <polygon points="582,175 590,179 582,183" fill="var(--distributed)"/>
+
+            <rect x="590" y="150" width="146" height="58" rx="6" fill="rgba(251,146,60,0.14)" stroke="var(--distributed)" stroke-width="1.8"/>
+            <text x="663" y="170" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">10. BPP AfterInit</text>
+            <text x="663" y="186" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="9.5" font-weight="600">AOP PROXY WRAPPING!</text>
+            <text x="663" y="199" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="8.5">@Transactional / @Async</text>
+
+            <!-- Step 11 & Shutdown Row -->
+            <line x1="663" y1="208" x2="663" y2="234" stroke="var(--success)" stroke-width="1.8"/>
+            <polygon points="659,234 663,242 667,234" fill="var(--success)"/>
+
+            <rect x="24" y="242" width="712" height="96" rx="8" fill="var(--surface)" stroke="var(--success-border)" stroke-width="1.5"/>
+            <text x="380" y="264" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">11. READY IN APPLICATIONCONTEXT (singletonObjects L1)  &#8594;  GRACEFUL SHUTDOWN</text>
+
+            <rect x="42" y="278" width="212" height="44" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="148" y="297" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">@PreDestroy (Jakarta)</text>
+            <text x="148" y="312" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">Runs first on SIGTERM close()</text>
+
+            <line x1="254" y1="300" x2="276" y2="300" stroke="var(--ink-secondary)" stroke-width="1.5"/>
+            <polygon points="276,296 284,300 276,304" fill="var(--ink-secondary)"/>
+
+            <rect x="284" y="278" width="204" height="44" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="386" y="297" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">DisposableBean.destroy()</text>
+            <text x="386" y="312" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">Spring teardown callback</text>
+
+            <line x1="488" y1="300" x2="510" y2="300" stroke="var(--ink-secondary)" stroke-width="1.5"/>
+            <polygon points="510,296 518,300 510,304" fill="var(--ink-secondary)"/>
+
+            <rect x="518" y="278" width="200" height="44" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="618" y="297" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">Custom destroyMethod</text>
+            <text x="618" y="312" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">Skipped for prototype beans!</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: All 11 steps of the Spring Bean Lifecycle showing where BeanPostProcessor wraps raw targets in AOP proxies.</div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Inspecting Lifecycle Callbacks &amp; BeanPostProcessor Proxy Hook</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> jakarta.annotation.<span class="type">PostConstruct</span>;
+<span class="kw">import</span> jakarta.annotation.<span class="type">PreDestroy</span>;
+<span class="kw">import</span> org.springframework.beans.factory.*;
+<span class="kw">import</span> org.springframework.beans.factory.config.<span class="type">BeanPostProcessor</span>;
+<span class="kw">import</span> org.springframework.stereotype.<span class="type">Component</span>;
+
+@<span class="type">Component</span>
+<span class="kw">public class</span> <span class="type">LedgerClientBean</span> <span class="kw">implements</span> <span class="type">BeanNameAware</span>, <span class="type">InitializingBean</span>, <span class="type">DisposableBean</span> {
+    <span class="kw">public</span> <span class="fn">LedgerClientBean</span>() { <span class="comment">/* Step 1: Instantiate */</span> }
+
+    @<span class="type">Override</span>
+    <span class="kw">public void</span> <span class="fn">setBeanName</span>(<span class="type">String</span> name) { <span class="comment">/* Step 3: Aware */</span> }
+
+    @<span class="type">PostConstruct</span>
+    <span class="kw">public void</span> <span class="fn">initAnnotations</span>() { <span class="comment">/* Step 7: @PostConstruct (via CommonAnnotationBPP) */</span> }
+
+    @<span class="type">Override</span>
+    <span class="kw">public void</span> <span class="fn">afterPropertiesSet</span>() { <span class="comment">/* Step 8: InitializingBean */</span> }
+
+    @<span class="type">PreDestroy</span>
+    <span class="kw">public void</span> <span class="fn">preDestroy</span>() { <span class="comment">/* Step 11a: Shutdown cleanup */</span> }
+
+    @<span class="type">Override</span>
+    <span class="kw">public void</span> <span class="fn">destroy</span>() { <span class="comment">/* Step 11b: DisposableBean cleanup */</span> }
+}
+
+@<span class="type">Component</span>
+<span class="kw">class</span> <span class="type">AuditProxyPostProcessor</span> <span class="kw">implements</span> <span class="type">BeanPostProcessor</span> {
+    @<span class="type">Override</span>
+    <span class="kw">public</span> <span class="type">Object</span> <span class="fn">postProcessBeforeInitialization</span>(<span class="type">Object</span> bean, <span class="type">String</span> name) {
+        <span class="kw">return</span> bean; <span class="comment">// Step 6: Inspect/validate before init</span>
+    }
+
+    @<span class="type">Override</span>
+    <span class="kw">public</span> <span class="type">Object</span> <span class="fn">postProcessAfterInitialization</span>(<span class="type">Object</span> bean, <span class="type">String</span> name) {
+        <span class="comment">// Step 10: Spring's AnnotationAwareAspectJAutoProxyCreator wraps AOP proxies right here!</span>
+        <span class="kw">return</span> bean;
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 3: Bean Scopes & Narrower Scope Trap -->
+    <section class="content-section">
+      <h2>🔬 3. Bean Scopes &amp; The Narrower-Scope-in-Singleton Trap</h2>
+      <p>
+        A Spring <code>singleton</code> bean exists once <strong>per Spring <code>ApplicationContext</code></strong> (not per JVM classloader like GoF Singletons). Keep singleton beans <strong>stateless</strong>—storing mutable per-request user state in a singleton field causes race conditions and cross-user data leaks!
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Scope</th>
+            <th>Lifecycle &amp; Destruction</th>
+            <th>Thread Safety</th>
+            <th>Injecting into a Singleton</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>singleton</code></strong> (default)</td>
+            <td>1 per IoC container; full <code>@PreDestroy</code> &amp; <code>destroy()</code> run</td>
+            <td>Must be stateless or thread-safe</td>
+            <td>Direct Constructor DI</td>
+          </tr>
+          <tr>
+            <td><strong><code>prototype</code></strong></td>
+            <td>New instance per request; Spring does <strong>NOT</strong> track or call <code>@PreDestroy</code>!</td>
+            <td>Safe if unshared per caller</td>
+            <td><strong>Trap!</strong> Direct DI freezes 1 instance; fix via <code>ObjectProvider&lt;T&gt;</code> or <code>@Lookup</code></td>
+          </tr>
+          <tr>
+            <td><strong><code>request</code></strong> (Web)</td>
+            <td>1 per HTTP request; destroyed when response completes</td>
+            <td>Bound via <code>RequestContextHolder</code></td>
+            <td>Use <code>ObjectProvider&lt;T&gt;</code> or <code>ScopedProxyMode.TARGET_CLASS</code></td>
+          </tr>
+          <tr>
+            <td><strong><code>session</code></strong> (Web)</td>
+            <td>1 per HTTP session; destroyed on session invalidation</td>
+            <td>Synchronize concurrent user tabs</td>
+            <td><code>ScopedProxyMode.TARGET_CLASS</code> or <code>ObjectProvider&lt;T&gt;</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="info-box warning">
+        <div class="box-title">⚠️ The Narrower-Scope-in-Singleton Trap &amp; All 3 Fixes</div>
+        <p>
+          If you inject a <code>prototype</code> or <code>request</code>-scoped bean directly into a <code>singleton</code> <code>@Service</code> constructor, Spring wires it <strong>once at startup</strong>—every future request reuses that exact stale bean!<br>
+          <strong>Fix 1 (Idiomatic Boot 3+):</strong> Inject <code>ObjectProvider&lt;RequestTraceContext&gt;</code> and call <code>provider.getObject()</code> inside your method.<br>
+          <strong>Fix 2 (Scoped Proxy):</strong> Annotate the narrower bean with <code>@Scope(value = WebApplicationContext.SCOPE_REQUEST, proxyMode = ScopedProxyMode.TARGET_CLASS)</code> so Spring injects a CGLIB proxy that looks up the active request bean on every method invocation.<br>
+          <strong>Fix 3 (<code>@Lookup</code>):</strong> Declare an abstract/stub <code>@Lookup protected PrototypeTask createTask()</code> method on a non-final class so Spring overrides it via CGLIB.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 4: Circular Dependencies & 3-Level Cache -->
+    <section class="content-section">
+      <h2>♻️ 4. Circular Dependencies &amp; Spring's 3-Level Singleton Cache</h2>
+      <p>
+        Why do <strong>Constructor circular dependencies</strong> (<code>A(B)</code> &harr; <code>B(A)</code>) always throw <code>BeanCurrentlyInCreationException</code>? Because neither A nor B can finish Step 1 instantiation without a reference to the other!
+      </p>
+      <p>
+        For legacy <strong>Field/Setter cycles</strong>, Spring's <code>DefaultSingletonBeanRegistry</code> uses a <strong>3-level cache</strong>:
+      </p>
+      <ol>
+        <li><strong>Level 1 — <code>singletonObjects</code>:</strong> Fully initialized, AOP-proxied beans ready for production use.</li>
+        <li><strong>Level 2 — <code>earlySingletonObjects</code>:</strong> Raw or early-proxied beans whose properties are not yet fully populated (used only when an actual cycle triggers early lookup).</li>
+        <li><strong>Level 3 — <code>singletonFactories</code>:</strong> Stores a lambda <code>ObjectFactory&lt;?&gt;</code> right after Step 1 instantiation (calling <code>SmartInstantiationAwareBeanPostProcessor.getEarlyBeanReference()</code>). <strong>Why Level 3 exists (and why 2 caches aren't enough!):</strong> If Bean A has <code>@Transactional</code>, Spring normally delays proxy creation until Step 10. If Bean B needs A mid-cycle, Level 3 invokes the factory early to generate A's <strong>proxy</strong> so B receives the exact AOP proxy, not the raw unproxied object!</li>
+      </ol>
+
+      <div class="info-box note">
+        <div class="box-title">📌 Why Spring Boot 2.6+ / 3.x / 4.x Bans Circular Dependencies by Default</div>
+        <p>
+          Starting in Spring Boot 2.6 (and carried through Boot 3.x and 4.x), <code>spring.main.allow-circular-references</code> defaults to <strong><code>false</code></strong>. Circular dependencies signal tangled architecture and break unpredictably with <code>@Async</code> proxies (<code>BeanCurrentlyInCreationException</code> because <code>AsyncAnnotationBeanPostProcessor</code> doesn't implement <code>SmartInstantiationAwareBeanPostProcessor</code>!). Fix cycles cleanly by extracting a shared collaborator, publishing an <code>ApplicationEvent</code>, or (last resort) breaking one edge with <code>@Lazy</code>.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 5: @SpringBootApplication & Custom Starters -->
+    <section class="content-section">
+      <h2>⚙️ 5. <code>@SpringBootApplication</code>, <code>AutoConfiguration.imports</code> &amp; Custom Starters</h2>
+      <p>
+        <code>@SpringBootApplication</code> is a meta-annotation combining three pillars: <code>@SpringBootConfiguration</code> (a <code>@Configuration</code> class with CGLIB proxy interception for <code>@Bean</code> methods), <code>@ComponentScan</code> (scans current package and subpackages), and <code>@EnableAutoConfiguration</code>.
+      </p>
+      <ul>
+        <li><strong>Spring Boot 3+ / 4+ Auto-Configuration Loading:</strong> Boot 2.7 deprecated and <strong>Boot 3.0 completely removed</strong> <code>META-INF/spring.factories</code> for auto-configurations! Modern Boot reads <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code> (listing one <code>@AutoConfiguration</code> FQCN per line).</li>
+        <li><strong>Fast Condition Evaluation:</strong> Annotations like <code>@ConditionalOnClass</code>, <code>@ConditionalOnMissingBean</code>, <code>@ConditionalOnProperty</code>, and <code>@ConditionalOnWebApplication</code> are inspected by Spring via <strong>ASM bytecode metadata reading</strong>—never triggering <code>ClassNotFoundException</code> when optional libraries (e.g., Kafka, Redis) aren't on the classpath!</li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Scoped Fix + Custom Spring Boot 3.x/4.x Starter Auto-Configuration</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> org.springframework.beans.factory.<span class="type">ObjectProvider</span>;
+<span class="kw">import</span> org.springframework.boot.autoconfigure.<span class="type">AutoConfiguration</span>;
+<span class="kw">import</span> org.springframework.boot.autoconfigure.condition.*;
+<span class="kw">import</span> org.springframework.boot.context.properties.*;
+<span class="kw">import</span> org.springframework.context.annotation.<span class="type">Bean</span>;
+
+<span class="comment">// 1. Typed properties (supports Java record!)</span>
+@<span class="type">ConfigurationProperties</span>(prefix = <span class="str">"acme.idempotency"</span>)
+<span class="kw">public record</span> <span class="type">IdempotencyProperties</span>(<span class="type">boolean</span> enabled, <span class="type">long</span> ttlSeconds) {}
+
+<span class="comment">// 2. AutoConfiguration registered in META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</span>
+@<span class="type">AutoConfiguration</span>
+@<span class="type">ConditionalOnClass</span>(<span class="type">IdempotencyStore</span>.<span class="kw">class</span>)
+@<span class="type">ConditionalOnProperty</span>(prefix = <span class="str">"acme.idempotency"</span>, name = <span class="str">"enabled"</span>, matchIfMissing = <span class="kw">true</span>)
+@<span class="type">EnableConfigurationProperties</span>(<span class="type">IdempotencyProperties</span>.<span class="kw">class</span>)
+<span class="kw">public class</span> <span class="type">IdempotencyAutoConfiguration</span> {
+
+    @<span class="type">Bean</span>
+    @<span class="type">ConditionalOnMissingBean</span> <span class="comment">// Always allow app developers to supply their own bean override!</span>
+    <span class="kw">public</span> <span class="type">IdempotencyStore</span> <span class="fn">idempotencyStore</span>(<span class="type">IdempotencyProperties</span> props) {
+        <span class="kw">return new</span> <span class="type">InMemoryIdempotencyStore</span>(props.<span class="fn">ttlSeconds</span>());
+    }
+}
+
+<span class="comment">// 3. Solving Narrower Scope in Singleton cleanly via ObjectProvider&lt;T&gt;</span>
+<span class="kw">class</span> <span class="type">OrderProcessor</span> {
+    <span class="kw">private final</span> <span class="type">ObjectProvider</span>&lt;<span class="type">RequestAuditContext</span>&gt; ctxProvider;
+    <span class="fn">OrderProcessor</span>(<span class="type">ObjectProvider</span>&lt;<span class="type">RequestAuditContext</span>&gt; ctxProvider) {
+        <span class="kw">this</span>.ctxProvider = ctxProvider;
+    }
+    <span class="kw">void</span> <span class="fn">process</span>() {
+        <span class="type">RequestAuditContext</span> fresh = ctxProvider.<span class="fn">getObject</span>(); <span class="comment">// Resolves current request/prototype bean!</span>
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 6: Flashcards -->
+    <section class="content-section">
+      <h2>🎯 6. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Why does Spring Boot wrap beans in AOP proxies during <code>BeanPostProcessor.postProcessAfterInitialization()</code> rather than right after constructor instantiation?</div>
+          <div class="answer">
+            Because initialization callbacks like <code>@PostConstruct</code> and <code>InitializingBean.afterPropertiesSet()</code> expect all dependencies (<code>@Autowired</code>, <code>Aware</code> hooks) to be wired onto the raw target object first, and AOP advice (like transactions or logging) should wrap the <em>fully initialized</em> bean ready for external callers—unless a circular dependency forces early proxy creation via Level 3 <code>singletonFactories</code>!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: If you declare a <code>prototype</code> bean with a <code>@PreDestroy</code> method, when does Spring execute <code>@PreDestroy</code>?</div>
+          <div class="answer">
+            <strong>Never!</strong> Spring instantiates, injects dependencies, runs initialization hooks (<code>@PostConstruct</code>), and returns the prototype bean to the caller—then drops all references to it so it doesn't leak memory holding short-lived objects. The client code is responsible for cleaning up resources on prototype beans.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: Why does Spring need THREE singleton cache maps instead of two to resolve circular dependencies?</div>
+          <div class="answer">
+            If Spring only used <code>singletonObjects</code> + <code>earlySingletonObjects</code>, it would have to eagerly create AOP proxies for <em>every</em> bean unconditionally right after instantiation—violating the Spring Bean Lifecycle where proxies belong in Step 10 (<code>postProcessAfterInitialization</code>). Level 3 (<code>singletonFactories</code>) holds a lazy factory lambda that only invokes <code>getEarlyBeanReference()</code> to create an early proxy <strong>if and when</strong> a circular dependency actually asks for it!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: How does <code>@ConditionalOnClass(KafkaTemplate.class)</code> evaluate without throwing <code>NoClassDefFoundError</code> when Kafka is NOT on the classpath?</div>
+          <div class="answer">
+            Spring Boot reads class metadata via <strong>ASM bytecode scanning</strong> (<code>MetadataReader</code>) directly from <code>.class</code> files without actually loading the configuration class into the JVM ClassLoader! It checks whether the referenced class name exists on the classpath first, skipping the entire <code>@AutoConfiguration</code> class safely if absent.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q5: What changed for custom starters between Spring Boot 2.x and Spring Boot 3.x/4.x, and why is <code>@ConditionalOnMissingBean</code> critical?</div>
+          <div class="answer">
+            Spring Boot 3.0 removed <code>META-INF/spring.factories</code> for auto-configurations, moving registrations to <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code> and introducing the <code>@AutoConfiguration</code> annotation. Always put <code>@ConditionalOnMissingBean</code> on starter <code>@Bean</code> methods (and order user configs before auto-configs) so consumer applications can cleanly replace default beans with their own implementations!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Spring IoC &amp; Bean Lifecycle</h3>
+      <ul>
+        <li><strong>Container &amp; DI:</strong> <code>ApplicationContext</code> eagerly initializes singletons at startup; use Constructor DI for immutability, testability, and fast cycle detection.</li>
+        <li><strong>11-Step Lifecycle:</strong> Instantiate &rarr; Populate &rarr; <code>Aware</code> callbacks &rarr; <code>BPP.beforeInit</code> &rarr; <code>@PostConstruct</code> &rarr; <code>InitializingBean</code> &rarr; <code>initMethod</code> &rarr; <code>BPP.afterInit</code> (<strong>Proxy Wrap!</strong>) &rarr; Ready &rarr; <code>@PreDestroy</code> / <code>DisposableBean</code> / <code>destroyMethod</code>.</li>
+        <li><strong>Scopes &amp; Cycles:</strong> Fix narrower-scope-in-singleton bugs via <code>ObjectProvider&lt;T&gt;</code> or <code>ScopedProxyMode.TARGET_CLASS</code>; eliminate circular dependencies rather than flipping <code>allow-circular-references=true</code>.</li>
+        <li><strong>Boot 3.x/4.x Starters:</strong> Register <code>@AutoConfiguration</code> classes in <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code> with <code>@ConditionalOnClass</code> + <code>@ConditionalOnMissingBean</code>.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="concurrency-virtual-threads.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">04 · Multithreading, Virtual Threads &amp; JEP 491</span>
+      </a>
+      <a href="spring-aop-proxies.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">06 · Spring AOP, JDK vs CGLIB &amp; Proxies</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 05 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

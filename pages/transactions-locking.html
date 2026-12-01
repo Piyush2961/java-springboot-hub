@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>@Transactional Propagation, Optimistic/Pessimistic Locks &amp; HikariCP — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data" class="active">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#data">Data &amp; Persistence</a>
+      <span class="separator">›</span>
+      <span class="current">11 · @Transactional Propagation, Locking &amp; HikariCP</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge data">Track 03 · Data &amp; Persistence</span>
+      <h1>@Transactional, Optimistic/Pessimistic Locks &amp; HikariCP</h1>
+      <p class="subtitle">
+        In fintech and high-concurrency services, transaction misconfigurations trigger catastrophic production outages: <strong><code>REQUIRES_NEW</code> HikariCP pool self-deadlocks</strong>, silent <strong><code>UnexpectedRollbackException</code></strong> crashes, race-condition double spends fixed via <strong><code>@Version</code> / <code>FOR UPDATE SKIP LOCKED</code> / Atomic SQL</strong>, and Virtual Threads overwhelming database pools without a <strong>Semaphore bulkhead</strong>.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="transactions-locking">
+        <button type="button" class="listen-btn" data-lecture-listen="transactions-locking">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 9m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="transactions-locking" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="transactions-locking">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="transactions-locking">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1 -->
+    <section class="content-section">
+      <h2>🔀 1. All 7 <code>@Transactional</code> Propagation Levels &amp; Pool Deadlocks</h2>
+      <p>
+        Spring manages declarative transactions through an AOP proxy wrapping your bean, delegating to <code>PlatformTransactionManager</code> and storing active JDBC <code>ConnectionHolder</code> resources inside <strong><code>TransactionSynchronizationManager</code></strong> (a thread-bound <code>ThreadLocal</code> map). Choosing the wrong propagation level changes connection borrowing and rollback semantics drastically.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Propagation</th>
+            <th>If Active Tx Exists</th>
+            <th>If NO Active Tx Exists</th>
+            <th>Production Notes &amp; Traps</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>REQUIRED</code> (Default)</td>
+            <td>Joins existing physical tx (same DB connection).</td>
+            <td>Starts a new tx.</td>
+            <td>Shares <code>rollbackOnly</code> flag across outer &amp; inner calls!</td>
+          </tr>
+          <tr>
+            <td><code>REQUIRES_NEW</code></td>
+            <td><strong>Suspends</strong> outer tx (holds Conn #1 open!), borrows <strong>Conn #2</strong> for new tx.</td>
+            <td>Starts a new tx.</td>
+            <td><strong>Self-Deadlock Risk!</strong> Needs 2 connections per thread simultaneously under load.</td>
+          </tr>
+          <tr>
+            <td><code>NESTED</code></td>
+            <td>Creates JDBC <code>Savepoint</code> on <strong>same</strong> connection.</td>
+            <td>Starts a new tx.</td>
+            <td>Works in <code>DataSourceTransactionManager</code> / JDBC; <strong>unsupported by <code>JpaTransactionManager</code></strong>!</td>
+          </tr>
+          <tr>
+            <td><code>MANDATORY</code></td>
+            <td>Joins existing tx.</td>
+            <td>Throws <code>IllegalTransactionStateException</code>.</td>
+            <td>Enforces invariant that internal helpers only run inside a caller transaction.</td>
+          </tr>
+          <tr>
+            <td><code>SUPPORTS</code></td>
+            <td>Joins existing tx.</td>
+            <td>Executes non-transactionally.</td>
+            <td>Useful for flexible read methods, though explicit <code>readOnly=true</code> is usually clearer.</td>
+          </tr>
+          <tr>
+            <td><code>NOT_SUPPORTED</code></td>
+            <td>Suspends outer tx; executes without tx.</td>
+            <td>Executes non-transactionally.</td>
+            <td>Note: still holds suspended outer DB connection checked out until inner call finishes!</td>
+          </tr>
+          <tr>
+            <td><code>NEVER</code></td>
+            <td>Throws <code>IllegalTransactionStateException</code>.</td>
+            <td>Executes non-transactionally.</td>
+            <td>Guards external HTTP/MQ orchestrators so callers never accidentally run them inside an open DB tx.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="260" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">REQUIRES_NEW POOL SELF-DEADLOCK vs VIRTUAL THREAD SEMAPHORE GUARD</text>
+
+            <!-- Left Panel: REQUIRES_NEW Pool Deadlock -->
+            <rect x="26" y="52" width="348" height="202" rx="8" fill="var(--surface)" stroke="var(--hld)" stroke-width="1.5"/>
+            <text x="200" y="74" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">DEADLOCK: Pool Size = 10, 10 Concurrent Requests</text>
+
+            <rect x="44" y="88" width="312" height="42" rx="5" fill="rgba(251, 191, 36, 0.1)" stroke="var(--warning)"/>
+            <text x="200" y="106" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="11">Threads 1..10 enter pay() [REQUIRED]</text>
+            <text x="200" y="122" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="10">All 10/10 HikariCP Connections Held!</text>
+
+            <line x1="200" y1="130" x2="200" y2="152" stroke="var(--hld)" stroke-width="1.8"/>
+            <polygon points="195,152 200,160 205,152" fill="var(--hld)"/>
+
+            <rect x="44" y="162" width="312" height="76" rx="5" fill="rgba(251, 113, 133, 0.12)" stroke="var(--hld)"/>
+            <text x="200" y="182" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">All 10 call audit() [REQUIRES_NEW]</text>
+            <text x="200" y="200" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10.5">Suspends Conn #1..10, waits for Conn #11..20</text>
+            <text x="200" y="218" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10">0 free connections -&gt; SQLTransientConnectionException!</text>
+
+            <!-- Right Panel: Virtual Threads + Semaphore -->
+            <rect x="392" y="52" width="342" height="202" rx="8" fill="var(--surface)" stroke="var(--success)" stroke-width="1.5"/>
+            <text x="563" y="74" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">SAFE: Virtual Threads + Semaphore + HikariCP</text>
+
+            <rect x="410" y="88" width="306" height="36" rx="5" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="563" y="110" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="11">5,000 Virtual Threads (Tomcat / Kafka)</text>
+
+            <line x1="563" y1="124" x2="563" y2="142" stroke="var(--data)" stroke-width="1.8"/>
+            <polygon points="558,142 563,150 568,142" fill="var(--data)"/>
+
+            <rect x="410" y="152" width="306" height="40" rx="5" fill="rgba(56, 189, 248, 0.12)" stroke="var(--data)"/>
+            <text x="563" y="170" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Semaphore(permits = 20) Bulkhead</text>
+            <text x="563" y="185" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Non-pinning wait · Caps concurrent DB pressure</text>
+
+            <line x1="563" y1="192" x2="563" y2="208" stroke="var(--success)" stroke-width="1.8"/>
+            <polygon points="558,208 563,216 568,208" fill="var(--success)"/>
+
+            <rect x="410" y="218" width="306" height="26" rx="5" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="563" y="235" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10.5">HikariCP Pool (20 Conns) -&gt; Healthy MySQL CPU</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Why REQUIRES_NEW deadlocks bounded HikariCP pools and how a Semaphore protects DB pools under Virtual Threads.</div>
+      </div>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 Why <code>@Transactional</code> Does NOT Cross <code>@Async</code>, <code>CompletableFuture</code>, or Virtual Threads</div>
+        <p>
+          <code>TransactionSynchronizationManager</code> stores the active JDBC connection inside a <strong><code>ThreadLocal</code></strong> on the originating thread. If a <code>@Transactional</code> method dispatches work via <code>@Async</code>, <code>CompletableFuture.supplyAsync()</code>, or <code>Executors.newVirtualThreadPerTaskExecutor()</code>, the child thread has <strong>no transaction context</strong>, opens a brand-new auto-commit/separate connection, cannot see uncommitted writes from the parent transaction, and will NOT roll back if the parent throws!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 2 -->
+    <section class="content-section">
+      <h2>💥 2. Rollback Rules &amp; The <code>UnexpectedRollbackException</code> Trap</h2>
+      <p>
+        By historical EJB convention, Spring's <code>@Transactional</code> rolls back automatically ONLY on unchecked exceptions (<code>RuntimeException</code> and <code>Error</code>) and <strong>commits</strong> on checked exceptions (like <code>IOException</code> or custom checked <code>PaymentException</code>)! Always specify <code>@Transactional(rollbackFor = Exception.class)</code> unless you deliberately want checked exceptions to commit partial state.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Classic UnexpectedRollbackException Bug &amp; Fixes</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@Service</span>
+<span class="kw">public class</span> <span class="type">CheckoutService</span> {
+    <span class="kw">private final</span> <span class="type">LoyaltyService</span> loyaltyService;
+
+    <span class="kw">@Transactional</span>(rollbackFor = <span class="type">Exception</span>.<span class="kw">class</span>)
+    <span class="kw">public void</span> <span class="fn">placeOrder</span>(<span class="type">Order</span> order) {
+        orderRepository.<span class="fn">save</span>(order);
+        <span class="kw">try</span> {
+            <span class="comment">// BUG: awardPoints() uses default REQUIRED (shares THIS physical tx!)</span>
+            loyaltyService.<span class="fn">awardPoints</span>(order.<span class="fn">getUserId</span>());
+        } <span class="kw">catch</span> (<span class="type">RuntimeException</span> ex) {
+            <span class="comment">// Caught here, BUT inner proxy ALREADY set globalRollbackOnly = true!</span>
+            log.<span class="fn">warn</span>(<span class="str">"Loyalty failed, ignoring so order still succeeds"</span>, ex);
+        }
+    } <span class="comment">// --&gt; On commit(), Spring throws UnexpectedRollbackException! Order is LOST!</span>
+}
+
+<span class="comment">// FIX OPTIONS:</span>
+<span class="comment">// 1. Decouple non-critical side-effect via Transactional Outbox / @TransactionalEventListener(AFTER_COMMIT)</span>
+<span class="comment">// 2. Annotate inner method with noRollbackFor = LoyaltyException.class (if no broken DB state written)</span>
+<span class="comment">// 3. Use REQUIRES_NEW ONLY if pool headroom guarantees zero self-deadlock (e.g., separate/sized pool)</span></pre>
+      </div>
+
+      <p>
+        Why did <code>placeOrder()</code> crash even with a <code>try/catch</code>? Because both beans share the same logical and physical transaction. When <code>awardPoints()</code> throws a <code>RuntimeException</code>, the AOP proxy around <code>LoyaltyService</code> catches it on exit, marks the shared <code>TransactionStatus</code> as <code>rollbackOnly = true</code>, and rethrows. Even though <code>CheckoutService</code> catches that exception and returns normally, when the outer proxy attempts to commit, Spring checks <code>globalRollbackOnly</code>, rolls back the transaction, and throws <strong><code>UnexpectedRollbackException</code></strong>!
+      </p>
+    </section>
+
+    <!-- Section 3 -->
+    <section class="content-section">
+      <h2>🔐 3. Concurrency &amp; Locking in Fintech / Payments</h2>
+      <p>
+        Suppose Wallet #101 has a balance of <code>$100</code> and two concurrent debit requests of <code>$80</code> arrive at the exact same millisecond. Naive read-modify-write code (<code>if (wallet.balance &gt;= 80) wallet.balance -= 80</code>) reads <code>$100</code> on both threads and commits <code>$20</code>—losing <code>$80</code> in real money! Here are the three production patterns to guarantee zero lost updates.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Locking Strategy</th>
+            <th>SQL / JPA Mechanism</th>
+            <th>Contention Profile</th>
+            <th>Ideal Fintech Use Case</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Optimistic Locking</strong></td>
+            <td><code>@Version</code> column &rarr; <code>UPDATE ... SET balance=?, version=version+1 WHERE id=? AND version=?</code></td>
+            <td>Low–medium contention. Zero DB lock wait; throws <code>OptimisticLockingFailureException</code> on conflict.</td>
+            <td>User profiles, KYC metadata updates, merchant configs—paired with retry + exponential backoff + jitter!</td>
+          </tr>
+          <tr>
+            <td><strong>2. Pessimistic Locking</strong></td>
+            <td><code>@Lock(PESSIMISTIC_WRITE)</code> &rarr; <code>SELECT ... FOR UPDATE</code> (or <code>NOWAIT</code> / <code>SKIP LOCKED</code>)</td>
+            <td>High contention on hot rows (serialize writers cleanly at DB row lock level).</td>
+            <td>Multi-step balance transfers (lock IDs in sorted order!), inventory holds, and <code>SKIP LOCKED</code> outbox workers.</td>
+          </tr>
+          <tr>
+            <td><strong>3. Atomic Conditional SQL</strong></td>
+            <td><code>UPDATE wallets SET balance = balance - :amt WHERE id = :id AND balance &gt;= :amt</code></td>
+            <td><strong>Highest throughput!</strong> Single statement; row lock held only for microseconds.</td>
+            <td>Hot wallet debits, promo quota decrements, rate/budget counters (check <code>updatedRows == 1</code>).</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Optimistic Retry + Pessimistic SKIP LOCKED + Atomic Conditional SQL</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">// PATTERN 1: Optimistic Retry MUST wrap OUTSIDE @Transactional (fresh Persistence Context!)</span>
+<span class="kw">@Retryable</span>(
+    retryFor = <span class="type">OptimisticLockingFailureException</span>.<span class="kw">class</span>,
+    maxAttempts = <span class="num">4</span>,
+    backoff = <span class="kw">@Backoff</span>(delay = <span class="num">40</span>, multiplier = <span class="num">2</span>, random = <span class="kw">true</span>) <span class="comment">// Exponential + Jitter</span>
+)
+<span class="kw">public void</span> <span class="fn">updateKycWithRetry</span>(<span class="type">Long</span> id, <span class="type">String</span> status) {
+    kycTxService.<span class="fn">applyUpdate</span>(id, status); <span class="comment">// Separate bean with @Transactional!</span>
+}
+
+<span class="comment">// PATTERN 2: Pessimistic Lock + SKIP LOCKED for Outbox / Job Workers (Zero Duplicate Claims!)</span>
+<span class="kw">@Query</span>(value = <span class="str">"""
+    SELECT * FROM outbox_events
+    WHERE status = 'PENDING'
+    ORDER BY created_at ASC
+    LIMIT 50
+    FOR UPDATE SKIP LOCKED
+    """</span>, nativeQuery = <span class="kw">true</span>)
+<span class="type">List</span>&lt;<span class="type">OutboxEvent</span>&gt; <span class="fn">claimPendingBatch</span>();
+
+<span class="comment">// PATTERN 3: Atomic Conditional SQL Debit (No Read-Before-Write Race!)</span>
+<span class="kw">@Modifying</span>(clearAutomatically = <span class="kw">true</span>, flushAutomatically = <span class="kw">true</span>)
+<span class="kw">@Query</span>(<span class="str">"""
+    UPDATE Wallet w
+    SET w.balance = w.balance - :amount, w.version = w.version + 1
+    WHERE w.id = :id AND w.balance &gt;= :amount
+    """</span>)
+<span class="type">int</span> <span class="fn">debitIfSufficient</span>(<span class="kw">@Param</span>(<span class="str">"id"</span>) <span class="type">Long</span> id, <span class="kw">@Param</span>(<span class="str">"amount"</span>) <span class="type">BigDecimal</span> amount);</pre>
+      </div>
+
+      <div class="info-box tip">
+        <div class="box-title">💡 Wallet Transfer Deadlock Rule &amp; Lock Timeouts</div>
+        <p>
+          <strong>1. Deterministic Lock Ordering:</strong> When transferring money from Wallet A to Wallet B using <code>SELECT ... FOR UPDATE</code>, always lock the smaller ID first (<code>long first = Math.min(fromId, toId); long second = Math.max(fromId, toId);</code>). If Thread 1 locks A&rarr;B while Thread 2 locks B&rarr;A, you get an instant DB deadlock!<br>
+          <strong>2. Fail Fast with Timeouts / <code>NOWAIT</code>:</strong> Set <code>@QueryHint(name = "jakarta.persistence.lock.timeout", value = "2000")</code> (or <code>"0"</code> for <code>FOR UPDATE NOWAIT</code> in Postgres/MySQL 8+) so blocked requests never tie up HTTP threads waiting 50 seconds on MySQL's default <code>innodb_lock_wait_timeout</code>!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 4 -->
+    <section class="content-section">
+      <h2>⚙️ 4. HikariCP Deep Tuning &amp; Virtual Thread Bounding</h2>
+      <p>
+        One of the most counterintuitive backend truths: <strong>increasing your DB connection pool from 20 to 200 connections usually makes your service SLOWER, not faster!</strong>
+      </p>
+
+      <div class="info-box note">
+        <div class="box-title">📐 The Official HikariCP / PostgreSQL Sizing Formula</div>
+        <p>
+          <code>connections = ((core_count * 2) + effective_spindle_count)</code><br>
+          For an <strong>8-vCPU SSD/NVMe database server</strong> (<code>effective_spindle_count = 1</code>), optimal total concurrent active connections is roughly <strong>17–20</strong>! An 8-core CPU can only execute ~8–16 queries simultaneously; 200 active connections force constant OS context-switching, CPU cache eviction, lock-manager contention, and disk queue saturation. Divide your total DB budget across K8s pods: if DB handles ~120 safe connections across 6 pods, set <code>maximum-pool-size = 15–20</code> per pod!
+        </p>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">YAML &amp; Java — Production HikariCP Config + Virtual Thread Semaphore</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment"># application-prod.yml</span>
+spring:
+  threads:
+    virtual:
+      enabled: <span class="kw">true</span>
+  datasource:
+    hikari:
+      maximum-pool-size: <span class="num">20</span>
+      minimum-idle: <span class="num">20</span>                  <span class="comment"># Fixed-size pool recommended by HikariCP</span>
+      connection-timeout: <span class="num">3000</span>          <span class="comment"># Fail fast (3s) instead of default 30s!</span>
+      max-lifetime: <span class="num">1740000</span>             <span class="comment"># 29m — MUST be 30-60s LESS than DB wait_timeout!</span>
+      keepalive-time: <span class="num">300000</span>            <span class="comment"># 5m ping prevents NAT/firewall silent drops</span>
+      leak-detection-threshold: <span class="num">5000</span>    <span class="comment"># Logs stack trace if connection held &gt;5s!</span></pre>
+      </div>
+
+      <p>
+        <strong>Why Virtual Threads Require a Semaphore Guard:</strong> With platform threads, Tomcat's <code>max-threads=200</code> acts as an accidental backpressure gate. With <code>spring.threads.virtual.enabled=true</code>, a traffic spike can spin up <strong>10,000 concurrent virtual threads</strong> simultaneously. If all 10,000 call the database at once against a 20-connection HikariCP pool, 9,980 virtual threads stall in HikariCP's queue and blow past the 3-second <code>connection-timeout</code>! Wrap DB-heavy service paths (or external bulkheads) with a bounded <strong><code>Semaphore(20)</code></strong> (matching or slightly above pool size) or a Resilience4j Semaphore Bulkhead to shed/queue excess concurrency gracefully.
+      </p>
+    </section>
+
+    <!-- Section 5: Interview Flashcards -->
+    <section class="content-section">
+      <h2>🎯 5. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Explain step-by-step how <code>Propagation.REQUIRES_NEW</code> causes a complete production outage without any database lock deadlock.</div>
+          <div class="answer">
+            Suppose HikariCP has <code>maximum-pool-size = 10</code>, and 10 concurrent requests enter an outer <code>REQUIRED</code> method—borrowing all 10 connections. Each thread then calls an inner <code>REQUIRES_NEW</code> method (e.g., saving an audit log). <code>REQUIRES_NEW</code> suspends Connection #1 (still checked out!) and requests Connection #2 from HikariCP. Because all 10 connections are held by waiting threads, all 10 threads block for <code>connection-timeout</code> (30s) until failing with <code>SQLTransientConnectionException: Connection is not available</code>!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: You wrapped an inner repository/service call inside <code>try { ... } catch (Exception e) { ... }</code> inside a <code>@Transactional</code> method, yet the API still returns HTTP 500 with <code>UnexpectedRollbackException</code>. Why?</div>
+          <div class="answer">
+            Both outer and inner methods ran with default <code>REQUIRED</code> propagation, sharing one physical transaction. When the inner Spring proxy intercepted a <code>RuntimeException</code>, it marked the shared transaction status <code>rollbackOnly = true</code> before rethrowing. Catching it in the outer method stopped the exception from propagating, so the outer proxy tried to commit—at which point Spring detected <code>globalRollbackOnly == true</code>, aborted the transaction, and threw <code>UnexpectedRollbackException</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: Why does placing <code>@Retryable</code> on the SAME <code>@Transactional</code> method fail to recover from <code>OptimisticLockingFailureException</code>?</div>
+          <div class="answer">
+            Two bugs: (1) If both run inside one transaction, Hibernate's L1 Persistence Context still holds the stale entity with the old <code>@Version</code>, and the current transaction is already marked <code>rollbackOnly</code> after the exception! (2) Even worse, calling a retryable/transactional method via <code>this.method()</code> triggers Spring AOP self-invocation bypass. Always put <code>@Retryable</code> on an outer non-transactional coordinator bean that calls a separate <code>@Transactional</code> service bean so every retry gets a clean transaction and fresh DB snapshot.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: What is the difference between <code>FOR UPDATE</code>, <code>FOR UPDATE NOWAIT</code>, and <code>FOR UPDATE SKIP LOCKED</code>?</div>
+          <div class="answer">
+            <ul>
+              <li><code>FOR UPDATE</code>: Blocks waiting up to lock wait timeout until another transaction releases the row lock.</li>
+              <li><code>FOR UPDATE NOWAIT</code>: Fails immediately with a lock-acquisition error if the row is already locked—ideal for fast fail/UI conflict responses.</li>
+              <li><code>FOR UPDATE SKIP LOCKED</code>: Skips any currently locked rows and immediately returns the next unlocked matching rows—the gold standard for parallel Transactional Outbox pollers and multi-pod job queues!</li>
+            </ul>
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Transactions, Locking &amp; HikariCP</h3>
+      <ul>
+        <li><strong>Transaction Scope:</strong> Context is <code>ThreadLocal</code>-bound (<code>TransactionSynchronizationManager</code>)—it never crosses <code>@Async</code> or Virtual Threads; watch out for <code>REQUIRES_NEW</code> pool exhaustion and <code>UnexpectedRollbackException</code>.</li>
+        <li><strong>Fintech Concurrency:</strong> Use <code>@Version</code> + outer jittered retries for low-contention updates, sorted <code>FOR UPDATE</code> / <code>SKIP LOCKED</code> for queues/transfers, and Atomic Conditional SQL (<code>WHERE balance &gt;= :amt</code>) for hot balances.</li>
+        <li><strong>HikariCP Formula:</strong> Size pools near <code>(cores * 2) + spindles</code> (~15–20 per pod), keep <code>max-lifetime</code> under DB <code>wait_timeout</code>, enable <code>leak-detection-threshold</code>, and bound Virtual Threads with a <code>Semaphore</code>.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="jpa-hibernate-tuning.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">10 · Hibernate L1/L2 Cache, OSIV Off &amp; N+1</span>
+      </a>
+      <a href="mysql-innodb-internals.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">12 · MySQL InnoDB, B+Tree, MVCC &amp; Gap Locks</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 11 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

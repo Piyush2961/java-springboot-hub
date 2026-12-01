@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hibernate Internals, L1/L2 Cache, OSIV Off, N+1 Fixes &amp; Batch Tuning — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data" class="active">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#data">Data &amp; Persistence</a>
+      <span class="separator">›</span>
+      <span class="current">10 · Hibernate Internals, L1/L2 Cache, OSIV Off &amp; N+1</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge data">Track 03 · Data &amp; Persistence</span>
+      <h1>Hibernate Internals, L1/L2 Cache, OSIV Off &amp; N+1 Tuning</h1>
+      <p class="subtitle">
+        Spring Data JPA makes CRUD trivial—and silently hides production killers: <strong>Dirty Checking snapshot bloat</strong>, Spring Boot's default <strong><code>open-in-view=true</code> connection leak</strong>, N+1 query storms, the <strong><code>HHH90003004</code> in-memory pagination OOM trap</strong>, broken entity <code>hashCode()</code> in <code>Set&lt;Order&gt;</code>, and <code>IDENTITY</code> disabling JDBC batching.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="jpa-hibernate-tuning">
+        <button type="button" class="listen-btn" data-lecture-listen="jpa-hibernate-tuning">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 11m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="jpa-hibernate-tuning" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="jpa-hibernate-tuning">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="jpa-hibernate-tuning">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1 -->
+    <section class="content-section">
+      <h2>🔄 1. Entity Lifecycle States, Persistence Context &amp; Dirty Checking</h2>
+      <p>
+        Every JPA <code>@Entity</code> moves through four distinct lifecycle states inside Hibernate's <strong>Persistence Context</strong> (the L1 session cache backing an <code>EntityManager</code>). Understanding how Hibernate tracks state transitions explains both unexpected <code>UPDATE</code> statements and high memory usage on batch jobs.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 315" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="295" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="36" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">JPA ENTITY LIFECYCLE &amp; HIBERNATE DIRTY-CHECKING SNAPSHOTS</text>
+
+            <!-- Transient -->
+            <rect x="28" y="88" width="150" height="84" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="103" y="114" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">1. TRANSIENT</text>
+            <text x="103" y="135" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="11">new Order()</text>
+            <text x="103" y="154" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">No DB row · Not tracked</text>
+
+            <!-- Arrow Transient -> Managed -->
+            <line x1="178" y1="126" x2="262" y2="126" stroke="var(--data)" stroke-width="2"/>
+            <polygon points="262,121 272,126 262,131" fill="var(--data)"/>
+            <text x="223" y="116" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="10">persist()</text>
+
+            <!-- Managed -->
+            <rect x="274" y="64" width="220" height="148" rx="8" fill="rgba(56, 189, 248, 0.1)" stroke="var(--data)" stroke-width="1.8"/>
+            <text x="384" y="88" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">2. MANAGED (PERSISTENT)</text>
+            <text x="384" y="108" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="11">Tracked in L1 Persistence Context</text>
+            <rect x="290" y="120" width="188" height="36" rx="5" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="384" y="142" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5">Live Entity + Loaded Snapshot[]</text>
+            <rect x="290" y="164" width="188" height="34" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="384" y="185" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10">flush() -&gt; DirtyCheck -&gt; SQL</text>
+
+            <!-- Arrow Managed -> Detached -->
+            <line x1="494" y1="106" x2="574" y2="106" stroke="var(--warning)" stroke-width="2"/>
+            <polygon points="574,101 584,106 574,111" fill="var(--warning)"/>
+            <text x="538" y="96" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="9.5">close()/clear()</text>
+
+            <!-- Arrow Detached -> Managed -->
+            <line x1="584" y1="148" x2="504" y2="148" stroke="var(--success)" stroke-width="2"/>
+            <polygon points="504,143 494,148 504,153" fill="var(--success)"/>
+            <text x="539" y="164" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="9.5">merge() returns copy</text>
+
+            <!-- Detached -->
+            <rect x="586" y="76" width="146" height="94" rx="8" fill="var(--surface)" stroke="var(--warning)" stroke-width="1.5"/>
+            <text x="659" y="102" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">3. DETACHED</text>
+            <text x="659" y="122" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10.5">Has DB ID, no Session</text>
+            <text x="659" y="142" text-anchor="middle" fill="var(--hld)" font-family="Inter, sans-serif" font-size="10">Lazy access throws</text>
+            <text x="659" y="156" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5">LazyInitializationEx</text>
+
+            <!-- Arrow Managed -> Removed -->
+            <line x1="384" y1="212" x2="384" y2="236" stroke="var(--hld)" stroke-width="2"/>
+            <polygon points="379,236 384,246 389,236" fill="var(--hld)"/>
+            <text x="419" y="232" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10">remove()</text>
+
+            <!-- Removed -->
+            <rect x="274" y="248" width="220" height="44" rx="6" fill="rgba(251, 113, 133, 0.1)" stroke="var(--hld)" stroke-width="1.5"/>
+            <text x="384" y="268" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">4. REMOVED -&gt; DELETE on flush()</text>
+            <text x="384" y="284" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">Scheduled for SQL DELETE at flush/commit</text>
+
+            <!-- Left note for find() -->
+            <rect x="28" y="216" width="212" height="72" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="134" y="238" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">find() / JPQL Hydration</text>
+            <text x="134" y="256" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">Loads DB row -&gt; enters Managed</text>
+            <text x="134" y="273" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">readOnly=true skips snapshot[]!</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: JPA Entity states and why Hibernate keeps a second hydrated property snapshot array for Dirty Checking.</div>
+      </div>
+
+      <ul>
+        <li><strong>How Dirty Checking Works:</strong> When Hibernate hydrates an entity from a <code>ResultSet</code>, its <code>StatefulPersistenceContext</code> caches a deep array of the original column values (<code>EntityEntry.loadedState</code>). On <code>flush()</code>—which runs automatically before commit AND before executing JPQL queries—Hibernate loops through every managed entity, compares current getters/fields against <code>loadedState</code>, and emits <code>UPDATE</code> SQL only for mutated entities (by default updating all columns unless <code>@DynamicUpdate</code> is enabled).</li>
+        <li><strong>Memory &amp; CPU Snapshot Cost on Large Transactions:</strong> If a batch job loads 50,000 entities inside one transaction, Hibernate retains <strong>two copies in heap</strong> (50k live objects + 50k snapshot <code>Object[]</code> arrays), plus O(N) CPU dirty-check scans on every flush. That triggers Old Gen bloat and GC spikes!</li>
+        <li><strong>Production Fixes:</strong>
+          <ol>
+            <li>Annotate read queries with <code>@Transactional(readOnly = true)</code> — Spring sets <code>FlushMode.MANUAL</code>, tells Hibernate to skip creating <code>loadedState</code> snapshots entirely, and signals JDBC/DB read-replica routing!</li>
+            <li>Call <code>entityManager.flush()</code> + <code>entityManager.clear()</code> every 50–100 items in batch loops, or use Hibernate's <code>StatelessSession</code> (zero L1 cache, zero snapshots).</li>
+            <li>Watch the <code>merge()</code> trap: <code>Order managed = em.merge(detached);</code> returns a <strong>new managed instance</strong>; mutations to the original <code>detached</code> argument after <code>merge()</code> are NOT persisted!</li>
+          </ol>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Section 2 -->
+    <section class="content-section">
+      <h2>⚡ 2. L1 Cache (Identity Map) vs L2 Cache vs Query Cache</h2>
+      <p>
+        Interviewers often ask: <em>"If I call <code>findById(42L)</code> twice in the same service method, how many SQL queries run? What if I run a JPQL <code>@Query</code> twice with the same ID?"</em> The answer exposes whether you truly understand Hibernate's three caching layers.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Cache Layer</th>
+            <th>Scope &amp; Lifecycle</th>
+            <th>Key Mechanism &amp; Lookup</th>
+            <th>Gotchas &amp; Production Rules</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>L1 Cache (Persistence Context)</strong></td>
+            <td>Single <code>EntityManager</code> / transaction. Mandatory; cannot be disabled.</td>
+            <td><strong>Identity Map:</strong> <code>(EntityClass, PK)</code>. Guarantees <code>u1 == u2</code> (reference equality) inside one session!</td>
+            <td>Only intercepts PK lookups (<code>find()</code> / <code>getReference()</code>). JPQL queries STILL hit the DB, though Hibernate returns the already-loaded L1 instance instead of overwriting dirty fields!</td>
+          </tr>
+          <tr>
+            <td><strong>L2 Cache (Shared Entity Cache)</strong></td>
+            <td><code>SessionFactory</code>-wide across all requests/threads. Optional (JCache + Caffeine/Redis/Ehcache).</td>
+            <td>Stores dehydrated entity state arrays by <code>(EntityClass, PK)</code>. Uses <code>@Cacheable</code> + <code>@Cache(usage = READ_WRITE)</code>.</td>
+            <td>Use <code>READ_ONLY</code> for static countries/currencies; <code>READ_WRITE</code> places soft locks on update. <strong>Trap:</strong> native SQL or external DB updates bypass L2 and cause silent stale reads!</td>
+          </tr>
+          <tr>
+            <td><strong>Query Cache</strong></td>
+            <td><code>SessionFactory</code>-wide; disabled by default even when L2 is enabled.</td>
+            <td>Maps <code>(SQL + Bind Params) &rarr; List&lt;PK&gt;</code>, then hydrates each PK from L2!</td>
+            <td><strong>Nasty Trap:</strong> Any <code>INSERT/UPDATE/DELETE</code> on the table bumps <code>UpdateTimestampsCache</code>, invalidating <em>every</em> cached query for that table—causing cache thrashing on write-active tables!</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="info-box warning">
+        <div class="box-title">⚠️ Never Enable Query Cache Without L2 Entity Cache!</div>
+        <p>
+          The Query Cache stores <strong>only Primary Keys</strong>, not entity attributes. If you turn on <code>hibernate.cache.use_query_cache=true</code> without caching the target entity in L2, Hibernate hits the Query Cache to get 100 IDs—and then fires <strong>100 individual <code>SELECT ... WHERE id = ?</code> queries</strong> to load the rows! Always pair Query Cache with entity-level L2 caching, and reserve it strictly for rarely mutated reference data.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 3 -->
+    <section class="content-section">
+      <h2>🚨 3. The OSIV Trap (<code>spring.jpa.open-in-view=false</code>)</h2>
+      <p>
+        By default, Spring Boot ships with <code>spring.jpa.open-in-view=true</code> and logs a warning at startup: <em>"spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering."</em> Leaving this enabled is one of the top reasons Spring Boot microservices exhaust HikariCP pools under moderate traffic.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="200" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">WHY OSIV = TRUE EXHAUSTS HIKARICP DURING EXTERNAL HTTP / JSON SERIALIZATION</text>
+
+            <!-- OSIV True timeline -->
+            <text x="26" y="68" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">OSIV = true (TRAP)</text>
+            <rect x="170" y="52" width="120" height="28" rx="4" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="230" y="70" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="10.5">Controller Enter</text>
+            <rect x="296" y="52" width="130" height="28" rx="4" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="361" y="70" text-anchor="middle" fill="var(--success)" font-family="Inter, sans-serif" font-size="10.5">@Transactional (15ms)</text>
+            <rect x="432" y="52" width="176" height="28" rx="4" fill="rgba(251, 113, 133, 0.14)" stroke="var(--hld)"/>
+            <text x="520" y="70" text-anchor="middle" fill="var(--hld)" font-family="Inter, sans-serif" font-size="10.5">Stripe HTTP Call + Jackson (3s!)</text>
+            <rect x="614" y="52" width="116" height="28" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="672" y="70" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">EM Closed Late</text>
+            <line x1="170" y1="90" x2="730" y2="90" stroke="var(--hld)" stroke-width="2" stroke-dasharray="4 3"/>
+            <text x="450" y="106" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10">DB Connection / Lazy Queries Held Open Across Entire 3,015ms Request Lifecycle!</text>
+
+            <!-- OSIV False timeline -->
+            <text x="26" y="150" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">OSIV = false (PROD)</text>
+            <rect x="170" y="134" width="120" height="28" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="230" y="152" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10.5">Controller (No DB)</text>
+            <rect x="296" y="134" width="130" height="28" rx="4" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="361" y="152" text-anchor="middle" fill="var(--success)" font-family="Inter, sans-serif" font-size="10.5">@Transactional (15ms)</text>
+            <rect x="432" y="134" width="176" height="28" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="520" y="152" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10.5">HTTP Call + DTO JSON (No DB!)</text>
+            <rect x="614" y="134" width="116" height="28" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="672" y="152" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">Pool Safe</text>
+            <line x1="296" y1="172" x2="426" y2="172" stroke="var(--success)" stroke-width="2.5"/>
+            <text x="361" y="188" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10">DB Connection Borrowed ONLY for 15ms Inside @Transactional!</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 2: Disabling OSIV limits DB session lifetime strictly to the @Transactional service boundary.</div>
+      </div>
+
+      <ul>
+        <li><strong>Why It Breaks Production:</strong> With OSIV enabled, Spring registers <code>OpenEntityManagerInViewInterceptor</code>, binding a Hibernate <code>Session</code> to the HTTP request thread from controller entry until view/JSON completion. Whenever Jackson serializes an entity and touches a lazy collection, Hibernate borrows/holds a JDBC connection from HikariCP in <code>auto-commit</code> mode, fires surprise queries during JSON serialization, and—when paired with downstream HTTP calls or slow clients—starves the connection pool!</li>
+        <li><strong>What Happens When You Disable It:</strong> Setting <code>spring.jpa.open-in-view=false</code> immediately exposes hidden architectural bugs as <code>LazyInitializationException: could not initialize proxy - no Session</code> whenever a Controller or Jackson serializer accesses an unfetched lazy association.</li>
+        <li><strong>The Clean Architecture Rule:</strong> Never return JPA <code>@Entity</code> objects from REST Controllers. Map entities to immutable Java <code>record</code> DTOs inside your <code>@Transactional</code> service boundary, or fetch via explicit projections / <code>JOIN FETCH</code> / <code>@EntityGraph</code>!</li>
+      </ul>
+    </section>
+
+    <!-- Section 4 -->
+    <section class="content-section">
+      <h2>🎯 4. The N+1 Select Problem &amp; All 4 Production Fixes</h2>
+      <p>
+        The N+1 problem happens when 1 query fetches <code>N</code> parent rows (e.g., 50 orders), and iterating over an association triggers <code>N</code> extra queries (<code>SELECT * FROM order_items WHERE order_id = ?</code>). <strong>Crucial gotcha:</strong> even <code>@ManyToOne(fetch = FetchType.EAGER)</code> triggers N+1 when queried via Spring Data JPQL (<code>findAll()</code>)—because JPQL executes the parent query first and then eagerly issues separate <code>SELECT</code>s for every distinct parent! Always default <code>@ManyToOne</code> and <code>@OneToOne</code> to <code>FetchType.LAZY</code> too.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Fix Strategy</th>
+            <th>SQL Executed</th>
+            <th>Supports <code>Pageable</code>?</th>
+            <th>Best Use Case</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Two-Step <code>JOIN FETCH</code></strong></td>
+            <td>1 ID query + 1 <code>JOIN FETCH</code> query</td>
+            <td><strong>Yes (Safely!)</strong> via Step-1 ID query</td>
+            <td>Loading full entity graphs with <code>@OneToMany</code> collections cleanly + paginated APIs.</td>
+          </tr>
+          <tr>
+            <td><strong>2. <code>@EntityGraph</code></strong></td>
+            <td>1 <code>LEFT OUTER JOIN</code> query</td>
+            <td>Only for <code>@ManyToOne</code>; <strong>NOT</strong> <code>@OneToMany</code>!</td>
+            <td>Declarative eager loading per Spring Data repository method without rewriting JPQL.</td>
+          </tr>
+          <tr>
+            <td><strong>3. <code>@BatchSize</code> / <code>default_batch_fetch_size</code></strong></td>
+            <td><code>1 + ceil(N / batchSize)</code> using <code>WHERE id IN (...)</code></td>
+            <td><strong>Yes!</strong> Zero Cartesian row bloat</td>
+            <td>Multi-collection graphs (avoids <code>MultipleBagFetchException</code>) &amp; paginated entity trees.</td>
+          </tr>
+          <tr>
+            <td><strong>4. DTO / Interface Projections</strong></td>
+            <td>Single tight <code>SELECT col1, col2 ... JOIN ...</code></td>
+            <td><strong>Yes! Fastest read path</strong></td>
+            <td>Read-only REST APIs, dashboards, search listings—zero entity hydration or dirty checking!</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 The Pagination OOM Trap: <code>HHH90003004</code></div>
+        <p>
+          Never combine <code>JOIN FETCH</code> (or <code>@EntityGraph</code>) on a <code>@OneToMany</code> collection with <code>Pageable</code>! Because SQL <code>LIMIT 20</code> applies to <em>joined child rows</em> rather than parent entities, Hibernate refuses to put <code>LIMIT</code> in SQL, logs <code>HHH90003004: firstResult/maxResults specified with collection fetch; applying in memory</code>, fetches <strong>every row in the table into JVM Heap</strong>, and paginates in RAM—crashing production pods with <code>OutOfMemoryError</code>!
+        </p>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — All 4 N+1 Fixes + Two-Step ID Pagination Pattern</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">public interface</span> <span class="type">OrderRepository</span> <span class="kw">extends</span> <span class="type">JpaRepository</span>&lt;<span class="type">Order</span>, <span class="type">Long</span>&gt; {
+
+    <span class="comment">// FIX 1A: Single-page JOIN FETCH (use ONLY without Pageable on @OneToMany)</span>
+    <span class="kw">@Query</span>(<span class="str">"SELECT o FROM Order o JOIN FETCH o.items JOIN FETCH o.customer WHERE o.id = :id"</span>)
+    <span class="type">Optional</span>&lt;<span class="type">Order</span>&gt; <span class="fn">findWithItemsById</span>(<span class="kw">@Param</span>(<span class="str">"id"</span>) <span class="type">Long</span> id);
+
+    <span class="comment">// FIX 1B: TWO-STEP ID QUERY — eliminates HHH90003004 in-memory pagination completely!</span>
+    <span class="kw">@Query</span>(<span class="str">"SELECT o.id FROM Order o WHERE o.merchantId = :mId ORDER BY o.createdAt DESC"</span>)
+    <span class="type">Page</span>&lt;<span class="type">Long</span>&gt; <span class="fn">findPageIdsByMerchant</span>(<span class="kw">@Param</span>(<span class="str">"mId"</span>) <span class="type">String</span> merchantId, <span class="type">Pageable</span> pageable);
+
+    <span class="kw">@Query</span>(<span class="str">"SELECT DISTINCT o FROM Order o LEFT JOIN FETCH o.items WHERE o.id IN :ids ORDER BY o.createdAt DESC"</span>)
+    <span class="type">List</span>&lt;<span class="type">Order</span>&gt; <span class="fn">findAllWithItemsByIdIn</span>(<span class="kw">@Param</span>(<span class="str">"ids"</span>) <span class="type">List</span>&lt;<span class="type">Long</span>&gt; ids);
+
+    <span class="comment">// FIX 2: @EntityGraph (clean for @ManyToOne / single-item lookups; beware @OneToMany + Pageable)</span>
+    <span class="kw">@EntityGraph</span>(attributePaths = {<span class="str">"customer"</span>, <span class="str">"items"</span>})
+    <span class="type">Optional</span>&lt;<span class="type">Order</span>&gt; <span class="fn">findDetailedByOrderNumber</span>(<span class="type">String</span> orderNumber);
+
+    <span class="comment">// FIX 4: DTO Constructor Projection (zero managed entities, zero dirty checking, zero N+1)</span>
+    <span class="kw">@Query</span>(<span class="str">"""
+        SELECT new com.hub.order.OrderSummaryDto(o.id, o.orderNumber, c.email, o.totalAmount)
+        FROM Order o JOIN o.customer c
+        WHERE o.merchantId = :mId
+        """</span>)
+    <span class="type">Page</span>&lt;<span class="type">OrderSummaryDto</span>&gt; <span class="fn">findSummariesByMerchant</span>(<span class="kw">@Param</span>(<span class="str">"mId"</span>) <span class="type">String</span> merchantId, <span class="type">Pageable</span> pageable);
+}
+
+<span class="comment">// FIX 3: Global batch fetching in application.yml (groups lazy queries into WHERE id IN (...50))</span>
+<span class="comment">// spring.jpa.properties.hibernate.default_batch_fetch_size: 50</span></pre>
+      </div>
+
+      <p>
+        Watch out for <strong><code>MultipleBagFetchException</code></strong> too: if <code>Order</code> has two <code>List&lt;?&gt;</code> collections (<code>List&lt;OrderItem&gt; items</code> and <code>List&lt;PaymentAttempt&gt; attempts</code>) and you <code>JOIN FETCH</code> both in one query, Hibernate throws <code>MultipleBagFetchException</code> because SQL Cartesian product creates duplicate list elements with ambiguous indices. Fix it by using <code>Set</code> (carefully with <code>equals/hashCode</code>!), running two separate <code>JOIN FETCH</code> queries within the same L1 Persistence Context, or relying on <code>default_batch_fetch_size=50</code>!
+      </p>
+    </section>
+
+    <!-- Section 5 -->
+    <section class="content-section">
+      <h2>🛠️ 5. Entity <code>equals/hashCode</code> Rules &amp; High-Speed JDBC Batching</h2>
+      <p>
+        Two silent ORM pitfalls regularly fail code reviews and production load tests: broken Java equality on JPA entities (especially with Lombok <code>@Data</code>) and row-by-row <code>INSERT</code> loops caused by <code>GenerationType.IDENTITY</code>.
+      </p>
+
+      <h3>Why Mutable <code>@Id</code> Breaks <code>Set&lt;Order&gt;</code> &amp; Why Lombok <code>@Data</code> Is Dangerous</h3>
+      <ul>
+        <li><strong>The <code>HashSet</code> Bug:</strong> If your entity implements <code>hashCode()</code> using the database-generated <code>id</code>, a newly constructed <code>Order</code> has <code>id == null</code> (hash = <code>0</code>) when inserted into a <code>Set&lt;Order&gt;</code>. Once <code>repository.save(order)</code> persists it, <code>id</code> mutates to <code>42L</code>—so its <code>hashCode()</code> changes! Calling <code>orders.contains(order)</code> now hashes to a different bucket and returns <strong><code>false</code></strong>!</li>
+        <li><strong>Never Put Lombok <code>@Data</code> / <code>@EqualsAndHashCode</code> on <code>@Entity</code>:</strong> Lombok generates <code>equals/hashCode</code> over all fields (including mutable <code>id</code> and lazy collections), triggering unexpected lazy-load N+1 storms or <code>StackOverflowError</code> on bidirectional <code>toString()</code>!</li>
+        <li><strong>Two Safe Approaches:</strong> (1) Compare an immutable business <code>@NaturalId</code> generated before persistence (e.g., <code>UUID</code>), OR (2) return a constant class hash (<code>getClass().hashCode()</code>) and compare non-null IDs using <code>Hibernate.getClass(o)</code> so ByteBuddy lazy proxies still equal initialized entities.</li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java &amp; YAML — Proxy-Safe @Entity + Sequence JDBC Batching</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@Entity</span>
+<span class="kw">@Table</span>(name = <span class="str">"orders"</span>)
+<span class="kw">public class</span> <span class="type">Order</span> {
+
+    <span class="kw">@Id</span>
+    <span class="comment">// SEQUENCE + allocationSize=50 fetches 50 IDs in 1 DB trip &amp; enables JDBC Batch Inserts!</span>
+    <span class="comment">// Note: GenerationType.IDENTITY silently DISABLES Hibernate JDBC insert batching.</span>
+    <span class="kw">@GeneratedValue</span>(strategy = <span class="type">GenerationType</span>.SEQUENCE, generator = <span class="str">"order_seq"</span>)
+    <span class="kw">@SequenceGenerator</span>(name = <span class="str">"order_seq"</span>, sequenceName = <span class="str">"order_seq"</span>, allocationSize = <span class="num">50</span>)
+    <span class="kw">private</span> <span class="type">Long</span> id;
+
+    <span class="kw">@Override</span>
+    <span class="kw">public boolean</span> <span class="fn">equals</span>(<span class="type">Object</span> o) {
+        <span class="kw">if</span> (<span class="kw">this</span> == o) <span class="kw">return true</span>;
+        <span class="kw">if</span> (o == <span class="kw">null</span> || <span class="type">Hibernate</span>.<span class="fn">getClass</span>(<span class="kw">this</span>) != <span class="type">Hibernate</span>.<span class="fn">getClass</span>(o)) <span class="kw">return false</span>;
+        <span class="type">Order</span> other = (<span class="type">Order</span>) o;
+        <span class="kw">return</span> id != <span class="kw">null</span> &amp;&amp; <span class="type">Objects</span>.<span class="fn">equals</span>(id, other.id);
+    }
+
+    <span class="kw">@Override</span>
+    <span class="kw">public int</span> <span class="fn">hashCode</span>() {
+        <span class="kw">return</span> <span class="type">Hibernate</span>.<span class="fn">getClass</span>(<span class="kw">this</span>).<span class="fn">hashCode</span>(); <span class="comment">// Constant across Transient -&gt; Managed</span>
+    }
+}
+
+<span class="comment">// --- Required Batch Properties ---</span>
+<span class="comment">// spring.jpa.properties.hibernate.jdbc.batch_size: 50</span>
+<span class="comment">// spring.jpa.properties.hibernate.order_inserts: true</span>
+<span class="comment">// spring.jpa.properties.hibernate.order_updates: true</span>
+<span class="comment">// spring.jpa.properties.hibernate.batch_versioned_data: true</span>
+<span class="comment">// MySQL JDBC URL: ?rewriteBatchedStatements=true</span></pre>
+      </div>
+
+      <div class="info-box tip">
+        <div class="box-title">💡 Bulk Updates, <code>@Modifying</code> &amp; <code>StatelessSession</code></div>
+        <p>
+          <strong>1. Bulk JPQL Mutations:</strong> Always set <code>@Modifying(clearAutomatically = true, flushAutomatically = true)</code> on bulk <code>UPDATE</code>/<code>DELETE</code> queries. <code>flushAutomatically</code> pushes pending L1 writes before the bulk SQL executes; <code>clearAutomatically</code> clears stale cached entities in L1 afterward so subsequent reads don't see pre-update values!<br>
+          <strong>2. MySQL Batching Caveat:</strong> MySQL lacks native <code>SEQUENCE</code> objects in older patterns (or uses table-emulated sequences); for MySQL high-throughput batch inserts, prefer client-generated <strong>UUIDv7 / Snowflake IDs</strong> implementing <code>Persistable&lt;ID&gt;</code> (returning <code>isNew() == true</code> on creation so <code>saveAll()</code> doesn't waste a <code>SELECT</code> per row checking existence!) + <code>rewriteBatchedStatements=true</code>.<br>
+          <strong>3. Million-Row Backfills:</strong> Open Hibernate's <code>sessionFactory.openStatelessSession()</code>—no L1 cache, no dirty checking, direct batched SQL execution.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 6: Interview Flashcards -->
+    <section class="content-section">
+      <h2>🎯 6. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Your team enabled <code>spring.jpa.open-in-view=false</code> and immediately saw <code>LazyInitializationException</code> in production. Should you revert it? How do you fix it properly?</div>
+          <div class="answer">
+            Never revert OSIV to <code>true</code> in production microservices—that hides connection-pool leaks behind slow HTTP/JSON work. Instead, treat <code>LazyInitializationException</code> as a design signal: stop returning managed <code>@Entity</code> objects from Controllers. Either query DTO/interface projections directly, use a Two-Step <code>JOIN FETCH</code> / <code>@EntityGraph</code> inside the <code>@Transactional</code> service, and map to immutable response DTOs before the transaction commits.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: Why did Hibernate ignore <code>Pageable</code> SQL <code>LIMIT</code> and load 500,000 rows into heap, causing an OOM crash?</div>
+          <div class="answer">
+            Because a query combined <code>Pageable</code> with <code>JOIN FETCH</code> (or <code>@EntityGraph</code>) on a <code>@OneToMany</code> collection! SQL <code>LIMIT</code> counts joined child rows, not parent entities, so Hibernate logs <code>HHH90003004</code>, strips <code>LIMIT/OFFSET</code>, loads the entire dataset into JVM memory, and slices the page in RAM. Fix it with the Two-Step ID query pattern (paginate IDs first, then <code>JOIN FETCH WHERE id IN :ids</code>), <code>default_batch_fetch_size</code>, or a flat DTO projection.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: You configured <code>hibernate.jdbc.batch_size=50</code> and called <code>saveAll(1000 orders)</code>, yet SQL logs show 1,000 individual <code>INSERT</code> statements. Why?</div>
+          <div class="answer">
+            Three common culprits: (1) The entity uses <code>GenerationType.IDENTITY</code>, which forces Hibernate to execute every <code>INSERT</code> immediately to obtain the DB auto-increment ID for Persistence Context tracking—switch to <code>SEQUENCE</code> with <code>allocationSize=50</code> or UUIDv7/Snowflake + <code>Persistable</code>. (2) Parent+child inserts interleave without <code>hibernate.order_inserts=true</code>. (3) On MySQL, the JDBC URL is missing <code>rewriteBatchedStatements=true</code>, so the driver sends batched statements one by one over the wire.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: Inside a single <code>@Transactional</code> method, you call <code>repo.findById(1L)</code>, mutate <code>user.setName("A")</code>, and then run a JPQL query <code>repo.findById(1L)</code> or <code>findAll()</code>. What happens?</div>
+          <div class="answer">
+            First, calling <code>findById(1L)</code> twice hits the L1 Persistence Context Identity Map, returning the exact same object reference (<code>u1 == u2</code>) with zero extra SQL. Second, before running a JPQL query (under default <code>FlushMode.AUTO</code>), Hibernate flushes pending dirty changes (<code>UPDATE users SET name = 'A'</code>) to the DB so the query sees consistent state, executes the SQL, and still reconciles returned IDs back to the existing L1 managed instance!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — JPA &amp; Hibernate Tuning</h3>
+      <ul>
+        <li><strong>Dirty Checking:</strong> Managed entities store a second snapshot array in heap; mark read paths <code>@Transactional(readOnly = true)</code> or use DTO projections / <code>StatelessSession</code>.</li>
+        <li><strong>OSIV Off:</strong> Set <code>spring.jpa.open-in-view=false</code> so DB connections are held strictly during short <code>@Transactional</code> service work, never across HTTP calls or JSON serialization.</li>
+        <li><strong>N+1 &amp; Pagination:</strong> Fix N+1 via Two-Step ID <code>JOIN FETCH</code>, <code>@EntityGraph</code>, <code>default_batch_fetch_size=50</code>, or DTO projections—never combine <code>@OneToMany JOIN FETCH</code> with <code>Pageable</code> (<code>HHH90003004</code>).</li>
+        <li><strong>Entity Safety &amp; Batching:</strong> Avoid Lombok <code>@Data</code> on <code>@Entity</code>; use constant proxy-safe <code>hashCode()</code>, <code>SEQUENCE</code>/UUIDv7 instead of <code>IDENTITY</code>, <code>order_inserts=true</code>, and <code>@Modifying(clearAutomatically = true)</code>.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="spring-observability-testing.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">09 · Actuator, Micrometer, OTel &amp; Testcontainers</span>
+      </a>
+      <a href="transactions-locking.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">11 · @Transactional, Optimistic/Pessimistic Locks &amp; HikariCP</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 10 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

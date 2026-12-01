@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spring AOP, JDK vs CGLIB Proxies &amp; Self-Invocation — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring" class="active">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#spring">Spring Internals</a>
+      <span class="separator">›</span>
+      <span class="current">06 · Spring AOP, JDK vs CGLIB Proxies &amp; Self-Invocation</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge spring">Track 02 · Spring Internals</span>
+      <h1>Spring AOP, JDK vs CGLIB Proxies &amp; Self-Invocation</h1>
+      <p class="subtitle">
+        Every declarative Spring superpower—<code>@Transactional</code>, <code>@Async</code>, <code>@Cacheable</code>, <code>@Retryable</code>, and custom <code>@AuditLog</code>—is powered by runtime <strong>Dynamic Proxies</strong> wired by <code>BeanPostProcessor</code>. At the <strong>SDE-2</strong> bar, you must explain <strong>JDK Dynamic Proxy vs CGLIB subclassing</strong>, why <code>final</code> methods fail silently, and how the <strong>Self-Invocation Trap</strong> breaks production transactions.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="spring-aop-proxies">
+        <button type="button" class="listen-btn" data-lecture-listen="spring-aop-proxies">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 11m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="spring-aop-proxies" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="spring-aop-proxies">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="spring-aop-proxies">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1 -->
+    <section class="content-section">
+      <h2>🧩 1. Proxy Internals: JDK Dynamic Proxy vs CGLIB</h2>
+      <p>
+        During bean initialization, Spring's <code>AnnotationAwareAspectJAutoProxyCreator</code> (a <code>SmartInstantiationAwareBeanPostProcessor</code>) inspects every bean against registered Advisors (<code>@Transactional</code>, <code>@Aspect</code>, etc.) inside <code>postProcessAfterInitialization()</code>. If at least one pointcut matches, Spring returns a <strong>Proxy Wrapper</strong> into the IoC container instead of the raw POJO.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 350" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="330" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">SPRING AOP PROXY MECHANICS &amp; SELF-INVOCATION BYPASS</text>
+
+            <!-- Left Panel: JDK Dynamic Proxy -->
+            <rect x="26" y="50" width="344" height="274" rx="8" fill="var(--surface)" stroke="var(--action)" stroke-width="1.5"/>
+            <text x="198" y="72" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">JDK DYNAMIC PROXY (Interface Required)</text>
+
+            <rect x="46" y="88" width="110" height="36" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="101" y="110" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5">Controller</text>
+
+            <path d="M156 106 H186" stroke="var(--action)" stroke-width="1.8" marker-end="url(#arrow)"/>
+            <rect x="190" y="84" width="160" height="48" rx="6" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="270" y="104" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">$Proxy0</text>
+            <text x="270" y="120" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">implements PaymentService</text>
+
+            <path d="M270 132 V154" stroke="var(--action)" stroke-width="1.8"/>
+            <rect x="46" y="156" width="304" height="46" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="198" y="176" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="10.5">JdkDynamicAopProxy (InvocationHandler)</text>
+            <text x="198" y="192" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Runs MethodInterceptor chain (Tx, Audit, Retry)</text>
+
+            <path d="M270 202 V224" stroke="var(--action)" stroke-width="1.8"/>
+            <rect x="46" y="226" width="304" height="82" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="198" y="247" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Target: PaymentServiceImpl</text>
+            <text x="198" y="266" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Composed via reference (not subclassed)</text>
+            <text x="198" y="286" text-anchor="middle" fill="var(--accent-warm)" font-family="JetBrains Mono, monospace" font-size="9.5">Injecting Impl class throws BeanNotOfRequiredTypeException!</text>
+
+            <!-- Right Panel: CGLIB Proxy & Self-Invocation -->
+            <rect x="390" y="50" width="344" height="274" rx="8" fill="var(--surface)" stroke="var(--spring)" stroke-width="1.5"/>
+            <text x="562" y="72" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">CGLIB SUBCLASS PROXY (Spring Boot Default)</text>
+
+            <rect x="410" y="88" width="96" height="36" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="458" y="110" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5">Caller Bean</text>
+
+            <path d="M506 106 H532" stroke="var(--spring)" stroke-width="1.8"/>
+            <rect x="536" y="84" width="180" height="48" rx="6" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="626" y="104" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">OrderService$$SpringCGLIB</text>
+            <text x="626" y="120" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">extends OrderService (ASM bytecode)</text>
+
+            <path d="M626 132 V154" stroke="var(--spring)" stroke-width="1.8"/>
+            <rect x="410" y="156" width="306" height="46" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="563" y="176" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10.5">ObjenesisCglibAopProxy (MethodInterceptor)</text>
+            <text x="563" y="192" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Skips 2nd constructor call via Objenesis; fails on final/private</text>
+
+            <path d="M626 202 V224" stroke="var(--spring)" stroke-width="1.8"/>
+            <rect x="410" y="226" width="306" height="82" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="563" y="246" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Target Bean Instance (raw this)</text>
+            <text x="563" y="265" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">placeOrder() ──▶ this.saveAuditLog()</text>
+            <rect x="424" y="274" width="278" height="24" rx="4" fill="rgba(251,113,133,0.14)" stroke="rgba(251,113,133,0.45)"/>
+            <text x="563" y="290" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">BUG: this bypasses Proxy! @Transactional/@Async IGNORED</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: JDK Dynamic Proxy (interface composition) vs CGLIB Subclass Proxy (ASM + Objenesis) and how <code>this.method()</code> skips interception.</div>
+      </div>
+
+      <ul>
+        <li><strong>JDK Dynamic Proxy (<code>java.lang.reflect.Proxy</code>):</strong> Generates a class at runtime implementing the bean's interfaces and routing calls through <code>InvocationHandler.invoke()</code>. Requires at least one interface. If a class implements <code>PaymentService</code> and another bean injects <code>PaymentServiceImpl</code> directly, startup crashes with <code>BeanNotOfRequiredTypeException</code>!</li>
+        <li><strong>CGLIB Subclassing (<code>org.springframework.cglib</code> via ASM):</strong> Generates a runtime subclass (<code>OrderService$$SpringCGLIB$$0 extends OrderService</code>) and overrides public/protected methods with a <code>MethodInterceptor</code>. Because inheritance cannot override <code>final</code> classes, <code>final</code> methods, <code>private</code> methods, or <code>static</code> methods, any advice on them is <strong>silently bypassed</strong> (or crashes at startup for a <code>final</code> class).</li>
+        <li><strong>Why Objenesis Matters:</strong> Classic subclassing would invoke the target constructor twice—once when creating the target bean and again via <code>super()</code> when instantiating the CGLIB subclass—re-running constructor logic or failing on missing no-arg constructors. Spring uses <code>SpringObjenesis</code> to allocate the proxy shell directly in JVM memory without calling the constructor a second time, then delegates calls to the already-initialized target instance.</li>
+        <li><strong>Why Spring Boot Defaults to <code>spring.aop.proxy-target-class=true</code>:</strong> Since Boot 2.x/3.x, CGLIB is enabled by default so you can inject concrete <code>@Service</code> classes cleanly without defining redundant single-implementation interfaces—while avoiding subtle <code>BeanNotOfRequiredTypeException</code> surprises.</li>
+      </ul>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>JDK Dynamic Proxy</th>
+            <th>CGLIB Proxy (Spring Boot Default)</th>
+            <th>AspectJ (Compile / Load-Time Weaving)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Underlying Tech</strong></td>
+            <td>Standard JDK <code>Proxy.newProxyInstance</code></td>
+            <td>ASM bytecode subclassing + <code>Objenesis</code></td>
+            <td>Direct bytecode weaving (<code>ajc</code> / Java Agent)</td>
+          </tr>
+          <tr>
+            <td><strong>Interface Required?</strong></td>
+            <td><strong>Yes</strong> (fails or falls back if none)</td>
+            <td><strong>No</strong> (works directly on concrete classes)</td>
+            <td><strong>No</strong> (modifies target class bytecode directly)</td>
+          </tr>
+          <tr>
+            <td><strong><code>final</code> Class / Method</strong></td>
+            <td>Works if call goes through interface method</td>
+            <td><code>final</code> class crashes startup; <code>final</code>/<code>private</code> method silently skips AOP!</td>
+            <td>Works everywhere (including constructors &amp; fields)</td>
+          </tr>
+          <tr>
+            <td><strong>Self-Invocation (<code>this.m()</code>)</strong></td>
+            <td><strong>Fails</strong> (bypasses proxy)</td>
+            <td><strong>Fails</strong> (bypasses proxy)</td>
+            <td><strong>Works!</strong> (code woven directly inside method)</td>
+          </tr>
+          <tr>
+            <td><strong>Bean Injection Rule</strong></td>
+            <td>Must inject by interface type</td>
+            <td>Inject by interface OR concrete class</td>
+            <td>Inject normally (no wrapper proxy object)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="info-box warning">
+        <div class="box-title">⚠️ Hidden <code>final</code> Field NullPointerException Trap in CGLIB</div>
+        <p>
+          If a <code>@Service</code> method is marked <code>final</code>, CGLIB cannot override it—so not only does <code>@Transactional</code> silently fail, if a caller accesses an injected field inside that <code>final</code> method directly on the proxy (which Objenesis allocated without running constructors), <code>this.repository</code> on the proxy subclass instance is <strong><code>null</code></strong>, triggering a baffling <code>NullPointerException</code>! Never put <code>final</code> on Spring-managed service methods (and watch out for Kotlin classes, which are <code>final</code> by default without the <code>kotlin-spring</code> all-open plugin).
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 2 -->
+    <section class="content-section">
+      <h2>🎯 2. JoinPoint, Pointcut &amp; Advice Execution Ordering</h2>
+      <p>
+        Unlike full AspectJ, <strong>Spring AOP only supports method-execution JoinPoints on Spring-managed beans</strong> (never raw <code>new Foo()</code> objects, fields, or constructors).
+      </p>
+
+      <ul>
+        <li><strong>Pointcut Expressions:</strong> Predicate matching JoinPoints:
+          <ul>
+            <li><code>execution(* com.payments.service.*.*(..))</code> — matches return type, package, class, method, and arguments.</li>
+            <li><code>@annotation(com.payments.audit.AuditLog)</code> — matches any Spring bean method annotated with <code>@AuditLog</code> (cleanest production pattern!).</li>
+            <li><code>within(com.payments.api..*)</code> / <code>@within(org.springframework.web.bind.annotation.RestController)</code> — matches all methods inside matching classes.</li>
+          </ul>
+        </li>
+        <li><strong>5 Advice Types:</strong>
+          <ul>
+            <li><code>@Before</code> — runs before method; cannot prevent execution unless it throws an exception.</li>
+            <li><code>@AfterReturning(returning = "res")</code> — runs only on normal return.</li>
+            <li><code>@AfterThrowing(throwing = "ex")</code> — runs only when target throws a matching exception.</li>
+            <li><code>@After</code> — runs like a <code>finally</code> block regardless of outcome.</li>
+            <li><code>@Around</code> — wraps the call with <code>ProceedingJoinPoint</code>; can inspect/mutate arguments, measure wall time, skip invocation, retry on failure, or transform the return value.</li>
+          </ul>
+        </li>
+      </ul>
+
+      <div class="info-box note">
+        <div class="box-title">📐 Exact Ordering: Inside One Aspect vs Across Multiple Aspects</div>
+        <p>
+          <strong>Single <code>@Aspect</code> (Spring 5.2.7+ / Boot 3):</strong><br>
+          <code>@Around (before proceed)</code> &rarr; <code>@Before</code> &rarr; <strong>Target Method</strong> &rarr; <code>@AfterReturning</code> / <code>@AfterThrowing</code> &rarr; <code>@After</code> &rarr; <code>@Around (after proceed)</code>.<br><br>
+          <strong>Multiple Aspects (<code>@Order</code>):</strong> Lower integer = higher precedence = <strong>outer onion layer</strong>! An <code>@Order(1)</code> Distributed Lock or <code>@Retryable</code> aspect runs <em>before</em> an <code>@Order(Ordered.LOWEST_PRECEDENCE)</code> <code>@Transactional</code> advisor on entry, and cleans up <em>after</em> the database transaction commits on exit!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 3 -->
+    <section class="content-section">
+      <h2>💣 3. The Self-Invocation Trap (Critical SDE-2 Bug)</h2>
+      <p>
+        Consider an e-commerce or payment service where <code>checkout()</code> calls <code>this.recordAuditTrail()</code> annotated with <code>@Transactional(propagation = REQUIRES_NEW)</code>, or <code>this.sendReceiptAsync()</code> annotated with <code>@Async</code>. Because the call happens inside the raw target object using an implicit <code>this</code> reference, execution <strong>never crosses the proxy boundary</strong>.
+      </p>
+      <p>
+        Every proxy-driven Spring annotation fails silently under self-invocation:
+        <code>@Transactional</code> (no transaction or <code>REQUIRES_NEW</code> suspension),
+        <code>@Async</code> (blocks the HTTP request thread synchronously!),
+        <code>@Cacheable</code> (never checks Redis/Caffeine, executes heavy DB query every time), and
+        <code>@Retryable</code> (throws immediately without retrying transient 503s).
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Self-Invocation Bug vs All 3 Fixes Compared</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@Service</span>
+<span class="kw">@RequiredArgsConstructor</span>
+<span class="kw">public class</span> <span class="type">PaymentOrderService</span> {
+
+    <span class="comment">// FIX 1 (BEST): Extract to a separate collaborator bean — clean SRP &amp; zero circular deps</span>
+    <span class="kw">private final</span> <span class="type">AuditTxCollaborator</span> auditCollaborator;
+
+    <span class="comment">// FIX 2 (Acceptable): ObjectProvider breaks circular-reference ban in Spring Boot 3+</span>
+    <span class="kw">private final</span> <span class="type">ObjectProvider</span>&lt;<span class="type">PaymentOrderService</span>&gt; selfProvider;
+
+    <span class="kw">@Transactional</span>
+    <span class="kw">public void</span> <span class="fn">processPayment</span>(<span class="type">String</span> orderId) {
+        <span class="comment">// ... debit wallet ...</span>
+
+        <span class="comment">// ❌ BUG: `this` is the raw POJO. REQUIRES_NEW &amp; @Async are SILENTLY IGNORED!</span>
+        <span class="comment">// this.saveAuditRequiresNew(orderId);</span>
+
+        <span class="comment">// ✅ FIX 1 (Recommended): Call goes through Spring proxy of collaborator bean</span>
+        auditCollaborator.<span class="fn">saveAuditRequiresNew</span>(orderId);
+
+        <span class="comment">// ✅ FIX 2: Resolves the proxied bean lazily from ApplicationContext</span>
+        <span class="comment">// selfProvider.getObject().saveAuditRequiresNew(orderId);</span>
+
+        <span class="comment">// ✅ FIX 3 (Last resort): Needs @EnableAspectJAutoProxy(exposeProxy = true)</span>
+        <span class="comment">// ((PaymentOrderService) AopContext.currentProxy()).saveAuditRequiresNew(orderId);</span>
+    }
+
+    <span class="kw">@Transactional</span>(propagation = <span class="type">Propagation</span>.REQUIRES_NEW)
+    <span class="kw">public void</span> <span class="fn">saveAuditRequiresNew</span>(<span class="type">String</span> orderId) {
+        <span class="comment">// Intended to commit even if processPayment() rolls back</span>
+    }
+}</pre>
+      </div>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Fix Strategy</th>
+            <th>How It Works</th>
+            <th>Pros &amp; Trade-offs</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Extract Collaborator Bean (Best)</strong></td>
+            <td>Move <code>@Transactional(REQUIRES_NEW)</code> / <code>@Async</code> method into a dedicated <code>@Service</code> bean and constructor-inject it.</td>
+            <td>Zero circular dependencies, clean Single Responsibility Principle, works effortlessly in plain JUnit tests.</td>
+          </tr>
+          <tr>
+            <td><strong>2. Self-Injection via <code>ObjectProvider&lt;T&gt;</code></strong></td>
+            <td>Inject <code>ObjectProvider&lt;MyService&gt;</code> (instead of raw <code>@Lazy @Autowired</code> field injection) to look up the proxy on call.</td>
+            <td>Respects Spring Boot 3's default <code>allow-circular-references=false</code>; quick patch when refactoring is deferred.</td>
+          </tr>
+          <tr>
+            <td><strong>3. <code>AopContext.currentProxy()</code></strong></td>
+            <td>Enable <code>@EnableAspectJAutoProxy(exposeProxy = true)</code>, storing current proxy in a <code>ThreadLocal</code>.</td>
+            <td>Couples domain logic tightly to Spring AOP internals; throws <code>IllegalStateException</code> in unit tests without Spring proxy.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 4 -->
+    <section class="content-section">
+      <h2>🛠️ 4. Implementing a Production Custom <code>@AuditLog</code> &amp; Timing Aspect</h2>
+      <p>
+        In live coding or machine coding rounds, interviewers frequently ask you to implement a custom annotation like <code>@AuditLog</code> or <code>@LogExecutionTime</code> with <code>@Around</code> advice, SpEL extraction, and strict ordering. Notice how we preserve original exceptions and never accidentally swallow them or break <code>@Transactional</code> rollback!
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Custom @AuditLog Annotation + Ordered @Around Aspect with SpEL</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@Target</span>(<span class="type">ElementType</span>.METHOD)
+<span class="kw">@Retention</span>(<span class="type">RetentionPolicy</span>.RUNTIME)
+<span class="kw">public</span> @<span class="kw">interface</span> <span class="type">AuditLog</span> {
+    <span class="type">String</span> <span class="fn">action</span>();
+    <span class="type">String</span> <span class="fn">entityIdSpel</span>() <span class="kw">default</span> <span class="str">""</span>; <span class="comment">// e.g., "#request.paymentId"</span>
+}
+
+<span class="kw">@Aspect</span>
+<span class="kw">@Component</span>
+<span class="kw">@Order</span>(<span class="num">1</span>) <span class="comment">// Outer layer: wraps @Transactional (Ordered.LOWEST_PRECEDENCE)</span>
+<span class="kw">@Slf4j</span>
+<span class="kw">public class</span> <span class="type">AuditExecutionAspect</span> {
+
+    <span class="kw">private final</span> <span class="type">ExpressionParser</span> spelParser = <span class="kw">new</span> <span class="type">SpelExpressionParser</span>();
+    <span class="kw">private final</span> <span class="type">ParameterNameDiscoverer</span> nameDiscoverer = <span class="kw">new</span> <span class="type">StandardReflectionParameterNameDiscoverer</span>();
+
+    <span class="kw">@Around</span>(<span class="str">"@annotation(auditLog)"</span>) <span class="comment">// Binds annotation directly without reflection lookup</span>
+    <span class="kw">public</span> <span class="type">Object</span> <span class="fn">aroundAudit</span>(<span class="type">ProceedingJoinPoint</span> pjp, <span class="type">AuditLog</span> auditLog) <span class="kw">throws</span> <span class="type">Throwable</span> {
+        <span class="kw">long</span> startNs = <span class="type">System</span>.<span class="fn">nanoTime</span>();
+        <span class="type">String</span> entityId = <span class="fn">resolveSpel</span>(pjp, auditLog.<span class="fn">entityIdSpel</span>());
+        <span class="type">String</span> methodName = pjp.<span class="fn">getSignature</span>().<span class="fn">toShortString</span>();
+
+        <span class="kw">try</span> {
+            <span class="type">Object</span> result = pjp.<span class="fn">proceed</span>(); <span class="comment">// MUST proceed and return result</span>
+            <span class="kw">long</span> tookMs = ( <span class="type">System</span>.<span class="fn">nanoTime</span>() - startNs ) / <span class="num">1_000_000</span>;
+            log.<span class="fn">info</span>(<span class="str">"AUDIT_OK action={} entityId={} method={} durationMs={}"</span>,
+                     auditLog.<span class="fn">action</span>(), entityId, methodName, tookMs);
+            <span class="kw">return</span> result;
+        } <span class="kw">catch</span> (<span class="type">Throwable</span> ex) {
+            <span class="kw">long</span> tookMs = ( <span class="type">System</span>.<span class="fn">nanoTime</span>() - startNs ) / <span class="num">1_000_000</span>;
+            log.<span class="fn">warn</span>(<span class="str">"AUDIT_FAIL action={} entityId={} method={} durationMs={} err={}"</span>,
+                     auditLog.<span class="fn">action</span>(), entityId, methodName, tookMs, ex.<span class="fn">getClass</span>().<span class="fn">getSimpleName</span>());
+            <span class="kw">throw</span> ex; <span class="comment">// Rethrow untouched so @Transactional &amp; @ControllerAdvice still work!</span>
+        }
+    }
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="fn">resolveSpel</span>(<span class="type">ProceedingJoinPoint</span> pjp, <span class="type">String</span> expr) {
+        <span class="kw">if</span> (expr.<span class="fn">isBlank</span>()) <span class="kw">return</span> <span class="str">"n/a"</span>;
+        <span class="type">Method</span> method = ((<span class="type">MethodSignature</span>) pjp.<span class="fn">getSignature</span>()).<span class="fn">getMethod</span>();
+        <span class="type">EvaluationContext</span> ctx = <span class="kw">new</span> <span class="type">MethodBasedEvaluationContext</span>(
+                pjp.<span class="fn">getTarget</span>(), method, pjp.<span class="fn">getArgs</span>(), nameDiscoverer);
+        <span class="type">Object</span> val = spelParser.<span class="fn">parseExpression</span>(expr).<span class="fn">getValue</span>(ctx);
+        <span class="kw">return</span> val != <span class="kw">null</span> ? val.<span class="fn">toString</span>() : <span class="str">"null"</span>;
+    }
+}</pre>
+      </div>
+
+      <div class="info-box tip">
+        <div class="box-title">💡 Critical Ordering Rule: Lock / Retry MUST Wrap Transaction</div>
+        <p>
+          Never give a <code>@DistributedLock</code> or <code>@Retryable</code> aspect a higher order number (lower precedence) than <code>@Transactional</code>! If <code>@Transactional</code> is the outer wrapper, the distributed Redis lock releases <em>before</em> the DB transaction commits, allowing a competing pod to read uncommitted/stale data! Put <code>@Order(1)</code> on Lock/Retry and leave <code>@Transactional</code> at its default <code>Ordered.LOWEST_PRECEDENCE</code>.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 5: Interview Flashcards -->
+    <section class="content-section">
+      <h2>🎯 5. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Why does Spring Boot enable <code>spring.aop.proxy-target-class=true</code> by default, and when can CGLIB still surprise you?</div>
+          <div class="answer">
+            Setting <code>proxy-target-class=true</code> forces CGLIB subclassing so developers can autowire concrete <code>@Service</code> classes without creating boilerplate interfaces or hitting <code>BeanNotOfRequiredTypeException</code>. However, CGLIB fails at startup on <code>final</code> classes, silently skips AOP advice on <code>final</code>/<code>private</code>/<code>static</code> methods, and creates an empty shell via Objenesis where unproxied field access inside a <code>final</code> method can throw a <code>NullPointerException</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: A <code>@Service</code> method calls <code>this.sendAsyncEmail()</code> annotated with <code>@Async</code>. It blocks the HTTP thread for 3 seconds. Why?</div>
+          <div class="answer">
+            Self-invocation bypasses the Spring AOP proxy! Inside the target bean instance, <code>this</code> refers directly to the raw POJO, not the proxy object holding <code>AsyncExecutionInterceptor</code>. Therefore <code>@Async</code>, <code>@Transactional(REQUIRES_NEW)</code>, <code>@Cacheable</code>, and <code>@Retryable</code> all silently execute as plain synchronous Java calls. Fix it by extracting <code>sendAsyncEmail()</code> into a separate collaborator bean (best), using <code>ObjectProvider&lt;Self&gt;</code>, or <code>AopContext.currentProxy()</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: In <code>@Around</code> advice, if you catch an exception to log an audit entry and forget to rethrow it, what happens to <code>@Transactional</code>?</div>
+          <div class="answer">
+            Your <code>@Transactional</code> method will <strong>commit broken/partial data</strong>! Because <code>@Around</code> with lower order wraps <code>@Transactional</code> (or even inside the same chain), swallowing the exception makes Spring's <code>TransactionInterceptor</code> think the method returned normally, triggering a commit instead of a rollback. Always rethrow the exception cleanly in <code>@Around</code> logging/audit aspects.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: How does Spring avoid running your service constructor twice when creating a CGLIB subclass proxy?</div>
+          <div class="answer">
+            Through <strong>Objenesis</strong> (<code>SpringObjenesis</code>). Standard Java subclass instantiation would invoke <code>super()</code> when creating the proxy subclass, re-executing constructor logic after the real target bean was already constructed. Objenesis allocates the proxy subclass instance directly at the JVM level without invoking its constructor, and routes method calls to the initialized target instance via <code>MethodInterceptor</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q5: You have a custom <code>@RedisLock</code> aspect and <code>@Transactional</code> on the same payment method. What happens if <code>@RedisLock</code> lacks <code>@Order</code>?</div>
+          <div class="answer">
+            Both default to <code>Ordered.LOWEST_PRECEDENCE</code>, risking non-deterministic ordering where <code>@Transactional</code> becomes the outer layer. That means the Redis lock gets released inside the transaction <em>before</em> MySQL commits! Always assign a lower order value (e.g., <code>@Order(1)</code>) to lock and retry aspects so they acquire before <code>BEGIN</code> and release after <code>COMMIT</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Spring AOP &amp; Proxies</h3>
+      <ul>
+        <li><strong>Proxy Types:</strong> JDK Dynamic Proxy requires an interface (<code>InvocationHandler</code>); CGLIB uses ASM subclassing + Objenesis (Spring Boot default) and silently skips <code>final</code>/<code>private</code> methods.</li>
+        <li><strong>Self-Invocation Trap:</strong> Calling <code>this.method()</code> inside the same bean bypasses the proxy and breaks <code>@Transactional</code>, <code>@Async</code>, <code>@Cacheable</code>, and <code>@Retryable</code>; extract a collaborator bean first.</li>
+        <li><strong>Pointcuts &amp; Advices:</strong> Use <code>@annotation(...)</code> pointcuts and <code>@Around</code> with <code>ProceedingJoinPoint</code>; always rethrow caught exceptions unless intentionally handling them.</li>
+        <li><strong>Aspect Precedence:</strong> Lower <code>@Order</code> = outer wrapper; put locks and retries outside <code>@Transactional</code> (<code>Ordered.LOWEST_PRECEDENCE</code>).</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="spring-core-ioc.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">05 · Spring IoC, Bean Lifecycle &amp; Auto-Config</span>
+      </a>
+      <a href="spring-mvc-clients.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">07 · DispatcherServlet, ProblemDetail &amp; RestClient</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 06 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

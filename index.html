@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Java &amp; Spring Boot SDE-2 Hub — Backend Interview Mastery &amp; Audio Lectures</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#core-java" class="active">Core Java</a></li>
+        <li><a href="#spring">Spring</a></li>
+        <li><a href="#data">Data &amp; DB</a></li>
+        <li><a href="#distributed">Distributed</a></li>
+        <li><a href="#coding">Coding</a></li>
+        <li><a href="#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <div class="nav-search">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="search-input" placeholder="Search topic, trap, Q&amp;A...">
+        </div>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- Editorial Hero -->
+    <header class="hero">
+      <span class="hero-eyebrow">SDE-2 (4.5+ YoE) · Zero-Surprise Interview Prep</span>
+      <h1>Java &amp; Spring Boot <span class="gradient-text">Mastery Hub</span></h1>
+      <p>
+        End-to-end backend interview playbook covering Java 8–25 internals, Virtual Threads, Spring Boot 3.x/4.x, Hibernate &amp; InnoDB/MongoDB tuning, Kafka/Redis/Azure distributed systems, live coding problems, and HLD architectures built around your GoTo &amp; Majid Al Futtaim stack.
+      </p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <span class="hero-stat-val">26 Deep Modules</span>
+          <span class="hero-stat-label">Basic to Principal-Depth</span>
+        </div>
+        <div class="hero-stat">
+          <span class="hero-stat-val">243 Min Audio</span>
+          <span class="hero-stat-label">Screen-Off Ready</span>
+        </div>
+        <div class="hero-stat">
+          <span class="hero-stat-val">180+ Q&amp;A Traps</span>
+          <span class="hero-stat-label">Code + HLD SVGs</span>
+        </div>
+        <div class="hero-stat">
+          <span class="hero-stat-val">6 Tracks</span>
+          <span class="hero-stat-label">Resume-Aligned</span>
+        </div>
+      </div>
+
+      <div class="resume-map-strip" aria-label="Resume stack quick navigation">
+        <span class="resume-chip-label">Your Stack Map:</span>
+        <a href="pages/hld-kyc-document.html" class="resume-chip">GoTo OneKYC &amp; Doc Service →</a>
+        <a href="pages/hld-global-payments.html" class="resume-chip">MAF Global Payments &amp; Ledger →</a>
+        <a href="pages/concurrency-virtual-threads.html" class="resume-chip">Virtual Threads &amp; JEP 491 →</a>
+        <a href="pages/apache-kafka-mastery.html" class="resume-chip">Kafka EOS &amp; Outbox →</a>
+        <a href="pages/redis-caching-locks.html" class="resume-chip">Redis Locks &amp; Stampede →</a>
+        <a href="pages/java-cloud-azure-k8s.html" class="resume-chip">Azure Key Vault &amp; Blob →</a>
+        <a href="pages/mongodb-nosql.html" class="resume-chip">MongoDB ESR &amp; Aggregation →</a>
+        <a href="pages/behavioral-troubleshooting.html" class="resume-chip">Prod Incident Playbooks →</a>
+      </div>
+    </header>
+
+    <!-- Studio & Progress Telemetry -->
+    <section class="studio-progress-grid" aria-label="Audio Studio and Progress">
+      <div class="walk-banner">
+        <div class="walk-banner-text">
+          <div class="walk-banner-eyebrow">Walk &amp; Run Audio Studio</div>
+          <h3>Hands-Free Audio Revision</h3>
+          <p>Conversational walkthroughs explaining JVM internals, Spring magic, failure modes, code logic, and HLD trade-offs clearly. Works on Safari &amp; Chrome with screen locked.</p>
+        </div>
+        <div class="walk-banner-actions">
+          <button type="button" id="walk-play-btn" class="walk-primary-btn">▶ Start Audio Revision (All 26)</button>
+          <button type="button" id="walk-queue-btn" class="walk-secondary-btn">☰ All 26 Tracks</button>
+          <button type="button" id="walk-offline-btn" class="walk-secondary-btn">📥 Save All for Offline Prep</button>
+        </div>
+      </div>
+
+      <div class="progress-section">
+        <div class="progress-header">
+          <h3>Interview Readiness Progress</h3>
+          <span class="progress-label">0 / 26 modules completed (0%)</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill"></div>
+        </div>
+        <p class="progress-hint">Modules auto-complete at 90% audio playback or whenever you check them off below.</p>
+      </div>
+    </section>
+
+    <!-- ====== 01 / Core Java & JVM ====== -->
+    <section class="topic-section" id="core-java">
+      <div class="section-header">
+        <span class="section-index">01</span>
+        <span class="section-icon">☕</span>
+        <h2>Core Java &amp; JVM Internals</h2>
+        <span class="section-badge core-java-badge">Foundation → Internals</span>
+      </div>
+      <div class="topic-grid">
+
+        <article class="topic-card core-java-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>01 · Core Java</span>
+            <span class="card-tag vvip">VVIP</span>
+          </div>
+          <a href="pages/jvm-internals.html" class="card-main-link">
+            <div class="card-header">
+              <h3>JVM Internals, ClassLoaders, JMM &amp; GC</h3>
+            </div>
+            <p class="card-description">Heap vs Metaspace, ClassLoader delegation &amp; duplicate classes, Java Memory Model happens-before, G1GC vs Generational ZGC, and debugging K8s OOMKilled Exit 137.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="jvm-internals" title="Listen to audio lecture">▶ Listen · 7m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="jvm-internals"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/jvm-internals.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card core-java-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>02 · Core Java</span>
+            <span class="card-tag vvip">VVIP</span>
+          </div>
+          <a href="pages/java-core-collections.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Collections, HashMap, ConcurrentHashMap &amp; Generics</h3>
+            </div>
+            <p class="card-description">HashMap bit-spread &amp; Red-Black treeification, CHM Java 8 CAS + per-bin locks, String Pool &amp; Compact Strings, PECS type erasure, equals/hashCode, and Fail-Fast vs Fail-Safe.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="java-core-collections" title="Listen to audio lecture">▶ Listen · 10m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="java-core-collections"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/java-core-collections.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card core-java-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>03 · Modern Java</span>
+            <span class="card-tag vvip">Java 8–25</span>
+          </div>
+          <a href="pages/modern-java.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Java 8–21/25 Features, Records &amp; Streams API Coding</h3>
+            </div>
+            <p class="card-description">Records, Sealed hierarchies, Pattern Matching, Stream Spliterator &amp; ForkJoinPool trap, plus 10 tricky groupingBy, partitioningBy, flatMap &amp; salary aggregation coding problems.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="modern-java" title="Listen to audio lecture">▶ Listen · 9m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="modern-java"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/modern-java.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card core-java-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>04 · Concurrency</span>
+            <span class="card-tag vvip">Must Know</span>
+          </div>
+          <a href="pages/concurrency-virtual-threads.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Multithreading, Virtual Threads, ScopedValue &amp; JEP 491</h3>
+            </div>
+            <p class="card-description">Carrier thread mounting/unmounting, synchronized pinning &amp; JEP 491, ScopedValue vs ThreadLocal, StructuredTaskScope, ReentrantLock/StampedLock, CompletableFuture &amp; HikariCP throttling.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="concurrency-virtual-threads" title="Listen to audio lecture">▶ Listen · 9m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="concurrency-virtual-threads"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/concurrency-virtual-threads.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ====== 02 / Spring Internals ====== -->
+    <section class="topic-section" id="spring">
+      <div class="section-header">
+        <span class="section-index">02</span>
+        <span class="section-icon">🍃</span>
+        <h2>Spring Core, Boot 3.x &amp; Security</h2>
+        <span class="section-badge spring-badge">Framework Magic</span>
+      </div>
+      <div class="topic-grid">
+
+        <article class="topic-card spring-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>05 · Spring Core</span>
+            <span class="card-tag vvip">VVIP</span>
+          </div>
+          <a href="pages/spring-core-ioc.html" class="card-main-link">
+            <div class="card-header">
+              <h3>IoC Container, 11-Step Bean Lifecycle &amp; Auto-Config</h3>
+            </div>
+            <p class="card-description">BeanFactory vs ApplicationContext, BeanPostProcessor proxy hook, prototype-in-singleton trap, 3-level circular cache, AutoConfiguration.imports, and custom starters.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="spring-core-ioc" title="Listen to audio lecture">▶ Listen · 10m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="spring-core-ioc"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/spring-core-ioc.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card spring-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>06 · Spring AOP</span>
+            <span class="card-tag important">Classic Trap</span>
+          </div>
+          <a href="pages/spring-aop-proxies.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Spring AOP, JDK vs CGLIB Proxies &amp; Self-Invocation</h3>
+            </div>
+            <p class="card-description">Why Spring Boot defaults to CGLIB, final class/method traps, why this.method() breaks @Transactional/@Async/@Cacheable, and coding custom @Around SpEL annotations.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="spring-aop-proxies" title="Listen to audio lecture">▶ Listen · 11m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="spring-aop-proxies"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/spring-aop-proxies.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card spring-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>07 · Web &amp; HTTP</span>
+            <span class="card-tag vvip">Boot 3.4+</span>
+          </div>
+          <a href="pages/spring-mvc-clients.html" class="card-main-link">
+            <div class="card-header">
+              <h3>DispatcherServlet, ProblemDetail &amp; RestClient vs WebClient</h3>
+            </div>
+            <p class="card-description">Filter vs HandlerInterceptor vs AOP order, RFC 9457 ProblemDetail, RestClient vs WebClient vs @HttpExchange vs OpenFeign, @ConfigurationProperties &amp; @Async MDC propagation.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="spring-mvc-clients" title="Listen to audio lecture">▶ Listen · 10m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="spring-mvc-clients"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/spring-mvc-clients.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card spring-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>08 · Security</span>
+            <span class="card-tag vvip">Auth &amp; Fintech</span>
+          </div>
+          <a href="pages/spring-security.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Spring Security 6, SecurityFilterChain, JWT &amp; OAuth2</h3>
+            </div>
+            <p class="card-description">DelegatingFilterProxy &amp; FilterChainProxy flow, Lambda DSL, OncePerRequestFilter JWT verification, OAuth2/OIDC JWKS, @PreAuthorize, CORS/CSRF &amp; webhook HMAC-SHA256.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="spring-security" title="Listen to audio lecture">▶ Listen · 10m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="spring-security"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/spring-security.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card spring-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>09 · Ops &amp; Testing</span>
+            <span class="card-tag resume">Resume Match</span>
+          </div>
+          <a href="pages/spring-observability-testing.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Actuator, Micrometer, OTel, New Relic &amp; Testcontainers</h3>
+            </div>
+            <p class="card-description">@Observed &amp; OTel TraceIds, New Relic APM, JUnit 5, Mockito (@Mock/@Spy/@InjectMocks), @WebMvcTest vs @SpringBootTest + Testcontainers, Docker layered JARs, Graceful Shutdown &amp; AOT.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="spring-observability-testing" title="Listen to audio lecture">▶ Listen · 9m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="spring-observability-testing"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/spring-observability-testing.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ====== 03 / Data & Persistence ====== -->
+    <section class="topic-section" id="data">
+      <div class="section-header">
+        <span class="section-index">03</span>
+        <span class="section-icon">🗄️</span>
+        <h2>Data, Hibernate JPA, MySQL &amp; MongoDB</h2>
+        <span class="section-badge data-badge">ACID &amp; Scale</span>
+      </div>
+      <div class="topic-grid">
+
+        <article class="topic-card data-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>10 · JPA / Hibernate</span>
+            <span class="card-tag vvip">VVIP</span>
+          </div>
+          <a href="pages/jpa-hibernate-tuning.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Hibernate Internals, L1/L2 Cache, OSIV Off &amp; N+1</h3>
+            </div>
+            <p class="card-description">Dirty checking, why spring.jpa.open-in-view=false matters in prod, all 4 N+1 fixes (JOIN FETCH pagination trap, @EntityGraph, @BatchSize, DTO projections) &amp; JDBC batch inserts.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="jpa-hibernate-tuning" title="Listen to audio lecture">▶ Listen · 11m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="jpa-hibernate-tuning"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/jpa-hibernate-tuning.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card data-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>11 · Transactions</span>
+            <span class="card-tag vvip">VVIP</span>
+          </div>
+          <a href="pages/transactions-locking.html" class="card-main-link">
+            <div class="card-header">
+              <h3>@Transactional, Optimistic/Pessimistic Locks &amp; HikariCP</h3>
+            </div>
+            <p class="card-description">REQUIRES_NEW connection exhaustion trap, UnexpectedRollbackException, Optimistic @Version vs Pessimistic FOR UPDATE SKIP LOCKED, HikariCP sizing formula &amp; Virtual Thread Semaphore.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="transactions-locking" title="Listen to audio lecture">▶ Listen · 9m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="transactions-locking"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/transactions-locking.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card data-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>12 · MySQL InnoDB</span>
+            <span class="card-tag resume">Resume Match</span>
+          </div>
+          <a href="pages/mysql-innodb-internals.html" class="card-main-link">
+            <div class="card-header">
+              <h3>MySQL InnoDB, B+Tree, MVCC, Gap Locks &amp; Sharding</h3>
+            </div>
+            <p class="card-description">Clustered vs Secondary B+Tree &amp; random UUID bloat, MVCC Undo Logs &amp; ReadView, Next-Key/Gap lock deadlocks (SHOW ENGINE INNODB STATUS), EXPLAIN ANALYZE &amp; Expand/Contract migrations.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="mysql-innodb-internals" title="Listen to audio lecture">▶ Listen · 9m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="mysql-innodb-internals"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/mysql-innodb-internals.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card data-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>13 · MongoDB</span>
+            <span class="card-tag resume">Resume Match</span>
+          </div>
+          <a href="pages/mongodb-nosql.html" class="card-main-link">
+            <div class="card-header">
+              <h3>MongoDB Modeling, ESR Indexing, Aggregation &amp; Seek Paging</h3>
+            </div>
+            <p class="card-description">Embedding vs Referencing under 16MB limits, ESR (Equality-Sort-Range) compound indexes, Covered Queries, Spring MongoTemplate pipelines, Keyset pagination &amp; Write Concern majority.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="mongodb-nosql" title="Listen to audio lecture">▶ Listen · 9m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="mongodb-nosql"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/mongodb-nosql.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ====== 04 / Distributed Systems & Cloud ====== -->
+    <section class="topic-section" id="distributed">
+      <div class="section-header">
+        <span class="section-index">04</span>
+        <span class="section-icon">⚡</span>
+        <h2>Distributed Systems, Kafka, Redis &amp; Azure</h2>
+        <span class="section-badge distributed-badge">Production Scale</span>
+      </div>
+      <div class="topic-grid">
+
+        <article class="topic-card distributed-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>14 · Microservices</span>
+            <span class="card-tag vvip">VVIP</span>
+          </div>
+          <a href="pages/microservices-resilience.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Microservices, CAP/PACELC, Gateway &amp; Resilience4j</h3>
+            </div>
+            <p class="card-description">CAP/PACELC for Banking vs Feeds, Spring Cloud Gateway, Circuit Breaker state machine, Semaphore vs ThreadPool Bulkhead, Retry + Jitter &amp; exact decorator execution ordering.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="microservices-resilience" title="Listen to audio lecture">▶ Listen · 10m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="microservices-resilience"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/microservices-resilience.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card distributed-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>15 · Apache Kafka</span>
+            <span class="card-tag resume">Resume Match</span>
+          </div>
+          <a href="pages/apache-kafka-mastery.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Kafka Internals, ISR, Rebalancing, EOS &amp; @RetryableTopic</h3>
+            </div>
+            <p class="card-description">Zero-copy sendfile, KRaft, acks=all &amp; idempotent producer, CooperativeStickyAssignor vs Rebalance Storm, Idempotent Consumers, consumer lag tuning &amp; non-blocking DLT retries.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="apache-kafka-mastery" title="Listen to audio lecture">▶ Listen · 9m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="apache-kafka-mastery"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/apache-kafka-mastery.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card distributed-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>16 · Redis</span>
+            <span class="card-tag resume">Resume Match</span>
+          </div>
+          <a href="pages/redis-caching-locks.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Redis Internals, Stampede, Redisson Locks &amp; Lua Rate Limit</h3>
+            </div>
+            <p class="card-description">Single-threaded event loop &amp; RDB/AOF, Penetration/Breakdown/Avalanche mitigations, Cache-Aside invalidation races, Redisson Watchdog + Fencing Tokens &amp; ZSET/Token Bucket Lua scripts.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="redis-caching-locks" title="Listen to audio lecture">▶ Listen · 9m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="redis-caching-locks"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/redis-caching-locks.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card distributed-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>17 · Consistency</span>
+            <span class="card-tag vvip">VVIP</span>
+          </div>
+          <a href="pages/distributed-transactions.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Saga Pattern, Transactional Outbox, CDC &amp; Idempotency</h3>
+            </div>
+            <p class="card-description">Solving Dual-Write failures cleanly: Outbox + Debezium CDC vs Polling SKIP LOCKED, Choreography vs Orchestration Sagas, Compensating txns, and INSERT-first Idempotency state machines.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="distributed-transactions" title="Listen to audio lecture">▶ Listen · 9m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="distributed-transactions"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/distributed-transactions.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card distributed-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>18 · Azure &amp; K8s</span>
+            <span class="card-tag resume">Resume Match</span>
+          </div>
+          <a href="pages/java-cloud-azure-k8s.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Azure Key Vault, Blob SAS Streaming &amp; Kubernetes JVM Tuning</h3>
+            </div>
+            <p class="card-description">DefaultAzureCredential &amp; Managed Identity, Key Vault 429 caching, direct Blob SAS uploads &amp; BlobAsyncClient streaming, cgroups v2 MaxRAMPercentage, CPU throttling &amp; K8s probes.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="java-cloud-azure-k8s" title="Listen to audio lecture">▶ Listen · 8m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="java-cloud-azure-k8s"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/java-cloud-azure-k8s.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ====== 05 / Live Coding & Machine Coding ====== -->
+    <section class="topic-section" id="coding">
+      <div class="section-header">
+        <span class="section-index">05</span>
+        <span class="section-icon">⌨️</span>
+        <h2>Live Coding &amp; Spring Machine Coding</h2>
+        <span class="section-badge coding-badge">Write Working Code</span>
+      </div>
+      <div class="topic-grid">
+
+        <article class="topic-card coding-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>19 · Concurrency Code</span>
+            <span class="card-tag vvip">Live Round</span>
+          </div>
+          <a href="pages/coding-concurrency.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Producer-Consumer, Custom ThreadPool &amp; Deadlock Fix</h3>
+            </div>
+            <p class="card-description">Complete Java implementations: BlockingQueue vs ReentrantLock+Condition bounded buffer, custom ThreadPoolExecutor, Odd-Even/ZeroEvenOdd, Deadlock reproduction &amp; ordered-lock fix, Token Bucket &amp; DCL Singleton.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="coding-concurrency" title="Listen to audio lecture">▶ Listen · 10m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="coding-concurrency"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/coding-concurrency.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card coding-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>20 · Data Structures Code</span>
+            <span class="card-tag vvip">Live Round</span>
+          </div>
+          <a href="pages/coding-caches-pools.html" class="card-main-link">
+            <div class="card-header">
+              <h3>O(1) LRU/LFU Cache, TTL Cache, Consistent Hashing &amp; Pools</h3>
+            </div>
+            <p class="card-description">Thread-safe O(1) LRU &amp; LFU caches from scratch, DelayQueue TTL expiring cache, TreeMap Consistent Hashing ring with vnodes, JDBC Connection Pool &amp; Virtual Thread scatter-gather.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="coding-caches-pools" title="Listen to audio lecture">▶ Listen · 9m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="coding-caches-pools"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/coding-caches-pools.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card coding-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>21 · Spring Machine Coding</span>
+            <span class="card-tag resume">Resume Match</span>
+          </div>
+          <a href="pages/coding-spring-machine.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Idempotent Payment API, Custom @RateLimited &amp; Outbox Worker</h3>
+            </div>
+            <p class="card-description">Complete Spring Boot 3 live-coding project: Wallet transfer controller with Idempotency-Key + Double-Entry Ledger + @Version/FOR UPDATE, @RateLimited AOP Aspect, SKIP LOCKED worker &amp; streaming CSV export.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="coding-spring-machine" title="Listen to audio lecture">▶ Listen · 9m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="coding-spring-machine"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/coding-spring-machine.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card coding-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>22 · Tricky Traps</span>
+            <span class="card-tag important">Gotchas</span>
+          </div>
+          <a href="pages/coding-java-dsa-tricky.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Tricky Java Output Puzzles, BigDecimal &amp; 12 Streams Challenges</h3>
+            </div>
+            <p class="card-description">15 "What does this output / Spot the prod bug" traps (Integer cache, null overload, BigDecimal money bug, finally masking, broken HashSet key) + 12 solved Java Streams problems.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="coding-java-dsa-tricky" title="Listen to audio lecture">▶ Listen · 10m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="coding-java-dsa-tricky"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/coding-java-dsa-tricky.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ====== 06 / System Design HLD & Resume Deep-Dive ====== -->
+    <section class="topic-section" id="hld">
+      <div class="section-header">
+        <span class="section-index">06</span>
+        <span class="section-icon">🏗️</span>
+        <h2>System Design (HLD) &amp; Resume Deep-Dive</h2>
+        <span class="section-badge hld-badge">Architecture &amp; Bar Raiser</span>
+      </div>
+      <div class="topic-grid">
+
+        <article class="topic-card hld-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>23 · HLD Case Study 1</span>
+            <span class="card-tag resume">GoTo OneKYC</span>
+          </div>
+          <a href="pages/hld-kyc-document.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Real-Time KYC Verification Pipeline &amp; Document Service</h3>
+            </div>
+            <p class="card-description">Full HLD diagram &amp; Spring Boot code: slashing verification latency from days to seconds, Azure Blob direct SAS Document Service, async Kafka orchestration &amp; vendor webhook state machine.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="hld-kyc-document" title="Listen to audio lecture">▶ Listen · 10m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="hld-kyc-document"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/hld-kyc-document.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card hld-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>24 · HLD Case Study 2</span>
+            <span class="card-tag resume">MAF Payments</span>
+          </div>
+          <a href="pages/hld-global-payments.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Global 11-Country Payment Gateway, Wallet &amp; Ledger</h3>
+            </div>
+            <p class="card-description">End-to-end payment HLD: Idempotency-Key + Double-Entry Ledger, Cybersource/Checkout.com/BNPL PSP adapters with Resilience4j Bulkhead, partial refunds, EOD reconciliation &amp; Outbox CDC.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="hld-global-payments" title="Listen to audio lecture">▶ Listen · 9m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="hld-global-payments"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/hld-global-payments.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card hld-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>25 · HLD Case Study 3</span>
+            <span class="card-tag vvip">High Scale</span>
+          </div>
+          <a href="pages/hld-rate-limiter-notifications.html" class="card-main-link">
+            <div class="card-header">
+              <h3>Distributed Rate Limiter, Webhook Delivery &amp; Snowflake IDs</h3>
+            </div>
+            <p class="card-description">Multi-tier API Rate Limiter (Gateway + Redis Lua + local fallback), Priority OTP/Webhook Notification engine with jitter &amp; per-merchant circuit breakers, plus Snowflake/UUIDv7 ID generation.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="hld-rate-limiter-notifications" title="Listen to audio lecture">▶ Listen · 10m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="hld-rate-limiter-notifications"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/hld-rate-limiter-notifications.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="topic-card hld-card">
+          <div class="card-top-row">
+            <span class="card-code-meta"><span class="card-cat-dot"></span>26 · Bar Raiser &amp; War Room</span>
+            <span class="card-tag vvip">Worst Case</span>
+          </div>
+          <a href="pages/behavioral-troubleshooting.html" class="card-main-link">
+            <div class="card-header">
+              <h3>SDE-2 War Stories, Prod Incidents &amp; Worst-Case Grill Sheet</h3>
+            </div>
+            <p class="card-description">8 step-by-step production outage diagnostics, STAR story bank tailored to GoTo OneKYC &amp; MAF Payments, and 50+ rapid-fire worst-case Java/Spring interview Q&amp;As.</p>
+          </a>
+          <div class="card-footer">
+            <button type="button" class="card-listen-btn" data-card-listen="behavioral-troubleshooting" title="Listen to audio lecture">▶ Listen · 10m</button>
+            <div class="card-secondary-controls">
+              <button type="button" class="card-status" aria-label="Mark completed">
+                <span class="check-box" data-topic="behavioral-troubleshooting"></span><span class="status-label">Done</span>
+              </button>
+              <a href="pages/behavioral-troubleshooting.html" class="card-read-link">Notes →</a>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · 26 Deep Modules &amp; Audio Lectures · Built with OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="js/sync-config.js"></script>
+  <script src="js/cloud-sync.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

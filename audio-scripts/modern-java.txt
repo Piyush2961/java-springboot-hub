@@ -1,0 +1,39 @@
+Welcome to Module 3 of the Java and Spring Boot SDE-2 Mastery Hub. Today we are covering Modern Java across Java 17, 21, and 25—focusing on records, sealed hierarchies, exhaustive pattern matching, Optional traps, Stream API internals, ten classic SDE-2 Stream coding problems, and suppressed exceptions in try-with-resources.
+
+Let's start with modern Java modeling tools that clean up boilerplate and prevent subtle production bugs. First, Java records. A record is a final, shallowly immutable data carrier that automatically generates private final fields, a canonical constructor, component accessors named after the fields without a get prefix, plus value-based equals, hashCode, and toString. Use a compact constructor to validate invariants or make defensive copies like List dot copyOf without repeating field assignments. Now watch out for this architectural anti-pattern: never annotate a Java record as a JPA Entity. Hibernate requires non-final classes with a no-arg constructor to build lazy proxies, plus mutable fields for dirty checking. Keep records for REST API DTOs, Spring Data JPA DTO projections, Kafka events, and ConfigurationProperties—where Jackson and Spring Boot 3 serialize them effortlessly.
+
+Next, pair records with sealed interfaces and classes. Declaring a sealed interface PaymentOutcome with a permits clause forces every direct subtype to declare final, sealed, or non-sealed. When you switch over a sealed hierarchy in Java 21 plus using pattern matching and record deconstruction, you can unpack nested fields directly in a case clause and attach a when guard. Even better, the compiler proves exhaustiveness across all permitted subtypes, so you should omit the default branch. Whenever a teammate adds a new permitted payment outcome later, the build fails immediately until every switch handles that new state. Also keep Java 22's unnamed variables using an underscore handy for ignoring unused pattern components or catch variables, and remember Text Blocks for clean multi-line SQL or JSON strings paired with formatted.
+
+Now let's review Optional discipline. Optional was designed strictly as a method return type to signal possible absence. Never put Optional as a field inside an entity or DTO because Optional is not Serializable, never pass Optional as a method parameter, and never call dot get without checking presence. The deadliest Optional performance bug in code reviews is confusing orElse with orElseGet. Java evaluates method arguments eagerly, so calling opt dot orElse with createFallback executes createFallback on every single call even when the Optional is already present! Always use orElseGet with a Supplier lambda whenever the fallback allocates objects or touches I/O.
+
+Let's move inside the Stream API. A Stream is not a collection; it is a lazy pipeline of linked stages driven by a Spliterator. Intermediate operations like filter, map, and flatMap are stateless and fuse vertically into one loop pass: if you filter a million records and terminate with findFirst, Java stops pulling immediately after the first match without touching the remaining elements. By contrast, stateful operations like sorted, distinct, limit, and skip buffer or coordinate state across elements—placing sorted in a pipeline creates a barrier that collects every passing item before emitting the first sorted element. Under the hood, Spliterator exposes tryAdvance and trySplit with traits like SIZED and SUBSIZED. An ArrayList splits cleanly in O of 1 for parallel streams, whereas a LinkedList splits poorly in O of n.
+
+And that brings us to the number one concurrency trap with Streams: calling parallelStream for blocking HTTP calls or database queries. By default, every parallelStream and every CompletableFuture supplyAsync without an explicit executor shares the single JVM-wide ForkJoinPool commonPool, sized to CPU cores minus one. Blocking those threads on network I/O starves unrelated endpoints across your entire Spring Boot service. Reserve parallelStream purely for heavy CPU crunching over large split-friendly datasets, and run I/O on Java 21 plus Virtual Threads or a dedicated bounded executor.
+
+Now let's talk through the ten high-frequency SDE-2 Stream coding problems you should be able to write fluently on CoderPad without hesitation.
+
+First, finding the highest-paid employee per department: group by Employee double-colon dept, and wrap Collectors dot maxBy inside Collectors dot collectingAndThen passing Optional double-colon orElseThrow so the map holds Employee directly instead of Optional.
+
+Second, computing sorted average salary per department into a LinkedHashMap: group by department with Collectors dot averagingDouble, stream the map entrySet, sort with Map dot Entry comparingByValue reversed, and collect via Collectors dot toMap passing LinkedHashMap double-colon new as the fourth map-factory argument.
+
+Third, finding the second highest distinct salary: map employees to salary, call distinct, sort with Comparator dot reverseOrder, skip 1, and call findFirst.
+
+Fourth, using partitioningBy with a downstream mapper: call Collectors dot partitioningBy on active status, passing Collectors dot mapping to transform names to uppercase and collect into a Set.
+
+Fifth, nested flatMap: filter active employees, call flatMap on employee skills dot stream, call distinct and sorted, and finish with dot toList.
+
+Sixth, finding the top two highest-paid employees per department: group by department with collectingAndThen wrapping toList, then inside the finisher sort the department list by salary reversed, limit 2, and convert toList.
+
+Seventh, joining employee names cleanly: map to name, sort, and collect with Collectors dot joining using comma-space delimiter plus optional square bracket prefix and suffix.
+
+Eighth, surviving the Collectors dot toMap duplicate key trap: the two-argument toMap throws IllegalStateException Duplicate key whenever two elements map to the same key. Always supply a third merge lambda like choosing the higher-salary employee whenever keys can collide.
+
+Ninth, finding the first non-repeating character in a String: stream input dot chars, mapToObj to Character, group by Function dot identity using LinkedHashMap double-colon new to preserve original character order with Collectors dot counting, then stream the entrySet, filter value equals 1, map to key, and call findFirst.
+
+Tenth, building a word frequency map: stream words and collect with groupingBy Function dot identity and Collectors dot counting.
+
+Also remember the subtle difference between Java 16's stream dot toList and Collectors dot toList: dot toList returns a compact unmodifiable list that still allows null elements, whereas Collectors dot toList returns a mutable ArrayList.
+
+Finally, let's wrap up with Exception best practices and suppressed exceptions. In old try-finally blocks, if the try block threw a database exception and closing the connection inside finally also threw an exception, the finally exception completely masked and overwrote the original root cause! Try-with-resources solves this automatically for AutoCloseable objects: resources close in reverse declaration order, the original exception from the try block remains the primary exception, and any secondary failure from close gets attached via addSuppressed so you can inspect it with getSuppressed. In Spring Boot services, model business failures as focused unchecked exceptions mapped to RFC 9457 ProblemDetail via RestControllerAdvice, never log and rethrow at every layer, and always restore the interrupt flag whenever catching InterruptedException.
+
+That completes Module 3. Next up in Module 4, we dive deep into Multithreading, Locks, CompletableFuture, Java 21 to 25 Virtual Threads, JEP 491 monitor unpinning, ScopedValue, StructuredTaskScope, and HikariCP semaphore protection.

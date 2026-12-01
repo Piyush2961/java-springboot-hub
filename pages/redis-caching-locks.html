@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redis Internals, Stampede, Redisson Locks &amp; Lua Rate Limiters — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed" class="active">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#distributed">Distributed &amp; Cloud</a>
+      <span class="separator">›</span>
+      <span class="current">16 · Redis Internals, Locks &amp; Lua Rate Limiters</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge distributed">Track 04 · Distributed &amp; Cloud</span>
+      <h1>Redis Internals, Cache Stampede, Redisson Locks &amp; Lua Rate Limiters</h1>
+      <p class="subtitle">
+        A core resume skill across caching, idempotency, distributed locking, and API rate limiting. At the <strong>SDE-2 (4.5+ YoE)</strong> bar, you need to explain Redis's single-threaded I/O multiplexing loop, <strong>RDB fork COW spikes vs AOF</strong>, why <strong>Delete-on-Write beats Update-Cache</strong>, all <strong>three cache failure modes</strong>, <strong>Redisson Watchdog + Fencing Tokens</strong>, and exact <strong>Lua scripts</strong> for Token Bucket &amp; <code>ZSET</code> Sliding Window limiters.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="redis-caching-locks">
+        <button type="button" class="listen-btn" data-lecture-listen="redis-caching-locks">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 9m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="redis-caching-locks" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="redis-caching-locks">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="redis-caching-locks">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: Redis Internals & Data Structures -->
+    <section class="content-section">
+      <h2>⚡ 1. Single-Threaded Execution Loop, Structures, Persistence &amp; HA</h2>
+      <p>
+        Redis achieves 100k+ ops/sec per shard because data sits in RAM and all commands execute sequentially inside a <strong>single-threaded event loop</strong> backed by non-blocking <strong><code>epoll</code> (Linux) / <code>kqueue</code> (macOS)</strong> I/O multiplexing—meaning zero mutex contention or context-switching between keys! Since <strong>Redis 6.0+</strong>, multi-threaded network I/O (<code>io-threads</code>) parallelizes socket reads/writes and RESP parsing, while actual command execution remains strictly single-threaded and atomic.
+      </p>
+
+      <div class="info-box warning">
+        <div class="box-title">⚠️ Production Trap: O(N) Commands Stall Every Client</div>
+        <p>
+          Because command execution is single-threaded, running <code>KEYS *</code>, flushing a 5M-item <code>DEL bigKey</code> (use <code>UNLINK</code> async reclaim!), or calling <code>HGETALL</code> / <code>LRANGE 0 -1</code> on giant structures freezes <em>all</em> microservices connected to that shard! Always iterate with cursor-based <code>SCAN</code> / <code>HSCAN</code>.
+        </p>
+      </div>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Structure</th>
+            <th>Underlying Engine</th>
+            <th>Key Fintech / Backend Use Case</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>String</code></td>
+            <td>SDS (Simple Dynamic String)</td>
+            <td>Cached JSON payloads, distributed locks (<code>SET NX PX</code>), atomic counters (<code>INCRBY</code>).</td>
+          </tr>
+          <tr>
+            <td><code>Hash</code></td>
+            <td>Listpack (&le;128 entries) &rarr; Hash Table</td>
+            <td>User sessions, merchant config profiles, Token Bucket state (<code>tokens</code> + <code>last_refill_ms</code>).</td>
+          </tr>
+          <tr>
+            <td><code>List</code> &amp; <code>Set</code></td>
+            <td>Quicklist / Intset &amp; Hash Table</td>
+            <td>Bounded recent activity deques (<code>LPUSH</code> + <code>LTRIM</code>), unique blocked BINs/IPs (<code>SISMEMBER</code> O(1)).</td>
+          </tr>
+          <tr>
+            <td><strong><code>ZSET</code> (Sorted Set)</strong></td>
+            <td><strong>Skip List + Hash Table</strong> (O(log N))</td>
+            <td><strong>Sliding Window Rate Limiter</strong> (score=epochMs), delayed retry timers, real-time leaderboards.</td>
+          </tr>
+          <tr>
+            <td><code>HyperLogLog</code> &amp; <code>Bitmaps</code></td>
+            <td>12KB probabilistic sketch / bit array</td>
+            <td>Approximate DAU unique counts (~0.81% std error in 12KB!), daily user activity flags (<code>SETBIT</code>).</td>
+          </tr>
+          <tr>
+            <td><code>Streams</code></td>
+            <td>Radix Tree + Listpacks</td>
+            <td>Lightweight persistent consumer groups (<code>XADD</code>, <code>XREADGROUP</code>, <code>XACK</code>) with message replay.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Persistence, Eviction &amp; High Availability</h3>
+      <ul>
+        <li><strong>RDB vs AOF:</strong> <strong>RDB</strong> (<code>BGSAVE</code>) calls OS <code>fork()</code> to snapshot memory via Copy-On-Write (COW). <em>Trap:</em> on a write-heavy 16GB instance, <code>fork()</code> pauses for tens of ms and heavy mutations duplicate memory pages (2&times; RAM risk!). <strong>AOF</strong> (<code>appendfsync everysec</code>) logs every write command with max 1-second crash window and background <code>BGREWRITEAOF</code> compaction (Redis 7 Multi-Part AOF + RDB preamble gives fast restarts + low data loss).</li>
+        <li><strong>Eviction Policies (<code>maxmemory-policy</code>):</strong> Use <code>allkeys-lfu</code> (frequency-based Morris counter—protects hot cache keys from full-scan pollution) or <code>allkeys-lru</code> / <code>volatile-ttl</code> for pure caches. <strong>CRITICAL:</strong> For Redis instances storing <strong>Distributed Locks, Rate Limiters, or Idempotency keys</strong>, ALWAYS use <strong><code>noeviction</code></strong> (separate Redis instance from LRU cache!) so Redis never silently evicts an active lock!</li>
+        <li><strong>HA (Sentinel vs Cluster):</strong> <strong>Redis Sentinel</strong> monitors a single primary + read replicas and promotes a replica on failure (simple, supports multi-key ops cleanly). <strong>Redis Cluster</strong> shards data across <strong>16,384 hash slots</strong> (<code>CRC16(key) % 16384</code>). <em>Cluster Trap:</em> multi-key Lua scripts or <code>MGET</code> fail with <code>CROSSSLOT</code> unless all keys share a <strong>Hash Tag</strong>: <code>rate:{merchant:42}:tokens</code> and <code>rate:{merchant:42}:meta</code> hash identically on <code>merchant:42</code>!</li>
+      </ul>
+    </section>
+
+    <!-- Section 2: Caching Topologies & Cache Failures -->
+    <section class="content-section">
+      <h2>🧠 2. Caching Topologies, Cache-DB Races &amp; The Three Failures</h2>
+      <p>
+        In Spring Boot microservices, <strong>Cache-Aside (Lazy Loading)</strong> dominates: read Redis &rarr; on miss, query DB &rarr; populate Redis with TTL. Alternatives include <strong>Read-Through</strong> / <strong>Write-Through</strong> (cache provider handles DB sync) and <strong>Write-Back</strong> (async flush to DB—fast writes, high data-loss risk on crash).
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 780 270" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="8" width="764" height="254" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="390" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">WHY DELETE-ON-WRITE BEATS UPDATE-CACHE (+ DELAYED DOUBLE DELETE / CDC)</text>
+
+            <!-- Bad Path: Update-Cache Race -->
+            <rect x="24" y="54" width="356" height="190" rx="8" fill="rgba(251,113,133,0.08)" stroke="var(--hld)" stroke-width="1.4"/>
+            <text x="202" y="76" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">❌ UPDATE-CACHE RACE (Stale Overwrite)</text>
+            <text x="38" y="102" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">t1: Req A writes DB (status = PENDING)</text>
+            <text x="38" y="124" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">t2: Req B writes DB (status = APPROVED)</text>
+            <text x="38" y="146" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">t3: Req B sets Redis = APPROVED</text>
+            <text x="38" y="168" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">t4: Req A (delayed) sets Redis = PENDING!</text>
+            <rect x="38" y="188" width="328" height="40" rx="5" fill="var(--surface)" stroke="var(--hld)"/>
+            <text x="202" y="212" text-anchor="middle" fill="var(--hld)" font-family="Inter, sans-serif" font-size="10.5" font-weight="600">DB = APPROVED, Redis stuck at PENDING until TTL!</text>
+
+            <!-- Good Path: Delete-on-Write + Delayed Double Delete / CDC -->
+            <rect x="400" y="54" width="356" height="190" rx="8" fill="var(--success-tint)" stroke="var(--success-border)" stroke-width="1.4"/>
+            <text x="578" y="76" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">✅ DELETE-ON-WRITE + CDC / DOUBLE DELETE</text>
+            <text x="414" y="102" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">1. Update DB FIRST (status = APPROVED)</text>
+            <text x="414" y="124" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">2. DEL key in Redis (idempotent invalidation)</text>
+            <text x="414" y="146" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">3. Delayed Double Delete (async DEL +300ms)</text>
+            <text x="414" y="168" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">OR: Debezium Binlog CDC → DEL Redis reliably!</text>
+            <rect x="414" y="188" width="328" height="40" rx="5" fill="var(--surface)" stroke="var(--success-border)"/>
+            <text x="578" y="212" text-anchor="middle" fill="var(--success)" font-family="Inter, sans-serif" font-size="10.5" font-weight="600">Eliminates out-of-order writes + stale read races</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Cache-DB inconsistency race under concurrent writes vs Delete-on-Write, Delayed Double Delete, and Debezium CDC invalidation.</div>
+      </div>
+
+      <h3>The Three Classic Cache Failure Modes &amp; Fixes</h3>
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Failure Mode</th>
+            <th>Root Cause</th>
+            <th>Production Mitigation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Cache Penetration</strong></td>
+            <td>Malicious or buggy traffic queries non-existent keys (<code>user:-999</code>) that miss Redis AND hit DB every time.</td>
+            <td>Cache explicit null sentinels with short TTL (<code>"__NULL__" EX 60</code>) + place a compact <strong>Bloom Filter</strong> (<code>Redisson RBloomFilter</code>) in front of Redis to reject unknown IDs in O(k).</td>
+          </tr>
+          <tr>
+            <td><strong>2. Cache Breakdown (Hot Key Stampede)</strong></td>
+            <td>One ultra-hot key expires; 10,000 concurrent threads miss simultaneously and stampede MySQL!</td>
+            <td><strong>Single-Flight Mutex Lock</strong> (only 1 thread queries DB &amp; refills cache; peers wait/retry), <strong>Probabilistic Early Expiration (XFetch)</strong> before TTL expires, or <strong>Logical Expiration</strong> + async refresh.</td>
+          </tr>
+          <tr>
+            <td><strong>3. Cache Avalanche</strong></td>
+            <td>Thousands of keys preloaded at startup share the exact same TTL and expire together (or Redis goes down).</td>
+            <td>Add randomized <strong>TTL Jitter</strong> (<code>baseTtl + random(0, 300s)</code>), L1 local Caffeine cache in JVM memory, and Resilience4j Circuit Breaker around DB fallback.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 3: Distributed Locks, Redisson Watchdog & Fencing Tokens -->
+    <section class="content-section">
+      <h2>🔒 3. Distributed Locks, Redisson Watchdog &amp; Fencing Tokens</h2>
+      <ul>
+        <li><strong>Why naive <code>SETNX</code> + <code>EXPIRE</code> fails:</strong> Two separate commands are NOT atomic—if the pod crashes between <code>SETNX</code> and <code>EXPIRE</code>, the lock lives forever and deadlocks all nodes! Always acquire in one command: <code>SET lock:order:42 &lt;uuid_token&gt; NX PX 30000</code>.</li>
+        <li><strong>Why plain <code>DEL</code> on unlock corrupts mutual exclusion:</strong> Thread A acquires lock (30s TTL), stalls for 35s in a Stop-The-World GC pause &rarr; lock expires &rarr; Thread B acquires lock &rarr; Thread A wakes up and calls <code>DEL lock:order:42</code>, <strong>deleting Thread B's active lock!</strong> Fix: execute an <strong>atomic Lua script</strong> comparing <code>ARGV[1]</code> ownership UUID before deleting!</li>
+        <li><strong>Redisson <code>RLock</code> Watchdog:</strong> When you call <code>lock.lock()</code> (without passing a fixed <code>leaseTime</code>), Redisson sets a <code>30s</code> default TTL (<code>lockWatchdogTimeout</code>) and spawns a background Netty <code>HashedWheelTimer</code> renewing the TTL every <strong><code>10s</code></strong> (one-third of timeout) while the thread works. If the pod gets <code>SIGKILL</code>ed, renewal halts and the lock auto-expires cleanly.</li>
+        <li><strong>Martin Kleppmann's Redlock Critique &amp; Monotonic Fencing Tokens:</strong> Even with Redisson Watchdog or multi-master Redlock, if Thread A freezes inside a 40-second GC pause <em>after</em> passing its lock check and <em>before</em> writing to MySQL, Thread B acquires the expired lock and writes first—then Thread A wakes up and overwrites Thread B's DB state! <strong>True safety requires a Monotonic Fencing Token:</strong> Redis/ZooKeeper increments a monotonic counter (<code>INCR fence:order:42</code>) upon lock grant, and MySQL rejects stale writes conditionally: <code>UPDATE orders SET state = ?, fencing_token = ? WHERE id = ? AND fencing_token &lt; ?</code>!</li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Lua + Java — Atomic Safe Unlock &amp; Redisson Fencing Token Pattern</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">-- Atomic Lua Unlock: only delete if caller still owns the lock token</span>
+<span class="kw">if</span> redis.<span class="fn">call</span>(<span class="str">"get"</span>, KEYS[<span class="num">1</span>]) == ARGV[<span class="num">1</span>] <span class="kw">then</span>
+    <span class="kw">return</span> redis.<span class="fn">call</span>(<span class="str">"del"</span>, KEYS[<span class="num">1</span>])
+<span class="kw">else</span>
+    <span class="kw">return</span> <span class="num">0</span>
+<span class="kw">end</span>
+
+<span class="comment">// Java + Redisson RLock (Watchdog active when leaseTime omitted) + Fencing Token</span>
+<span class="type">RLock</span> lock = redisson.<span class="fn">getLock</span>(<span class="str">"lock:payout:"</span> + payoutId);
+<span class="kw">if</span> (lock.<span class="fn">tryLock</span>(<span class="num">2</span>, <span class="type">TimeUnit</span>.SECONDS)) { <span class="comment">// No leaseTime =&gt; Watchdog renews every 10s!</span>
+    <span class="kw">try</span> {
+        <span class="kw">long</span> fenceToken = redisson.<span class="fn">getAtomicLong</span>(<span class="str">"fence:payout:"</span> + payoutId).<span class="fn">incrementAndGet</span>();
+        <span class="comment">// DB enforces: WHERE id = :id AND last_fence_token &lt; :fenceToken</span>
+        payoutRepo.<span class="fn">updateWithFencingToken</span>(payoutId, <span class="str">"SETTLED"</span>, fenceToken);
+    } <span class="kw">finally</span> {
+        <span class="kw">if</span> (lock.<span class="fn">isHeldByCurrentThread</span>()) lock.<span class="fn">unlock</span>();
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 4: Redis Lua Rate Limiters -->
+    <section class="content-section">
+      <h2>🚦 4. Atomic Redis Lua Rate Limiters (Token Bucket &amp; <code>ZSET</code> Sliding Window)</h2>
+      <p>
+        Never check-then-increment rate limits from Java with separate <code>GET</code> + <code>SET</code> calls—race conditions let burst requests slip past! Execute rate limiters inside a single <strong>atomic Redis Lua script</strong> (using <code>redis.call('TIME')</code> or server-supplied epoch millis so all pods share consistent timestamps):
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Lua — 1. Token Bucket Rate Limiter (Allows Smooth Controlled Bursts)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">-- KEYS[1] = "rl:tb:{merchant:42}", ARGV = {capacity, refillRatePerSec, nowMs, requested}</span>
+<span class="kw">local</span> key = KEYS[<span class="num">1</span>]
+<span class="kw">local</span> capacity = <span class="fn">tonumber</span>(ARGV[<span class="num">1</span>])
+<span class="kw">local</span> rate = <span class="fn">tonumber</span>(ARGV[<span class="num">2</span>])
+<span class="kw">local</span> now = <span class="fn">tonumber</span>(ARGV[<span class="num">3</span>])
+<span class="kw">local</span> requested = <span class="fn">tonumber</span>(ARGV[<span class="num">4</span>])
+
+<span class="kw">local</span> data = redis.<span class="fn">call</span>(<span class="str">"HMGET"</span>, key, <span class="str">"tokens"</span>, <span class="str">"last_ts"</span>)
+<span class="kw">local</span> tokens = <span class="fn">tonumber</span>(data[<span class="num">1</span>]) <span class="kw">or</span> capacity
+<span class="kw">local</span> last_ts = <span class="fn">tonumber</span>(data[<span class="num">2</span>]) <span class="kw">or</span> now
+
+<span class="kw">local</span> delta_sec = math.<span class="fn">max</span>(<span class="num">0</span>, now - last_ts) / <span class="num">1000.0</span>
+tokens = math.<span class="fn">min</span>(capacity, tokens + delta_sec * rate)
+
+<span class="kw">local</span> allowed = <span class="num">0</span>
+<span class="kw">if</span> tokens &gt;= requested <span class="kw">then</span>
+    tokens = tokens - requested
+    allowed = <span class="num">1</span>
+<span class="kw">end</span>
+
+redis.<span class="fn">call</span>(<span class="str">"HSET"</span>, key, <span class="str">"tokens"</span>, tokens, <span class="str">"last_ts"</span>, now)
+redis.<span class="fn">call</span>(<span class="str">"PEXPIRE"</span>, key, math.<span class="fn">ceil</span>((capacity / rate) * <span class="num">2000</span>))
+<span class="kw">return</span> { allowed, math.<span class="fn">floor</span>(tokens) }</pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Lua — 2. ZSET Sliding Window Log Rate Limiter (Zero Boundary-Burst Spike)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="comment">-- KEYS[1] = "rl:sw:{user:99}", ARGV = {windowMs, maxLimit, nowMs, uniqueMemberId}</span>
+<span class="kw">local</span> key = KEYS[<span class="num">1</span>]
+<span class="kw">local</span> window_ms = <span class="fn">tonumber</span>(ARGV[<span class="num">1</span>])
+<span class="kw">local</span> limit = <span class="fn">tonumber</span>(ARGV[<span class="num">2</span>])
+<span class="kw">local</span> now = <span class="fn">tonumber</span>(ARGV[<span class="num">3</span>])
+<span class="kw">local</span> member = ARGV[<span class="num">4</span>]
+
+<span class="comment">-- 1. Prune expired entries outside [now - window_ms, now]</span>
+redis.<span class="fn">call</span>(<span class="str">"ZREMRANGEBYSCORE"</span>, key, <span class="num">0</span>, now - window_ms)
+
+<span class="comment">-- 2. Check current count BEFORE adding (never waste quota on rejected 429 calls!)</span>
+<span class="kw">local</span> count = redis.<span class="fn">call</span>(<span class="str">"ZCARD"</span>, key)
+<span class="kw">if</span> count &gt;= limit <span class="kw">then</span>
+    <span class="kw">return</span> { <span class="num">0</span>, <span class="num">0</span> }
+<span class="kw">end</span>
+
+<span class="comment">-- 3. Add unique member (e.g. nowMs..":"..uuid) so same-millisecond requests don't collide!</span>
+redis.<span class="fn">call</span>(<span class="str">"ZADD"</span>, key, now, member)
+redis.<span class="fn">call</span>(<span class="str">"PEXPIRE"</span>, key, window_ms)
+<span class="kw">return</span> { <span class="num">1</span>, limit - count - <span class="num">1</span> }</pre>
+      </div>
+    </section>
+
+    <!-- Section 5: Worst-Case Interview Questions -->
+    <section class="content-section">
+      <h2>🎯 5. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Your Redis Cluster crashes on a multi-key Lua script with <code>CROSSSLOT Keys in request don't hash to the same slot</code>. Why, and how do you fix it?</div>
+          <div class="answer">
+            Redis Cluster shards across 16,384 hash slots using <code>CRC16(key) % 16384</code>. A Lua script touching keys on different shards cannot execute atomically across nodes. Fix by wrapping the shared shard identifier in curly braces—<strong>Hash Tags</strong>—such as <code>rl:{merchant:42}:tokens</code> and <code>rl:{merchant:42}:meta</code>. Redis hashes ONLY the substring inside <code>{...}</code>, guaranteeing both keys land on the same slot!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: You run Redisson distributed locks on the same Redis Cluster you use for caching (<code>maxmemory-policy allkeys-lru</code>). What disaster happens at peak load?</div>
+          <div class="answer">
+            Under memory pressure, <code>allkeys-lru</code> treats lock keys and rate-limit counters identically to cached DTOs and <strong>silently evicts an active lock key</strong> before its TTL expires! Two pods now hold the "exclusive" lock concurrently and corrupt ledger balances! Fix: isolate distributed locks, rate limiters, and idempotency keys on a dedicated Redis deployment configured strictly with <code>maxmemory-policy noeviction</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: In our <code>ZSET</code> Sliding Window Rate Limiter, why did we pass a unique UUID <code>member</code> instead of just using <code>now</code> as both score and member?</div>
+          <div class="answer">
+            In a Redis <code>ZSET</code>, members are <strong>unique</strong>! If two concurrent HTTP requests arrive in the exact same millisecond (<code>now = 1710000123456</code>) and use <code>now</code> as the member value, the second <code>ZADD</code> silently overwrites the first entry instead of adding a second element—allowing unlimited concurrent requests inside the same millisecond to count as just 1! Appending a unique UUID/requestId ensures every request is tracked accurately.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: What happens if you call <code>redissonLock.lock(10, TimeUnit.SECONDS)</code> with an explicit <code>leaseTime</code> and your downstream operation takes 15 seconds?</div>
+          <div class="answer">
+            Passing an explicit <code>leaseTime</code> <strong>DISABLES the Redisson Watchdog</strong>! The lock strictly expires at 10 seconds even while the thread is still executing, allowing another worker to acquire the lock and causing concurrent double execution. Only omit <code>leaseTime</code> (or pass <code>-1</code>) when you want Watchdog auto-renewal, and always pair critical DB writes with a <strong>Fencing Token</strong>!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Redis Caching, Locks &amp; Rate Limiting</h3>
+      <ul>
+        <li><strong>Engine:</strong> Single-threaded atomic command execution + <code>epoll</code>/<code>kqueue</code> (plus Redis 6+ I/O threads); avoid <code>KEYS *</code>/large <code>HGETALL</code>; isolate lock Redis with <code>noeviction</code>.</li>
+        <li><strong>Cache Consistency:</strong> Prefer Cache-Aside + <strong>Delete-on-Write</strong> + Delayed Double Delete or Debezium CDC invalidation over Update-Cache.</li>
+        <li><strong>Three Failures:</strong> Penetration &rarr; Null Cache + Bloom Filter; Breakdown &rarr; Single-Flight Mutex / XFetch; Avalanche &rarr; TTL Jitter + L1 Caffeine.</li>
+        <li><strong>Locks &amp; Limits:</strong> <code>SET NX PX</code> + Lua token unlock, Redisson Watchdog (no explicit <code>leaseTime</code>) + DB Monotonic Fencing Tokens, and atomic Lua Token Bucket / <code>ZSET</code> scripts.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="apache-kafka-mastery.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">15 · Apache Kafka Mastery &amp; EOS</span>
+      </a>
+      <a href="distributed-transactions.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">17 · Saga, Transactional Outbox &amp; Idempotency</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 16 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

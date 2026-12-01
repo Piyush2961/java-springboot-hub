@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Microservices, CAP/PACELC, Gateway &amp; Resilience4j — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed" class="active">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#distributed">Distributed &amp; Cloud</a>
+      <span class="separator">›</span>
+      <span class="current">14 · Microservices, CAP/PACELC &amp; Resilience4j</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge distributed">Track 04 · Distributed &amp; Cloud</span>
+      <h1>Microservices, CAP/PACELC, Gateway &amp; Resilience4j</h1>
+      <p class="subtitle">
+        Distributed systems fail partially, silently, and asymmetrically. At the <strong>SDE-2 (4.5+ YoE)</strong> bar, you are expected to justify <strong>CAP &amp; PACELC</strong> guarantees for banking ledgers versus activity feeds, design non-blocking edge routing in <strong>Spring Cloud Gateway</strong>, isolate slow payment gateways using <strong>Resilience4j Bulkheads</strong>, and avoid the lethal <strong>Retry &amp; Circuit Breaker decorator-order outage amplifier</strong>.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="microservices-resilience">
+        <button type="button" class="listen-btn" data-lecture-listen="microservices-resilience">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 10m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="microservices-resilience" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="microservices-resilience">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="microservices-resilience">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: CAP & PACELC -->
+    <section class="content-section">
+      <h2>⚖️ 1. CAP &amp; PACELC Theorems in Production</h2>
+      <p>
+        <strong>CAP Theorem</strong> states that during a network <strong>Partition (P)</strong>, a distributed data store can guarantee either linearizable <strong>Consistency (C)</strong> or total <strong>Availability (A)</strong>—never both. Because real WAN/datacenter networks inevitably drop packets, <code>P</code> is non-negotiable; you cannot build a "CA" distributed system across nodes.
+      </p>
+      <p>
+        However, CAP only describes failure mode! Most of the time there is <em>no</em> partition—which is why Daniel Abadi introduced <strong>PACELC</strong>: <em>"If there is a <strong>P</strong>artition, choose <strong>A</strong> or <strong>C</strong>; <strong>E</strong>lse (normal operation), choose <strong>L</strong>atency or <strong>C</strong>onsistency."</em>
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Real-World Workload</th>
+            <th>CAP + PACELC Profile</th>
+            <th>Behavior During Partition (P)</th>
+            <th>Behavior Normal Operation (E)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Banking Double-Entry Ledger / Wallet Debit</strong></td>
+            <td><strong>CP / PC+EC</strong><br>(Single-primary ACID MySQL / Spanner / Raft)</td>
+            <td>Minority side rejects debits (returns <code>503</code>) rather than risking split-brain double-spending.</td>
+            <td>Pays synchronous consensus / semi-sync commit latency (<strong>EC</strong>) so every reader sees the exact latest balance.</td>
+          </tr>
+          <tr>
+            <td><strong>User Activity Feed / Notification Preferences</strong></td>
+            <td><strong>AP / PA+EL</strong><br>(Cassandra / DynamoDB / Read Replicas)</td>
+            <td>Both sides keep serving writes and reads locally (<strong>PA</strong>); conflicts resolve later via LWW or CRDTs.</td>
+            <td>Returns immediately from local replica/cache without quorum wait (<strong>EL</strong>) for sub-10ms p99 latency.</td>
+          </tr>
+          <tr>
+            <td><strong>Session Cache / Feature Flags</strong></td>
+            <td><strong>AP / PA+EL</strong><br>(Redis Sentinel / Async Cluster)</td>
+            <td>App continues serving fallback or local Caffeine values if a shard is unreachable.</td>
+            <td>Single-hop in-memory response without synchronous replica acknowledgment.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="info-box note">
+        <div class="box-title">💡 Interview Nuance: Tunable Consistency (W + R &gt; N)</div>
+        <p>
+          In Dynamo-style quorum stores (Cassandra, MongoDB), choosing <code>W + R &gt; N</code> (e.g., <code>N=3, W=2, R=2</code>, or MongoDB <code>writeConcern: majority</code> + <code>readConcern: majority</code>) shifts the same engine toward <strong>PC+EC</strong>, whereas <code>W=1, R=1</code> operates as <strong>PA+EL</strong>. Even with <code>W + R &gt; N</code>, remember that without Raft/Paxos linearizability, concurrent updates still need LWW timestamps or conditional writes (<code>CAS</code>).
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 2: Sync vs Async, Gateway, Discovery & Config -->
+    <section class="content-section">
+      <h2>🌐 2. Sync vs Async, Spring Cloud Gateway &amp; Service Discovery</h2>
+      <p>
+        Picking synchronous RPC versus asynchronous messaging determines your service's availability ceiling. If Service A calls B, C, and D synchronously in sequence, total availability is <code>A_B &times; A_C &times; A_D</code> and p99 latency equals the sum of their tails.
+      </p>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>Synchronous (REST / <code>RestClient</code> / gRPC / OpenFeign)</th>
+            <th>Asynchronous (Apache Kafka / Service Bus)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Use When</strong></td>
+            <td>Caller needs immediate response to render UI or authorize checkout (balance check, KYC token issue, PSP auth).</td>
+            <td>Side effects, fan-out workflows, audit logs, emails, ledger reconciliation, multi-step KYC OCR pipelines.</td>
+          </tr>
+          <tr>
+            <td><strong>REST vs gRPC</strong></td>
+            <td>Spring 6.1 <code>RestClient</code> (clean fluent API, great with Virtual Threads) or declarative <code>@HttpExchange</code>. Pick <strong>gRPC</strong> (HTTP/2 + Protobuf) for strict internal polyglot contracts, low payload size, and bidirectional streaming.</td>
+            <td>Avro/Protobuf with Schema Registry (or JSON with strict compatibility rules) for decoupled event contracts.</td>
+          </tr>
+          <tr>
+            <td><strong>Failure Mode</strong></td>
+            <td>Slow downstream cascades threads upstream unless guarded by timeouts, Bulkheads, and Circuit Breakers.</td>
+            <td>Consumer lag spikes during downstream outages—messages buffer safely in Kafka partitions without dropping client requests.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ul>
+        <li><strong>Spring Cloud Gateway (Edge Layer):</strong> Built on reactive Project Reactor + Netty (non-blocking event loop—<strong>never perform blocking JDBC calls inside Gateway filters</strong>!). Uses <code>RouteLocator</code> predicates (<code>Path</code>, <code>Method</code>, <code>Header</code>), <code>GatewayFilter</code> / <code>GlobalFilter</code> chains (JWT signature verification, stripping internal headers, injecting <code>X-Correlation-Id</code>), and <code>RequestRateLimiter</code> backed by Redis Lua token buckets keyed per user/merchant IP.</li>
+        <li><strong>Service Discovery (K8s Native DNS vs Netflix Eureka):</strong> In legacy VM/Spring Cloud setups, pods register with <strong>Eureka Server</strong> (client-side load balancing via Spring Cloud LoadBalancer; beware Eureka's 30s heartbeat cache + self-preservation mode holding dead instances). On <strong>Kubernetes (AKS/EKS)</strong>, skip Eureka completely—CoreDNS + kube-proxy/IPVS route <code>http://ledger-service.payments.svc.cluster.local:8080</code> directly via <code>ClusterIP</code>, or use headless Services + Envoy/Istio sidecars for HTTP/2 &amp; gRPC L7 load balancing!</li>
+        <li><strong>Spring Cloud Config:</strong> Externalizes environment config into Git/Vault with <code>@RefreshScope</code> + <code>/actuator/refresh</code> (or Spring Cloud Bus over Kafka to broadcast config updates). Watch out: <code>@RefreshScope</code> wraps beans in a dynamic proxy that recreates the bean on refresh—avoid placing it directly on stateful pools like <code>HikariDataSource</code> unless connection draining is handled.</li>
+      </ul>
+    </section>
+
+    <!-- Section 3: Resilience4j Patterns & Circuit Breaker SVG -->
+    <section class="content-section">
+      <h2>🛡️ 3. Resilience4j Production Patterns &amp; Circuit Breaker State Machine</h2>
+      <p>
+        Netflix Hystrix is in maintenance mode; <strong>Resilience4j</strong> is the standard lightweight functional fault-tolerance library for Spring Boot 3.x. Instead of allocating heavy wrapper threads for every dependency by default, Resilience4j composes modular decorators cleanly around your service calls.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 780 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="8" width="764" height="284" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="390" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">RESILIENCE4J CIRCUIT BREAKER STATE MACHINE</text>
+
+            <!-- CLOSED State -->
+            <rect x="38" y="95" width="185" height="118" rx="8" fill="var(--success-tint)" stroke="var(--success)" stroke-width="1.8"/>
+            <text x="130" y="122" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">CLOSED</text>
+            <text x="130" y="144" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="11">All calls pass through</text>
+            <text x="130" y="162" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="10">Sliding Window (Count/Time)</text>
+            <text x="130" y="179" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="10">Tracks failures + slow calls</text>
+            <text x="130" y="196" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="10">minNumberOfCalls &gt;= 20</text>
+
+            <!-- OPEN State -->
+            <rect x="300" y="95" width="185" height="118" rx="8" fill="rgba(251,113,133,0.12)" stroke="var(--hld)" stroke-width="1.8"/>
+            <text x="392" y="122" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">OPEN</text>
+            <text x="392" y="144" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="11">Fail-fast (0 network calls!)</text>
+            <text x="392" y="162" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10">CallNotPermittedException</text>
+            <text x="392" y="179" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="10">Triggers fallback immediately</text>
+            <text x="392" y="196" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="10">Timer: waitDurationInOpenState</text>
+
+            <!-- HALF_OPEN State -->
+            <rect x="560" y="95" width="185" height="118" rx="8" fill="rgba(251,191,36,0.12)" stroke="var(--warning)" stroke-width="1.8"/>
+            <text x="652" y="122" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">HALF-OPEN</text>
+            <text x="652" y="144" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="11">Probes downstream health</text>
+            <text x="652" y="162" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="10">Permits N test calls</text>
+            <text x="652" y="179" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="10">(e.g. 5 probe calls)</text>
+            <text x="652" y="196" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="10">Rest rejected with Open err</text>
+
+            <!-- Arrows -->
+            <!-- CLOSED -> OPEN -->
+            <path d="M 223 135 L 292 135" stroke="var(--hld)" stroke-width="2" marker-end="url(#arrow-red)"/>
+            <text x="260" y="122" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5">failureRate &gt;= 50%</text>
+            <text x="260" y="150" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9">or slowCall &gt;= 60%</text>
+
+            <!-- OPEN -> HALF_OPEN -->
+            <path d="M 485 135 L 552 135" stroke="var(--warning)" stroke-width="2" marker-end="url(#arrow-amber)"/>
+            <text x="522" y="122" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="9.5">wait expires</text>
+            <text x="522" y="150" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9">(e.g. 30s)</text>
+
+            <!-- HALF_OPEN -> OPEN -->
+            <path d="M 560 185 L 492 185" stroke="var(--hld)" stroke-width="2" marker-end="url(#arrow-red)"/>
+            <text x="522" y="203" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5">probes fail</text>
+
+            <!-- HALF_OPEN -> CLOSED (top arc) -->
+            <path d="M 652 95 C 652 54, 130 54, 130 88" stroke="var(--success)" stroke-width="2" fill="none" marker-end="url(#arrow-green)"/>
+            <text x="392" y="59" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">All probe calls pass threshold → Reset window &amp; close circuit</text>
+
+            <!-- Bottom special states -->
+            <rect x="38" y="238" width="707" height="36" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="392" y="260" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10.5">Special Admin States: FORCED_OPEN (manual kill-switch during PSP maintenance) &amp; DISABLED (pass-through bypass)</text>
+
+            <defs>
+              <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--hld)"/>
+              </marker>
+              <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--warning)"/>
+              </marker>
+              <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--success)"/>
+              </marker>
+            </defs>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Resilience4j Circuit Breaker transitions, sliding windows, and fast-fail CallNotPermittedException path.</div>
+      </div>
+
+      <ul>
+        <li><strong>Circuit Breaker Windows:</strong> Supports <code>COUNT_BASED</code> (ring buffer of last N calls—great for steady traffic) and <code>TIME_BASED</code> (last N seconds—better for bursty low-TPS APIs). Always tune <code>minimumNumberOfCalls</code> (e.g., 20) so 2 flaky calls at 3 AM don't trip the circuit, and track <code>slowCallRateThreshold</code> + <code>slowCallDurationThreshold</code> to catch grey failures (hanging TCP sockets returning 200 after 12s)!</li>
+        <li><strong>Bulkhead (<code>SEMAPHORE</code> vs <code>THREADPOOL</code>):</strong> Isolates concurrency budgets per downstream dependency! In a global payment router, give <code>cybersource</code> 25 permits and <code>checkoutCom</code> 25 permits: if Cybersource hangs for 20s, its bulkhead fills and throws <code>BulkheadFullException</code>, while Checkout.com and Wallet APIs stay 100% healthy. Use <strong><code>SEMAPHORE</code></strong> (<code>maxConcurrentCalls</code>) for low-latency APIs and <strong>strictly with Java 21 Virtual Threads</strong> (a <code>THREADPOOL</code> bulkhead creates dedicated platform threads, defeating Virtual Threads!). Use <strong><code>THREADPOOL</code></strong> (bounded pool + bounded queue) only when isolating blocking legacy SDKs on platform-thread servers.</li>
+        <li><strong>Retry with Exponential Backoff + Full Jitter:</strong> Never retry synchronously with fixed intervals—if 200 pods retry at exact <code>1s, 2s, 4s</code> intervals, they generate synchronized <strong>Thundering Herd</strong> spikes that prevent a recovering DB/PSP from coming back up. Enable <code>enableExponentialBackoff: true</code> + <code>enableRandomizedWait: true</code> (jitter spreads retries randomly). <strong>Golden Rule (<code>retry-idempotent-only</code>):</strong> Only retry idempotent <code>GET</code>s or <code>POST</code>s backed by an <code>Idempotency-Key</code>, and whitelist only transient failures (<code>IOException</code>, <code>TimeoutException</code>, <code>502/503/504</code>). Never retry <code>400 Bad Request</code>, <code>401</code>, or <code>422</code>!</li>
+        <li><strong>TimeLimiter &amp; RateLimiter:</strong> <code>TimeLimiter</code> cancels slow async <code>CompletableFuture</code> / reactive calls after <code>timeoutDuration</code> (always pair with HTTP socket/read timeouts on <code>RestClient</code> so underlying sockets close!). <code>RateLimiter</code> caps outbound QPS to third-party vendors (e.g., 50 RPS to a KYC OCR vendor) to avoid <code>429</code> penalties.</li>
+      </ul>
+    </section>
+
+    <!-- Section 4: Critical Decorator Order Trap + Code -->
+    <section class="content-section">
+      <h2>🔥 4. Critical Decorator Order Trap &amp; Production Configuration</h2>
+      <p>
+        When multiple Resilience4j annotations sit on the same Spring bean method, <strong>the visual order in your Java file has ZERO effect</strong>! Execution order is controlled strictly by Spring AOP aspect precedence integers (lower integer = outermost wrapper). The standard Resilience4j composition chain is:
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 780 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="8" width="764" height="124" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="390" y="32" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">RECOMMENDED NESTED EXECUTION PIPELINE (OUTER → INNER)</text>
+
+            <rect x="26" y="52" width="108" height="58" rx="6" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="80" y="77" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">1. Retry</text>
+            <text x="80" y="96" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">Outermost</text>
+
+            <path d="M 134 81 L 152 81" stroke="var(--ink-muted)" stroke-width="1.6" marker-end="url(#arrow-gray)"/>
+
+            <rect x="155" y="52" width="134" height="58" rx="6" fill="rgba(251,113,133,0.12)" stroke="var(--hld)"/>
+            <text x="222" y="77" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">2. CircuitBreaker</text>
+            <text x="222" y="96" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">Short-circuits fast</text>
+
+            <path d="M 289 81 L 307 81" stroke="var(--ink-muted)" stroke-width="1.6" marker-end="url(#arrow-gray)"/>
+
+            <rect x="310" y="52" width="120" height="58" rx="6" fill="rgba(251,191,36,0.12)" stroke="var(--warning)"/>
+            <text x="370" y="77" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">3. RateLimiter</text>
+            <text x="370" y="96" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">Vendor QPS cap</text>
+
+            <path d="M 430 81 L 448 81" stroke="var(--ink-muted)" stroke-width="1.6" marker-end="url(#arrow-gray)"/>
+
+            <rect x="451" y="52" width="112" height="58" rx="6" fill="rgba(56,189,248,0.12)" stroke="var(--data)"/>
+            <text x="507" y="77" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">4. Bulkhead</text>
+            <text x="507" y="96" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">Semaphore permits</text>
+
+            <path d="M 563 81 L 581 81" stroke="var(--ink-muted)" stroke-width="1.6" marker-end="url(#arrow-gray)"/>
+
+            <rect x="584" y="52" width="118" height="58" rx="6" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="643" y="77" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">5. TimeLimiter</text>
+            <text x="643" y="96" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">Then HTTP Call</text>
+
+            <path d="M 702 81 L 720 81" stroke="var(--ink-muted)" stroke-width="1.6" marker-end="url(#arrow-gray)"/>
+            <text x="742" y="85" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">PSP</text>
+
+            <defs>
+              <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ink-muted)"/>
+              </marker>
+            </defs>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 2: Retry ( CircuitBreaker ( RateLimiter ( Bulkhead ( TimeLimiter ( call ) ) ) ) ) — prevents retry amplification &amp; wasted permits.</div>
+      </div>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 Why Reversing Retry &amp; CircuitBreaker Amplifies Outages</div>
+        <p>
+          Suppose you put <strong>CircuitBreaker OUTSIDE Retry</strong>: <code>CircuitBreaker(Retry(pspCall))</code> with <code>maxAttempts=4</code>.<br>
+          <strong>1. Outage Amplification (4&times; Load Spike):</strong> When the PSP degrades, every single incoming thread hammers the dying PSP 4 times with backoff delays <em>before</em> the outer CircuitBreaker even sees 1 failure! Across 50 pods, you multiply traffic onto a struggling dependency by 400% while holding threads hostage across entire backoff sleeps.<br>
+          <strong>2. Why Retry OUTSIDE CircuitBreaker Wins (with one critical config!):</strong> With <code>Retry(CircuitBreaker(...))</code>, each failed attempt feeds the CircuitBreaker immediately so it trips <code>OPEN</code> fast. Once <code>OPEN</code>, subsequent attempts throw <code>CallNotPermittedException</code> in nanoseconds with zero network calls! <strong>Crucial rule:</strong> add <code>CallNotPermittedException</code> to <code>retry.ignoreExceptions</code> so the outer Retry does NOT sleep and retry against an already-open circuit, and place <code>RateLimiter</code> &amp; <code>Bulkhead</code> <em>inside</em> CircuitBreaker so fast-failed calls don't consume QPS tokens or concurrency permits!
+        </p>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">YAML — Complete Resilience4j Config (application.yml)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">resilience4j</span>:
+  <span class="kw">retry</span>:
+    <span class="kw">retryAspectOrder</span>: <span class="num">1</span>            <span class="comment"># Outermost (lowest integer = wraps outside)</span>
+    <span class="kw">instances</span>:
+      <span class="kw">cybersourcePsp</span>:
+        <span class="kw">maxAttempts</span>: <span class="num">3</span>
+        <span class="kw">waitDuration</span>: <span class="num">200ms</span>
+        <span class="kw">enableExponentialBackoff</span>: <span class="kw">true</span>
+        <span class="kw">exponentialBackoffMultiplier</span>: <span class="num">2</span>
+        <span class="kw">enableRandomizedWait</span>: <span class="kw">true</span>   <span class="comment"># Jitter prevents Thundering Herd</span>
+        <span class="kw">retryExceptions</span>:
+          - <span class="type">java.io.IOException</span>
+          - <span class="type">java.util.concurrent.TimeoutException</span>
+          - <span class="type">org.springframework.web.client.HttpServerErrorException</span>
+        <span class="kw">ignoreExceptions</span>:
+          - <span class="type">io.github.resilience4j.circuitbreaker.CallNotPermittedException</span>
+          - <span class="type">org.springframework.web.client.HttpClientErrorException</span>
+
+  <span class="kw">circuitbreaker</span>:
+    <span class="kw">circuitBreakerAspectOrder</span>: <span class="num">2</span>
+    <span class="kw">instances</span>:
+      <span class="kw">cybersourcePsp</span>:
+        <span class="kw">slidingWindowType</span>: <span class="str">COUNT_BASED</span>
+        <span class="kw">slidingWindowSize</span>: <span class="num">20</span>
+        <span class="kw">minimumNumberOfCalls</span>: <span class="num">10</span>
+        <span class="kw">failureRateThreshold</span>: <span class="num">50</span>
+        <span class="kw">slowCallRateThreshold</span>: <span class="num">60</span>
+        <span class="kw">slowCallDurationThreshold</span>: <span class="num">2500ms</span>
+        <span class="kw">waitDurationInOpenState</span>: <span class="num">30s</span>
+        <span class="kw">permittedNumberOfCallsInHalfOpenState</span>: <span class="num">5</span>
+
+  <span class="kw">ratelimiter</span>:
+    <span class="kw">rateLimiterAspectOrder</span>: <span class="num">3</span>
+    <span class="kw">instances</span>:
+      <span class="kw">cybersourcePsp</span>:
+        <span class="kw">limitForPeriod</span>: <span class="num">100</span>
+        <span class="kw">limitRefreshPeriod</span>: <span class="num">1s</span>
+        <span class="kw">timeoutDuration</span>: <span class="num">50ms</span>
+
+  <span class="kw">bulkhead</span>:
+    <span class="kw">bulkheadAspectOrder</span>: <span class="num">4</span>        <span class="comment"># SEMAPHORE for Virtual Threads; isolates PSPs</span>
+    <span class="kw">instances</span>:
+      <span class="kw">cybersourcePsp</span>:
+        <span class="kw">maxConcurrentCalls</span>: <span class="num">25</span>
+        <span class="kw">maxWaitDuration</span>: <span class="num">20ms</span></pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Isolated PSP Adapter with Idempotent Retry, CB &amp; Semaphore Bulkhead</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@Service</span>
+<span class="kw">public class</span> <span class="type">CybersourceGatewayClient</span> {
+
+    <span class="kw">private final</span> <span class="type">RestClient</span> restClient;
+
+    <span class="kw">public</span> <span class="fn">CybersourceGatewayClient</span>(<span class="type">RestClient.Builder</span> builder) {
+        <span class="comment">// Transport timeouts MUST be configured directly on the HTTP client!</span>
+        <span class="kw">var</span> factory = <span class="kw">new</span> <span class="type">JdkClientHttpRequestFactory</span>(
+            <span class="type">HttpClient</span>.<span class="fn">newBuilder</span>().<span class="fn">connectTimeout</span>(<span class="type">Duration</span>.<span class="fn">ofSeconds</span>(<span class="num">2</span>)).<span class="fn">build</span>()
+        );
+        factory.<span class="fn">setReadTimeout</span>(<span class="type">Duration</span>.<span class="fn">ofSeconds</span>(<span class="num">4</span>));
+        <span class="kw">this</span>.restClient = builder.<span class="fn">baseUrl</span>(<span class="str">"https://api.cybersource.com"</span>).<span class="fn">requestFactory</span>(factory).<span class="fn">build</span>();
+    }
+
+    <span class="comment">// Annotation source order is ignored; aspectOrder props enforce Retry -> CB -> RateLimiter -> Bulkhead</span>
+    <span class="kw">@Retry</span>(name = <span class="str">"cybersourcePsp"</span>)
+    <span class="kw">@CircuitBreaker</span>(name = <span class="str">"cybersourcePsp"</span>, fallbackMethod = <span class="str">"routeToFallbackPsp"</span>)
+    <span class="kw">@RateLimiter</span>(name = <span class="str">"cybersourcePsp"</span>)
+    <span class="kw">@Bulkhead</span>(name = <span class="str">"cybersourcePsp"</span>, type = <span class="type">Bulkhead.Type</span>.SEMAPHORE)
+    <span class="kw">public</span> <span class="type">PspAuthResponse</span> <span class="fn">authorize</span>(<span class="type">ChargeRequest</span> req) {
+        <span class="kw">return</span> restClient.<span class="fn">post</span>()
+            .<span class="fn">uri</span>(<span class="str">"/pts/v2/payments"</span>)
+            .<span class="fn">header</span>(<span class="str">"Idempotency-Key"</span>, req.<span class="fn">idempotencyKey</span>()) <span class="comment">// Safe for Retry!</span>
+            .<span class="fn">body</span>(req)
+            .<span class="fn">retrieve</span>()
+            .<span class="fn">body</span>(<span class="type">PspAuthResponse</span>.<span class="kw">class</span>);
+    }
+
+    <span class="comment">// Fallback signature MUST match parameters + Throwable (runs when CB is OPEN or retries exhaust)</span>
+    <span class="kw">private</span> <span class="type">PspAuthResponse</span> <span class="fn">routeToFallbackPsp</span>(<span class="type">ChargeRequest</span> req, <span class="type">Throwable</span> ex) {
+        <span class="kw">if</span> (ex <span class="kw">instanceof</span> <span class="type">HttpClientErrorException</span>) {
+            <span class="kw">throw</span> (<span class="type">HttpClientErrorException</span>) ex; <span class="comment">// Never failover invalid card/4xx errors!</span>
+        }
+        <span class="kw">return</span> checkoutComFallbackClient.<span class="fn">authorize</span>(req);
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 5: Worst-Case Interview Questions -->
+    <section class="content-section">
+      <h2>🎯 5. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Your CircuitBreaker has <code>fallbackMethod</code> declared AND <code>@Retry</code> on the same method. Why did <code>@Retry</code> stop retrying completely?</div>
+          <div class="answer">
+            Classic Resilience4j trap! When <code>fallbackMethod</code> is placed inside <code>@CircuitBreaker</code>, and <code>Retry</code> wraps <code>CircuitBreaker</code>, the CircuitBreaker catches the exception from attempt #1, executes the fallback cleanly, and returns a normal fallback value instead of rethrowing—so the outer <code>Retry</code> thinks the call <strong>succeeded</strong> and never retries! Fix: put <code>fallbackMethod</code> on the outermost <code>@Retry</code> annotation (or throw specific exceptions out of CB) so retries execute first before finally falling back!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: Why shouldn't you use <code>Bulkhead.Type.THREADPOOL</code> in a Java 21 Spring Boot app with <code>spring.threads.virtual.enabled=true</code>?</div>
+          <div class="answer">
+            <code>THREADPOOL</code> Bulkhead spins up a fixed pool of heavy OS <strong>platform threads</strong> (~1MB native stack each, blocking context switches), bottlenecking concurrency to pool size and forfeiting Virtual Thread scalability. With Virtual Threads, use <code>Bulkhead.Type.SEMAPHORE</code> (<code>maxConcurrentCalls</code>), which bounds downstream pressure cleanly via non-pinning permit limits without spawning platform worker pools.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: A downstream payment API throws <code>SocketTimeoutException</code> (Read Timeout) on <code>POST /charge</code>. Should Resilience4j Retry fire?</div>
+          <div class="answer">
+            <strong>ONLY if the request carries a verified Idempotency-Key</strong> enforced by the payment gateway! A Read Timeout means the TCP bytes reached the PSP and the charge may have succeeded on their server—only the HTTP response was lost in transit. Blindly retrying without an idempotency key guarantees double-charging customers! If the PSP does not support idempotency keys, fail over to a status-check reconciliation job rather than blindly retrying <code>POST /charge</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: Why do you NOT deploy Netflix Eureka when running Spring Boot microservices inside Azure Kubernetes Service (AKS)?</div>
+          <div class="answer">
+            Kubernetes natively provides Service Discovery and L4 load balancing via <strong>CoreDNS</strong>, <code>Service</code> objects, and <code>kube-proxy</code>/IPVS (plus readiness probes that automatically strip unhealthy pods from Endpoints). Running Eureka adds redundant JVM infrastructure, dual registries that drift out of sync during rapid autoscaling, and 30-second client-side cache staleness. Note: for HTTP/2 or gRPC persistent connections where L4 connection balancing causes hot pods, pair a K8s Headless Service with Envoy/Istio L7 load balancing.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Microservices &amp; Resilience4j</h3>
+      <ul>
+        <li><strong>CAP &amp; PACELC:</strong> Banking Ledgers = <code>CP / PC+EC</code> (reject split-brain writes, pay sync latency); Activity Feeds = <code>AP / PA+EL</code> (high availability, fast local reads).</li>
+        <li><strong>Isolation:</strong> Separate Resilience4j <strong>Semaphore Bulkheads</strong> per PSP (Cybersource vs Checkout.com) so one stalled provider never starves healthy payment rails.</li>
+        <li><strong>Retry Discipline:</strong> Exponential backoff + full jitter, transient exceptions only, and strictly idempotent calls—never blindly retry unkeyed <code>POST /charge</code> timeouts.</li>
+        <li><strong>Aspect Precedence:</strong> Enforce <code>Retry ( CircuitBreaker ( RateLimiter ( Bulkhead ( TimeLimiter ( call ) ) ) ) )</code> via YAML aspect orders, ignore <code>CallNotPermittedException</code> in Retry, and place final fallback on the outermost annotation.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="mongodb-nosql.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">13 · MongoDB Modeling, ESR &amp; Aggregation</span>
+      </a>
+      <a href="apache-kafka-mastery.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">15 · Apache Kafka Mastery &amp; EOS</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 14 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

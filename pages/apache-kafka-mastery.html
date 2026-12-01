@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apache Kafka Internals, ISR, Rebalancing, EOS &amp; @RetryableTopic — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed" class="active">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#distributed">Distributed &amp; Cloud</a>
+      <span class="separator">›</span>
+      <span class="current">15 · Apache Kafka Internals, ISR, EOS &amp; @RetryableTopic</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge distributed">Track 04 · Distributed &amp; Cloud</span>
+      <h1>Apache Kafka Mastery: ISR, Rebalancing, EOS &amp; @RetryableTopic</h1>
+      <p class="subtitle">
+        A core pillar of your <strong>GoTo OneKYC</strong> &amp; <strong>MAF Payments</strong> production stack. Interviewers test whether you know how Kafka achieves zero-copy throughput, why <code>acks=all</code> fails without <code>min.insync.replicas=2</code>, how <strong>Rebalance Storms</strong> cause <code>CommitFailedException</code>, why Kafka EOS stops at external databases, and how <code>@RetryableTopic</code> + <code>ErrorHandlingDeserializer</code> eliminate poison-pill outages.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="apache-kafka-mastery">
+        <button type="button" class="listen-btn" data-lecture-listen="apache-kafka-mastery">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 9m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="apache-kafka-mastery" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="apache-kafka-mastery">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="apache-kafka-mastery">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: Architecture & Internals SVG -->
+    <section class="content-section">
+      <h2>⚙️ 1. Kafka Storage Architecture, Zero-Copy &amp; KRaft</h2>
+      <p>
+        Kafka handles millions of events per second not because it avoids disk, but because it treats every partition as an <strong>immutable append-only Commit Log</strong> with <code>O(1)</code> sequential disk writes and leverages the Linux kernel directly:
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 780 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="8" width="764" height="324" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="390" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">APACHE KAFKA INTERNALS: PARTITIONS, ISR QUORUM, ZERO-COPY &amp; KRAFT</text>
+
+            <!-- Producers -->
+            <rect x="26" y="78" width="142" height="156" rx="8" fill="var(--surface)" stroke="var(--action)" stroke-width="1.5"/>
+            <text x="97" y="102" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">PRODUCERS</text>
+            <rect x="38" y="116" width="118" height="44" rx="5" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="97" y="135" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10">key = driver_id</text>
+            <text x="97" y="151" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9.5">murmur2(key) % 3</text>
+            <rect x="38" y="172" width="118" height="48" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="97" y="192" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10">idempotence=true</text>
+            <text x="97" y="209" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9.5">PID + Seq# dedup</text>
+
+            <!-- Brokers / Partitions -->
+            <rect x="206" y="54" width="336" height="200" rx="8" fill="var(--surface)" stroke="var(--distributed)" stroke-width="1.5"/>
+            <text x="374" y="75" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">TOPIC: kyc.events (RF=3, min.insync.replicas=2)</text>
+
+            <!-- P0 -->
+            <rect x="222" y="90" width="304" height="46" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="234" y="109" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">P0</text>
+            <rect x="262" y="98" width="96" height="30" rx="4" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="310" y="117" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">Leader (B1)</text>
+            <rect x="366" y="98" width="72" height="30" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="402" y="117" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">ISR (B2)</text>
+            <rect x="444" y="98" width="72" height="30" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="480" y="117" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">ISR (B3)</text>
+
+            <!-- P1 -->
+            <rect x="222" y="144" width="304" height="46" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="234" y="163" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">P1</text>
+            <rect x="262" y="152" width="96" height="30" rx="4" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="310" y="171" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">Leader (B2)</text>
+            <rect x="366" y="152" width="72" height="30" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="402" y="171" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">ISR (B1)</text>
+            <rect x="444" y="152" width="72" height="30" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="480" y="171" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">ISR (B3)</text>
+
+            <!-- P2 -->
+            <rect x="222" y="198" width="304" height="46" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="234" y="217" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">P2</text>
+            <rect x="262" y="206" width="96" height="30" rx="4" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="310" y="225" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">Leader (B3)</text>
+            <rect x="366" y="206" width="72" height="30" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="402" y="225" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">ISR (B1)</text>
+            <rect x="444" y="206" width="72" height="30" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="480" y="225" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">ISR (B2)</text>
+
+            <!-- Consumer Group -->
+            <rect x="580" y="78" width="174" height="156" rx="8" fill="var(--surface)" stroke="var(--data)" stroke-width="1.5"/>
+            <text x="667" y="100" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">CONSUMER GROUP</text>
+            <text x="667" y="115" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">1 Partition ≤ 1 Consumer</text>
+
+            <rect x="594" y="128" width="146" height="28" rx="4" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="667" y="146" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10">Pod 1 ← P0, P1</text>
+
+            <rect x="594" y="164" width="146" height="28" rx="4" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="667" y="182" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10">Pod 2 ← P2</text>
+
+            <rect x="594" y="200" width="146" height="24" rx="4" fill="rgba(251,191,36,0.1)" stroke="var(--warning)"/>
+            <text x="667" y="216" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="9.5">Pod 3 ← IDLE (Wait)</text>
+
+            <!-- Arrows -->
+            <path d="M 168 113 L 214 113" stroke="var(--action)" stroke-width="1.6" marker-end="url(#k-blue)"/>
+            <path d="M 168 167 L 214 167" stroke="var(--action)" stroke-width="1.6" marker-end="url(#k-blue)"/>
+            <path d="M 168 221 L 214 221" stroke="var(--action)" stroke-width="1.6" marker-end="url(#k-blue)"/>
+
+            <path d="M 542 142 L 586 142" stroke="var(--data)" stroke-width="1.6" marker-end="url(#k-cyan)"/>
+            <path d="M 542 178 L 586 178" stroke="var(--data)" stroke-width="1.6" marker-end="url(#k-cyan)"/>
+
+            <!-- Bottom Kernel + KRaft Strip -->
+            <rect x="26" y="268" width="356" height="48" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="204" y="288" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">OS PageCache + Zero-Copy sendfile(2)</text>
+            <text x="204" y="305" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Disk → PageCache → NIC DMA (skips JVM Heap &amp; user-space copies!)</text>
+
+            <rect x="398" y="268" width="356" height="48" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="576" y="288" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">KRaft Metadata Quorum (No ZooKeeper)</text>
+            <text x="576" y="305" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Event-sourced Raft log in __cluster_metadata; instant failover</text>
+
+            <defs>
+              <marker id="k-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--action)"/>
+              </marker>
+              <marker id="k-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data)"/>
+              </marker>
+            </defs>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Kafka Partition Leaders &amp; ISR replication, 1-to-1 Consumer Group rule, OS PageCache sendfile, and KRaft quorum.</div>
+      </div>
+
+      <ul>
+        <li><strong>OS PageCache &amp; Zero-Copy <code>sendfile</code>:</strong> Producers append sequentially to segment logs backed by OS PageCache (bypassing slow JVM GC-managed memory!). Consumers read directly from PageCache &rarr; NIC socket buffer via DMA (<code>FileChannel.transferTo</code> / <code>sendfile</code>), eliminating 2 unnecessary kernel-to-JVM user-space copies. (Note: when TLS/SSL is enabled on the broker, encryption happens in user space, reducing zero-copy benefit, though PageCache sequential reads remain huge).</li>
+        <li><strong>KRaft Replaces ZooKeeper (Kafka 3.3+ / 4.0):</strong> Historically, metadata lived in ZooKeeper, causing split-brain risks and slow controller recovery when loading hundreds of thousands of partitions. <strong>KRaft</strong> embeds a Raft consensus quorum directly inside Kafka Controllers using an internal <code>__cluster_metadata</code> log—simplifying deployment and scaling to millions of partitions cleanly.</li>
+      </ul>
+    </section>
+
+    <!-- Section 2: Producer Reliability & Partition Skew -->
+    <section class="content-section">
+      <h2>📤 2. Producer Reliability, Idempotence &amp; Hot-Partition Skew</h2>
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Setting</th>
+            <th>Guarantee</th>
+            <th>Failure / Production Trap</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>acks=0</code></td>
+            <td>Fire-and-forget (zero broker wait)</td>
+            <td>Silent data loss on network drop or broker restart; only for disposable metrics/telemetry.</td>
+          </tr>
+          <tr>
+            <td><code>acks=1</code></td>
+            <td>Partition Leader acknowledges append</td>
+            <td>If Leader crashes 2ms later before followers fetch the batch, committed records vanish permanently!</td>
+          </tr>
+          <tr>
+            <td><code>acks=all</code> (<code>-1</code>) + <code>min.insync.replicas=2</code></td>
+            <td>Leader + at least 1 ISR follower fsync/write before ack</td>
+            <td><strong>Trap:</strong> <code>acks=all</code> WITHOUT <code>min.insync.replicas=2</code> degrades silently to <code>acks=1</code> when ISR shrinks to 1! With <code>min.insync.replicas=2</code> &amp; <code>RF=3</code>, losing 2 brokers throws <code>NotEnoughReplicasException</code> (favoring durability over loss).</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ul>
+        <li><strong><code>enable.idempotence=true</code> (Default in Kafka 3.0+):</strong> Each producer gets a <strong>Producer ID (PID)</strong> and tags every batch per partition with a monotonically increasing <strong>sequence number</strong>. If a network glitch drops an ACK and the producer retries, the broker recognizes the duplicate <code>(PID, partition, seq)</code> and returns ACK without appending a second copy! Works up to <code>max.in.flight.requests.per.connection=5</code> with strict ordering preserved. <em>Limitation:</em> PID is scoped to a single producer session—on pod restart a new PID is issued, so cross-restart duplicates still require an Idempotent Consumer!</li>
+        <li><strong>Partition Keying vs Hot-Partition Skew:</strong> Kafka computes <code>Utils.murmur2(keyBytes) % numPartitions</code> so all events for the same <code>driver_id</code> (OneKYC) or <code>payment_id</code> (Ledger) land in the same partition in strict chronological order. <strong>Trap:</strong> Keying by a coarse key like <code>country_code</code> or a mega-merchant <code>merchant_id="CARREFOUR"</code> generating 70% of traffic creates a <strong>Hot Partition</strong>—one broker and one consumer pod peg at 100% CPU while 11 peer pods sit idle! Fix: key by high-cardinality IDs (<code>payment_id</code> / <code>order_id</code>) or add a deterministic salt (<code>merchant_id + ":" + (orderSeq % 8)</code>) when only shard-level parallelism is needed.</li>
+      </ul>
+    </section>
+
+    <!-- Section 3: Consumer Internals, Rebalancing & Lag Tuning -->
+    <section class="content-section">
+      <h2>🔄 3. Consumer Internals, Rebalance Storms &amp; Lag Tuning</h2>
+      <p>
+        Within a single Consumer Group, <strong>1 Partition can be assigned to at most 1 Consumer thread</strong>. Launching 20 Kubernetes pods on a 12-partition topic leaves 8 pods completely idle!
+      </p>
+
+      <div class="info-box important">
+        <div class="box-title">🛑 Heartbeat Thread vs <code>max.poll.interval.ms</code> — The Rebalance Storm &amp; <code>CommitFailedException</code></div>
+        <p>
+          Kafka consumers use <strong>two separate signals</strong> to stay inside the Consumer Group:<br>
+          <strong>1. Background Heartbeat Thread:</strong> Pings the Group Coordinator every <code>heartbeat.interval.ms</code> (3s) to prove liveness within <code>session.timeout.ms</code> (45s)—catches dead pods.<br>
+          <strong>2. Main <code>poll()</code> Loop Budget (<code>max.poll.interval.ms</code>, default 5 min):</strong> Measures how long your application thread takes to process a batch before calling <code>poll()</code> again! If <code>max.poll.records=500</code> and each KYC/PSP record takes 800ms of slow synchronous I/O (<code>500 &times; 0.8s = 400s &gt; 300s</code>), the coordinator declares your healthy pod <strong>livelocked and kicks it out</strong>! Partitions rebalance to another pod, the old pod finishes and tries to commit offsets &rarr; <strong><code>CommitFailedException</code></strong> &rarr; duplicate reprocessing storm across all pods!
+        </p>
+      </div>
+
+      <ul>
+        <li><strong>Stop-the-World Eager vs <code>CooperativeStickyAssignor</code>:</strong> Legacy <code>RangeAssignor</code> / <code>RoundRobinAssignor</code> revoke <em>all</em> partitions across <em>every</em> consumer during deployment rollouts, freezing the entire pipeline! Switch to <code>partition.assignment.strategy=org.apache.kafka.clients.consumer.CooperativeStickyAssignor</code> (incremental cooperative rebalancing—only partitions changing owners pause briefly) and optionally set Static Membership (<code>group.instance.id</code>) to skip rebalances during fast pod restarts.</li>
+        <li><strong>Tuning Consumer Lag Safely:</strong>
+          <ul>
+            <li>Shrink <code>max.poll.records</code> (e.g., <code>500</code> &rarr; <code>50</code> or <code>20</code>) so batch processing finishes well inside <code>max.poll.interval.ms</code>.</li>
+            <li>Scale <code>factory.setConcurrency(N)</code> up to total partition count (e.g., 12 partitions across 4 pods = <code>concurrency: 3</code>).</li>
+            <li>Use <strong>Batch Listeners</strong> (<code>List&lt;ConsumerRecord&gt;</code>) + JDBC batch inserts to cut DB round-trips by 10&times;.</li>
+            <li><strong>Async Worker Trap:</strong> Never pull records from <code>poll()</code>, submit them to an async <code>ExecutorService</code>, and return immediately with auto-commit enabled! That commits offsets <em>before</em> processing finishes—if the pod crashes, messages are lost forever. If you offload slow I/O asynchronously, use Kafka's <code>pause()</code>/<code>resume()</code> flow control or track per-partition contiguous completed offsets before calling <code>ack.acknowledge()</code>!</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Section 4: Delivery Semantics, Idempotent Consumers & Spring Error Handling -->
+    <section class="content-section">
+      <h2>🛡️ 4. Delivery Semantics, Idempotent Consumers &amp; <code>@RetryableTopic</code></h2>
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Semantic</th>
+            <th>How It Works</th>
+            <th>Where It Applies</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>At-Most-Once</strong></td>
+            <td><code>enable.auto.commit=true</code> (commits offsets before processing finishes).</td>
+            <td>Clickstream / non-critical logs; crash mid-processing loses records permanently.</td>
+          </tr>
+          <tr>
+            <td><strong>At-Least-Once</strong></td>
+            <td>Commit offsets <em>after</em> DB write succeeds (<code>AckMode.MANUAL_IMMEDIATE</code> or <code>RECORD</code>).</td>
+            <td><strong>Production standard</strong> for payments/KYC—never loses data, pairs with Idempotent Consumer.</td>
+          </tr>
+          <tr>
+            <td><strong>Exactly-Once (EOS)</strong></td>
+            <td><code>transactional.id</code> + <code>sendOffsetsToTransaction()</code> + consumer <code>isolation.level=read_committed</code>.</td>
+            <td><strong>ONLY works for Kafka &rarr; Process &rarr; Kafka pipelines!</strong> Cannot coordinate atomic commit across MySQL/MongoDB/HTTP PSPs.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Poison Pills &amp; Blocking vs Non-Blocking Spring Kafka Retries</h3>
+      <ul>
+        <li><strong>Poison Pill Deserialization Fix:</strong> If a producer sends malformed JSON or bad Avro bytes, standard <code>JsonDeserializer</code> throws <code>SerializationException</code> inside <code>poll()</code> before your listener or <code>DefaultErrorHandler</code> runs—trapping the partition in an infinite crash loop! Always wrap with <strong><code>ErrorHandlingDeserializer</code></strong> so deserialization errors become record headers routed cleanly to <code>DefaultErrorHandler</code> &rarr; DLT!</li>
+        <li><strong>Blocking <code>DefaultErrorHandler</code> + <code>DeadLetterPublishingRecoverer</code>:</strong> Retries in-place (blocking that partition's consumer thread) with exponential backoff, then routes exhausted messages to <code>&lt;topic&gt;.DLT</code>. Best when <strong>strict key ordering</strong> cannot tolerate out-of-order retries.</li>
+        <li><strong>Non-Blocking <code>@RetryableTopic</code>:</strong> Automatically creates chained topics (<code>kyc.events-retry-0</code>, <code>kyc.events-retry-1</code> &rarr; <code>kyc.events-dlt</code>). A failing <code>driver_id</code> moves to retry topics asynchronously so healthy drivers in the same partition never stall behind it! <em>Trade-off:</em> sacrifices strict cross-retry chronological ordering for that failing key.</li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">YAML — Bulletproof Spring Kafka Producer &amp; Consumer Config</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">spring</span>:
+  <span class="kw">kafka</span>:
+    <span class="kw">producer</span>:
+      <span class="kw">acks</span>: <span class="str">all</span>
+      <span class="kw">retries</span>: <span class="num">2147483647</span>
+      <span class="kw">properties</span>:
+        <span class="kw">enable.idempotence</span>: <span class="kw">true</span>
+        <span class="kw">max.in.flight.requests.per.connection</span>: <span class="num">5</span>
+        <span class="kw">compression.type</span>: <span class="str">lz4</span>
+    <span class="kw">consumer</span>:
+      <span class="kw">enable-auto-commit</span>: <span class="kw">false</span>
+      <span class="kw">auto-offset-reset</span>: <span class="str">earliest</span>
+      <span class="kw">isolation-level</span>: <span class="str">read_committed</span>
+      <span class="kw">max-poll-records</span>: <span class="num">50</span>
+      <span class="kw">key-deserializer</span>: <span class="type">org.springframework.kafka.support.serializer.ErrorHandlingDeserializer</span>
+      <span class="kw">value-deserializer</span>: <span class="type">org.springframework.kafka.support.serializer.ErrorHandlingDeserializer</span>
+      <span class="kw">properties</span>:
+        <span class="kw">spring.deserializer.key.delegate.class</span>: <span class="type">org.apache.kafka.common.serialization.StringDeserializer</span>
+        <span class="kw">spring.deserializer.value.delegate.class</span>: <span class="type">org.springframework.kafka.support.serializer.JsonDeserializer</span>
+        <span class="kw">partition.assignment.strategy</span>: <span class="type">org.apache.kafka.clients.consumer.CooperativeStickyAssignor</span>
+        <span class="kw">max.poll.interval.ms</span>: <span class="num">300000</span>
+    <span class="kw">listener</span>:
+      <span class="kw">ack-mode</span>: <span class="str">MANUAL_IMMEDIATE</span>
+      <span class="kw">concurrency</span>: <span class="num">4</span></pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Non-Blocking @RetryableTopic + Idempotent Consumer Deduplication</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">@Component</span>
+<span class="kw">public class</span> <span class="type">KycVerificationConsumer</span> {
+
+    <span class="kw">private final</span> <span class="type">ProcessedEventRepository</span> dedupRepo;
+    <span class="kw">private final</span> <span class="type">KycWorkflowService</span> kycService;
+
+    <span class="kw">@RetryableTopic</span>(
+        attempts = <span class="str">"4"</span>,
+        backoff = <span class="kw">@Backoff</span>(delay = <span class="num">2000</span>, multiplier = <span class="num">3.0</span>, maxDelay = <span class="num">30000</span>),
+        autoCreateTopics = <span class="str">"false"</span>, <span class="comment">// Provision retry-0/1/2 &amp; -dlt via Terraform/Helm in prod!</span>
+        dltStrategy = <span class="type">DltStrategy</span>.FAIL_ON_ERROR,
+        exclude = {<span class="type">IllegalArgumentException</span>.<span class="kw">class</span>, <span class="type">DeserializationException</span>.<span class="kw">class</span>}
+    )
+    <span class="kw">@KafkaListener</span>(topics = <span class="str">"kyc.verification.requested"</span>, groupId = <span class="str">"kyc-orchestrator"</span>)
+    <span class="kw">@Transactional</span>
+    <span class="kw">public void</span> <span class="fn">onKycEvent</span>(<span class="type">KycEvent</span> event, <span class="type">Acknowledgment</span> ack) {
+        <span class="comment">// Atomic DB insert on PK(event_id): deduplicates Kafka at-least-once &amp; producer restarts!</span>
+        <span class="kw">int</span> inserted = dedupRepo.<span class="fn">insertIfAbsent</span>(event.<span class="fn">eventId</span>(), <span class="str">"kyc-orchestrator"</span>);
+        <span class="kw">if</span> (inserted == <span class="num">0</span>) {
+            ack.<span class="fn">acknowledge</span>();
+            <span class="kw">return</span>;
+        }
+        kycService.<span class="fn">runVendorChecks</span>(event);
+        ack.<span class="fn">acknowledge</span>();
+    }
+
+    <span class="kw">@DltHandler</span>
+    <span class="kw">public void</span> <span class="fn">handleDeadLetter</span>(<span class="type">KycEvent</span> payload, <span class="kw">@Header</span>(<span class="type">KafkaHeaders</span>.RECEIVED_TOPIC) <span class="type">String</span> topic,
+                                 <span class="kw">@Header</span>(<span class="type">KafkaHeaders</span>.EXCEPTION_MESSAGE) <span class="type">String</span> error) {
+        alertOpsAndPersistFailedDlt(payload, topic, error);
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 5: Worst-Case Interview Questions -->
+    <section class="content-section">
+      <h2>🎯 5. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: We configured <code>acks=all</code> and <code>enable.idempotence=true</code>. Can we still lose data or receive duplicates?</div>
+          <div class="answer">
+            <strong>YES to both!</strong><br>
+            <strong>Data loss:</strong> If the topic's <code>min.insync.replicas=1</code> (the default!), and 2 followers fall behind ISR, <code>acks=all</code> only writes to the 1 Leader—crash that Leader and committed messages vanish! You MUST pair <code>acks=all</code> with <code>min.insync.replicas=2</code> (and <code>replication.factor=3</code>, <code>unclean.leader.election.enable=false</code>).<br>
+            <strong>Duplicates:</strong> Producer idempotence uses a session-scoped PID—if the producer pod restarts mid-retry or an upstream service retries an API call, a brand-new PID publishes a duplicate. Consumers MUST still enforce idempotency via DB unique constraints or Redis deduplication.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: Grafana shows consumer lag climbing on Partition 3 only, while Partitions 0, 1, and 2 have zero lag and 9 other pods sit idle. Why, and how do you fix it?</div>
+          <div class="answer">
+            <strong>Hot-Partition Skew!</strong> A single high-volume partition key (like one mega-merchant or a null/constant key) hashes repeatedly to Partition 3 via <code>murmur2</code>, bottlenecking a single consumer thread while peer pods starve. Fix: choose a higher-cardinality partition key (e.g., <code>payment_id</code> instead of <code>merchant_id</code>), or shard hot tenants with bounded key salting (<code>merchantId + "#" + (seq % 8)</code>) if strict global single-key ordering isn't mandatory.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: Why can't Kafka Exactly-Once Semantics (<code>transactional.id</code> + <code>read_committed</code>) prevent duplicate writes into PostgreSQL/MySQL?</div>
+          <div class="answer">
+            Kafka Transactions coordinate atomic commits strictly across <strong>Kafka internal topics</strong> (<code>__transaction_state</code>, output topic, and <code>__consumer_offsets</code>). PostgreSQL/MySQL do not participate in Kafka's two-phase transaction coordinator! If your consumer commits to MySQL and crashes 5ms before committing its Kafka offset, on restart it re-reads and re-processes the same Kafka message. Solve this via an <strong>Idempotent Consumer</strong> (unique <code>processed_events</code> table inside the exact same MySQL <code>@Transactional</code> unit of work).
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: A downstream API call inside <code>@KafkaListener</code> occasionally takes 6 minutes, triggering constant consumer group rebalances and duplicate messages. What is happening?</div>
+          <div class="answer">
+            The consumer violated <code>max.poll.interval.ms</code> (default 5 minutes)! Even though the background heartbeat thread keeps pinging the coordinator, Kafka assumes a consumer that doesn't call <code>poll()</code> within <code>max.poll.interval.ms</code> is livelocked, kicks it out, triggers a rebalance, and throws <code>CommitFailedException</code> when the slow pod finishes. Fix: lower <code>max.poll.records</code> (e.g., 50 &rarr; 10), enforce strict HTTP client timeouts (&lt;5s), move long retries off the partition thread with <code>@RetryableTopic</code>, and enable <code>CooperativeStickyAssignor</code>.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Apache Kafka Mastery</h3>
+      <ul>
+        <li><strong>Throughput Engine:</strong> Append-only sequential Commit Log + Linux OS PageCache + Zero-Copy <code>sendfile</code> + KRaft Raft metadata quorum.</li>
+        <li><strong>Durability Triad:</strong> <code>replication.factor=3</code> + <code>min.insync.replicas=2</code> + producer <code>acks=all</code> + <code>enable.idempotence=true</code> + <code>unclean.leader.election.enable=false</code>.</li>
+        <li><strong>Zero-Stall Rebalancing:</strong> Use <code>CooperativeStickyAssignor</code>, size <code>concurrency &le; partitions</code>, and keep batch processing well under <code>max.poll.interval.ms</code>.</li>
+        <li><strong>Resilient Consumption:</strong> Wrap deserializers in <code>ErrorHandlingDeserializer</code>, pair At-Least-Once consumption with DB-backed Idempotent Consumers, and pick <code>DefaultErrorHandler</code> (strict order) vs <code>@RetryableTopic</code> (non-blocking throughput).</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="microservices-resilience.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">14 · Microservices, CAP/PACELC &amp; Resilience4j</span>
+      </a>
+      <a href="redis-caching-locks.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">16 · Redis Internals, Locks &amp; Rate Limiters</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 15 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

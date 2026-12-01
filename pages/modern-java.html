@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Java 8–21/25 Features, Records &amp; Streams API Coding — JavaHub</title>
+  <script>try{if(localStorage.getItem('jsb-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#010102">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JavaHub">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <a href="../index.html" class="nav-logo">
+        <span class="logo-icon">JSB</span>
+        <span>JavaHub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="../index.html#core-java" class="active">Core Java</a></li>
+        <li><a href="../index.html#spring">Spring</a></li>
+        <li><a href="../index.html#data">Data &amp; DB</a></li>
+        <li><a href="../index.html#distributed">Distributed</a></li>
+        <li><a href="../index.html#coding">Coding</a></li>
+        <li><a href="../index.html#hld">HLD &amp; Resume</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle Light / Dark Mode">
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span class="theme-toggle-label">Light</span>
+        </button>
+        <button type="button" class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Detail Page Content -->
+  <main class="detail-page">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="separator">›</span>
+      <a href="../index.html#core-java">Core Java &amp; JVM</a>
+      <span class="separator">›</span>
+      <span class="current">03 · Modern Java (8–25), Records &amp; Streams API</span>
+    </nav>
+
+    <!-- Detail Hero -->
+    <header class="detail-hero">
+      <span class="category-badge">Track 01 · Core Java &amp; JVM</span>
+      <h1>Java 8–21/25 Features, Records &amp; Streams API Coding</h1>
+      <p class="subtitle">
+        Modern backend roles test whether you write clean <strong>Java 17/21/25</strong> domain models using <strong>Records</strong>, <strong>Sealed hierarchies</strong>, and <strong>Exhaustive Pattern Matching</strong>—while avoiding <strong>JPA Record anti-patterns</strong>, <code>Optional.orElse()</code> traps, <code>ForkJoinPool.commonPool()</code> starvation, and acing all <strong>10 SDE-2 Streams coding problems</strong> live.
+      </p>
+      <div class="lecture-audio-actions" data-lecture-actions="modern-java">
+        <button type="button" class="listen-btn" data-lecture-listen="modern-java">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span>▶ Listen · 9m</span>
+        </button>
+        <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="modern-java" title="Restart audio from beginning" style="display:none">↻ Restart</button>
+        <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="modern-java">📥 Save Offline</button>
+        <button type="button" class="secondary-audio-btn complete-lecture-btn" data-lecture-complete="modern-java">○ Mark Completed</button>
+      </div>
+    </header>
+
+    <!-- Section 1: Modern Java Constructs -->
+    <section class="content-section">
+      <h2>✨ 1. Java 17 / 21 / 25 Modern Constructs (Records, Sealed Types &amp; Pattern Matching)</h2>
+      <ul>
+        <li><strong><code>record</code> (Java 16+):</strong> Final, shallowly immutable transparent data carrier generating <code>private final</code> fields, a canonical constructor, component accessors (<code>tx.amount()</code>, not <code>getAmount()</code>), and value-based <code>equals</code>/<code>hashCode</code>/<code>toString</code>. Use a <strong>compact constructor</strong> to validate or defensively copy mutable components (<code>List.copyOf(items)</code>) without repeating field assignments!</li>
+        <li><strong>Record vs JPA <code>@Entity</code> Anti-Pattern:</strong> Never mark a Java <code>record</code> as a JPA <code>@Entity</code>! Hibernate requires a non-final class with a no-arg constructor for runtime proxy generation and mutable fields for dirty checking (and entity <code>equals()</code> shouldn't hash transient generated IDs). Instead, use <code>record</code> for <strong>API DTOs</strong>, <strong>Spring Data JPA Interface/DTO Projections</strong>, <strong>Kafka events</strong>, and <strong><code>@ConfigurationProperties</code></strong>. Jackson 2.12+ / Spring Boot 3+ natively deserialize records cleanly.</li>
+        <li><strong><code>sealed</code> Classes &amp; Interfaces (Java 17+):</strong> Restrict inheritance with <code>permits</code>. Every direct subtype must explicitly declare <code>final</code>, <code>sealed</code>, or <code>non-sealed</code>, turning your domain state machine into a closed algebraic data type.</li>
+        <li><strong><code>switch</code> Pattern Matching, Record Patterns &amp; Exhaustiveness (Java 21–25):</strong> Combine <code>sealed</code> types with <code>switch</code> expression pattern matching and record deconstruction (<code>case Approved(var id, var amt) when amt.signum() &gt; 0 -&gt; ...</code>). Because the hierarchy is sealed, the compiler enforces <strong>exhaustiveness</strong> without a catch-all <code>default</code> branch—if a teammate adds a new <code>permits</code> subtype later, the build fails loudly until handled! Java 22+ also finalized unnamed patterns/variables (<code>_</code>) for unused fields, and Java 25 (JEP 507 preview, following Java 23/24 previews) extends pattern matching to primitive types.</li>
+        <li><strong>Text Blocks (Java 15+):</strong> Multi-line string literals (<code>""" ... """</code>) automatically strip incidental leading whitespace based on the closing triple-quote column—ideal for native SQL queries, JSON test fixtures, and email templates with <code>.formatted(...)</code>.</li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 21+ — Compact Record Constructor, Sealed Hierarchy &amp; Exhaustive Switch</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.math.<span class="type">BigDecimal</span>;
+<span class="kw">import</span> java.util.<span class="type">List</span>;
+
+<span class="kw">public sealed interface</span> <span class="type">PaymentOutcome</span>
+        <span class="kw">permits</span> <span class="type">PaymentOutcome.Approved</span>, <span class="type">PaymentOutcome.Declined</span>, <span class="type">PaymentOutcome.Review</span> {
+
+    <span class="kw">record</span> <span class="type">Approved</span>(<span class="type">String</span> txId, <span class="type">BigDecimal</span> amount, <span class="type">List</span>&lt;<span class="type">String</span>&gt; tags) <span class="kw">implements</span> <span class="type">PaymentOutcome</span> {
+        <span class="comment">// Compact constructor: validate &amp; defensively copy for true immutability</span>
+        <span class="kw">public</span> <span class="fn">Approved</span> {
+            <span class="kw">if</span> (amount == <span class="kw">null</span> || amount.<span class="fn">signum</span>() &lt;= <span class="num">0</span>) {
+                <span class="kw">throw new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Amount must be positive"</span>);
+            }
+            tags = <span class="type">List</span>.<span class="fn">copyOf</span>(tags);
+        }
+    }
+    <span class="kw">record</span> <span class="type">Declined</span>(<span class="type">String</span> reasonCode, <span class="type">boolean</span> retryable) <span class="kw">implements</span> <span class="type">PaymentOutcome</span> {}
+    <span class="kw">record</span> <span class="type">Review</span>(<span class="type">String</span> riskQueue) <span class="kw">implements</span> <span class="type">PaymentOutcome</span> {}
+
+    <span class="kw">static</span> <span class="type">String</span> <span class="fn">route</span>(<span class="type">PaymentOutcome</span> outcome) {
+        <span class="kw">return switch</span> (outcome) {
+            <span class="kw">case</span> <span class="type">Approved</span>(<span class="kw">var</span> id, <span class="kw">var</span> amt, _) <span class="kw">when</span> amt.<span class="fn">compareTo</span>(<span class="kw">new</span> <span class="type">BigDecimal</span>(<span class="str">"10000"</span>)) &gt; <span class="num">0</span> -&gt;
+                <span class="str">"SETTLE_VIP:"</span> + id;
+            <span class="kw">case</span> <span class="type">Approved</span>(<span class="kw">var</span> id, _, _) -&gt; <span class="str">"SETTLE:"</span> + id;
+            <span class="kw">case</span> <span class="type">Declined</span>(<span class="kw">var</span> code, <span class="kw">true</span>) -&gt; <span class="str">"RETRY:"</span> + code;
+            <span class="kw">case</span> <span class="type">Declined</span>(<span class="kw">var</span> code, <span class="kw">false</span>) -&gt; <span class="str">"FAIL:"</span> + code;
+            <span class="kw">case</span> <span class="type">Review</span>(<span class="kw">var</span> q) -&gt; <span class="str">"MANUAL_QUEUE:"</span> + q;
+            <span class="comment">// No default needed — compiler proves exhaustiveness across sealed permits!</span>
+        };
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 2: Optional & Comparison Table -->
+    <section class="content-section">
+      <h2>🎯 2. <code>Optional</code> Best Practices vs Anti-Patterns</h2>
+      <ul>
+        <li><strong>Intended Purpose:</strong> Use <code>Optional&lt;T&gt;</code> strictly as a <strong>method return type</strong> to force callers to handle absence explicitly.</li>
+        <li><strong>Anti-Patterns to Avoid:</strong> Never put <code>Optional</code> fields in DTOs or JPA entities (<code>Optional</code> does not implement <code>Serializable</code> and breaks Jackson/Hibernate conventions), never accept <code>Optional</code> as a method parameter (use overloaded methods or <code>@Nullable</code>), never call <code>.get()</code> without checking <code>.isPresent()</code> (prefer <code>.orElseThrow()</code>), and never wrap empty lists in <code>Optional&lt;List&lt;T&gt;&gt;</code>—just return <code>List.of()</code>.</li>
+        <li><strong>The <code>orElse()</code> Eager Evaluation Trap:</strong> <code>opt.orElse(createFallback())</code> <strong>always executes <code>createFallback()</code></strong>—even when <code>opt</code> already holds a value! If <code>createFallback()</code> queries a database or makes an HTTP call, you burn I/O on every cache hit. Use lazy <code>opt.orElseGet(() -&gt; createFallback())</code> for any non-constant default!</li>
+      </ul>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Construct / API</th>
+            <th>Recommended Pattern</th>
+            <th>Common SDE-2 Trap</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>record</code></strong></td>
+            <td>REST DTOs, Kafka events, JPA DTO projections, <code>@ConfigurationProperties</code></td>
+            <td>Using as JPA <code>@Entity</code> (final class, no mutable fields/proxies)</td>
+          </tr>
+          <tr>
+            <td><strong><code>Optional.orElse</code> vs <code>orElseGet</code></strong></td>
+            <td><code>orElse(CONSTANT)</code>; <code>orElseGet(() -&gt; dbCall())</code></td>
+            <td><code>orElse(dbCall())</code> runs the DB call even when value is present!</td>
+          </tr>
+          <tr>
+            <td><strong><code>stream.toList()</code> vs <code>Collectors.toList()</code></strong></td>
+            <td><code>stream.toList()</code> (Java 16+, compact unmodifiable list, allows nulls)</td>
+            <td>Mutating result of <code>stream.toList()</code> throws <code>UnsupportedOperationException</code></td>
+          </tr>
+          <tr>
+            <td><strong><code>switch</code> on <code>sealed</code></strong></td>
+            <td>Omit <code>default</code> so compiler flags missing new cases at compile time</td>
+            <td>Adding catch-all <code>default -&gt;</code> silently swallows new domain subtypes</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 3: Stream API Internals -->
+    <section class="content-section">
+      <h2>🌊 3. Stream API Internals, <code>Spliterator</code> &amp; <code>ForkJoinPool</code> Starvation</h2>
+      <p>
+        A Java Stream is not a data structure—it is a <strong>lazy execution pipeline</strong> built from linked <code>AbstractPipeline</code> stages wrapping a <code>Spliterator</code>. Intermediate methods do zero data processing until a terminal operation triggers evaluation.
+      </p>
+
+      <div class="diagram-box">
+        <div class="diagram-svg-wrap">
+          <svg viewBox="0 0 760 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="740" height="300" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">STREAM LAZY PIPELINE &amp; FORKJOINPOOL.COMMONPOOL() STARVATION TRAP</text>
+
+            <!-- Pipeline Flow -->
+            <rect x="26" y="54" width="142" height="62" rx="6" fill="var(--surface)" stroke="var(--action)" stroke-width="1.5"/>
+            <text x="97" y="77" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">Spliterator</text>
+            <text x="97" y="95" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">tryAdvance() / trySplit()</text>
+            <text x="97" y="108" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9">SIZED · SUBSIZED</text>
+
+            <line x1="168" y1="85" x2="196" y2="85" stroke="var(--ink-secondary)" stroke-width="1.6"/>
+            <polygon points="196,81 204,85 196,89" fill="var(--ink-secondary)"/>
+
+            <rect x="204" y="54" width="164" height="62" rx="6" fill="var(--surface)" stroke="var(--success-border)" stroke-width="1.5"/>
+            <text x="286" y="77" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">Stateless Ops</text>
+            <text x="286" y="95" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">filter · map · flatMap</text>
+            <text x="286" y="108" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">Fused loop fusion (0 buffers)</text>
+
+            <line x1="368" y1="85" x2="396" y2="85" stroke="var(--ink-secondary)" stroke-width="1.6"/>
+            <polygon points="396,81 404,85 396,89" fill="var(--ink-secondary)"/>
+
+            <rect x="404" y="54" width="164" height="62" rx="6" fill="var(--surface)" stroke="var(--distributed)" stroke-width="1.5"/>
+            <text x="486" y="77" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">Stateful Ops</text>
+            <text x="486" y="95" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">sorted · distinct · limit</text>
+            <text x="486" y="108" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">Buffers elements (barrier)</text>
+
+            <line x1="568" y1="85" x2="596" y2="85" stroke="var(--ink-secondary)" stroke-width="1.6"/>
+            <polygon points="596,81 604,85 596,89" fill="var(--ink-secondary)"/>
+
+            <rect x="604" y="54" width="130" height="62" rx="6" fill="var(--action-tint)" stroke="var(--action)" stroke-width="1.5"/>
+            <text x="669" y="77" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">Terminal Op</text>
+            <text x="669" y="95" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">collect · findFirst</text>
+            <text x="669" y="108" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">Pulls Sink chain</text>
+
+            <!-- Starvation Trap Panel -->
+            <rect x="26" y="142" width="352" height="150" rx="8" fill="rgba(251,113,133,0.08)" stroke="var(--hld)" stroke-width="1.5"/>
+            <text x="202" y="164" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">TRAP: .parallelStream() + Blocking HTTP/DB I/O</text>
+            <text x="202" y="186" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="10.5">Shares JVM-wide ForkJoinPool.commonPool() (CPU - 1 threads)</text>
+            <rect x="46" y="200" width="312" height="36" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="202" y="222" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">7 slow DB calls freeze ALL CompletableFuture &amp; streams!</text>
+            <text x="202" y="266" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">Also poor splitting on LinkedList / Stream.iterate</text>
+
+            <!-- Safe Alternative Panel -->
+            <rect x="394" y="142" width="340" height="150" rx="8" fill="var(--success-tint)" stroke="var(--success-border)" stroke-width="1.5"/>
+            <text x="564" y="164" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">FIX: Virtual Threads / Dedicated Bounded Pool</text>
+            <text x="564" y="186" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="10.5">Isolate I/O from commonPool(); reserve parallelStream for CPU</text>
+            <rect x="414" y="200" width="300" height="36" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="564" y="222" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">Executors.newVirtualThreadPerTaskExecutor() / Executor</text>
+            <text x="564" y="266" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">parallelStream() only for CPU math on &gt;10k array elements</text>
+          </svg>
+        </div>
+        <div class="diagram-label">Figure 1: Stream loop-fused pipeline stages, Spliterator work splitting, and why blocking I/O inside parallelStream() starves the JVM.</div>
+      </div>
+
+      <ul>
+        <li><strong>Stateless vs Stateful Intermediate Operations:</strong> Stateless ops (<code>filter</code>, <code>map</code>, <code>flatMap</code>, <code>peek</code>) fuse into a single loop pass—if <code>findFirst()</code> matches on item 3 out of 1 million, items 4..1M are never touched! Stateful ops (<code>sorted</code>, <code>distinct</code>, <code>limit</code>, <code>skip</code>) track state across items: <code>sorted()</code> acts as a full barrier requiring all upstream items before emitting the first result.</li>
+        <li><strong><code>Spliterator</code> Splitting Quality:</strong> <code>ArrayList</code> and <code>IntStream.range</code> are <code>SIZED</code> and <code>SUBSIZED</code>—<code>trySplit()</code> bisects them in O(1). <code>LinkedList</code> or <code>BufferedReader.lines()</code> splits unevenly in O(n), making <code>parallelStream()</code> slower than sequential!</li>
+        <li><strong><code>ForkJoinPool.commonPool()</code> Starvation Trap:</strong> By default, every <code>.parallelStream()</code> and every un-configured <code>CompletableFuture.supplyAsync()</code> shares one JVM-wide pool of <code>cores - 1</code> worker threads. Running blocking REST or JDBC calls inside <code>.parallelStream()</code> saturates all common-pool threads across unrelated endpoints in your Spring Boot app! Use Java 21+ Virtual Threads or a dedicated bounded <code>ExecutorService</code> for I/O.</li>
+      </ul>
+    </section>
+
+    <!-- Section 4: 10 SDE-2 Tricky Stream Coding Problems -->
+    <section class="content-section">
+      <h2>💻 4. 10 High-Frequency SDE-2 Tricky Stream Coding Problems</h2>
+      <p>
+        Memorize the exact collector combinations below—interviewers frequently ask these on CoderPad/HackerRank with follow-ups on duplicate keys, tie-breaking, and preserving sort order in a <code>LinkedHashMap</code>.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 17/21 — Domain Model &amp; Problems 1–5 (Grouping, Sorting, Partitioning, FlatMap)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.*;
+<span class="kw">import</span> java.util.function.<span class="type">BinaryOperator</span>;
+<span class="kw">import</span> java.util.function.<span class="type">Function</span>;
+<span class="kw">import</span> java.util.stream.<span class="type">Collectors</span>;
+
+<span class="kw">public class</span> <span class="type">StreamCodingSuite</span> {
+    <span class="kw">record</span> <span class="type">Employee</span>(<span class="type">int</span> id, <span class="type">String</span> name, <span class="type">String</span> dept, <span class="type">double</span> salary, <span class="type">boolean</span> active, <span class="type">List</span>&lt;<span class="type">String</span>&gt; skills) {}
+
+    <span class="kw">public static void</span> <span class="fn">problems1To5</span>(<span class="type">List</span>&lt;<span class="type">Employee</span>&gt; emps) {
+        <span class="comment">// 1. Highest-paid employee per department (unwrapped from Optional via collectingAndThen)</span>
+        <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">Employee</span>&gt; highestPerDept = emps.<span class="fn">stream</span>()
+            .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">groupingBy</span>(
+                <span class="type">Employee</span>::dept,
+                <span class="type">Collectors</span>.<span class="fn">collectingAndThen</span>(
+                    <span class="type">Collectors</span>.<span class="fn">maxBy</span>(<span class="type">Comparator</span>.<span class="fn">comparingDouble</span>(<span class="type">Employee</span>::salary)),
+                    <span class="type">Optional</span>::orElseThrow
+                )
+            ));
+
+        <span class="comment">// 2. Sorted average salary per department into LinkedHashMap (descending)</span>
+        <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">Double</span>&gt; sortedAvgSalaryByDept = emps.<span class="fn">stream</span>()
+            .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">groupingBy</span>(<span class="type">Employee</span>::dept, <span class="type">Collectors</span>.<span class="fn">averagingDouble</span>(<span class="type">Employee</span>::salary)))
+            .<span class="fn">entrySet</span>().<span class="fn">stream</span>()
+            .<span class="fn">sorted</span>(<span class="type">Map.Entry</span>.&lt;<span class="type">String</span>, <span class="type">Double</span>&gt;<span class="fn">comparingByValue</span>().<span class="fn">reversed</span>())
+            .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">toMap</span>(
+                <span class="type">Map.Entry</span>::getKey,
+                <span class="type">Map.Entry</span>::getValue,
+                (a, b) -&gt; a,
+                <span class="type">LinkedHashMap</span>::<span class="kw">new</span>
+            ));
+
+        <span class="comment">// 3. Second highest DISTINCT salary</span>
+        <span class="type">Optional</span>&lt;<span class="type">Double</span>&gt; secondHighest = emps.<span class="fn">stream</span>()
+            .<span class="fn">map</span>(<span class="type">Employee</span>::salary)
+            .<span class="fn">distinct</span>()
+            .<span class="fn">sorted</span>(<span class="type">Comparator</span>.<span class="fn">reverseOrder</span>())
+            .<span class="fn">skip</span>(<span class="num">1</span>)
+            .<span class="fn">findFirst</span>();
+
+        <span class="comment">// 4. partitioningBy active status with downstream mapping to uppercased name Set</span>
+        <span class="type">Map</span>&lt;<span class="type">Boolean</span>, <span class="type">Set</span>&lt;<span class="type">String</span>&gt;&gt; activeNames = emps.<span class="fn">stream</span>()
+            .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">partitioningBy</span>(
+                <span class="type">Employee</span>::active,
+                <span class="type">Collectors</span>.<span class="fn">mapping</span>(e -&gt; e.<span class="fn">name</span>().<span class="fn">toUpperCase</span>(), <span class="type">Collectors</span>.<span class="fn">toSet</span>())
+            ));
+
+        <span class="comment">// 5. Nested flatMap: unique sorted skills across active employees</span>
+        <span class="type">List</span>&lt;<span class="type">String</span>&gt; uniqueSkills = emps.<span class="fn">stream</span>()
+            .<span class="fn">filter</span>(<span class="type">Employee</span>::active)
+            .<span class="fn">flatMap</span>(e -&gt; e.<span class="fn">skills</span>().<span class="fn">stream</span>())
+            .<span class="fn">distinct</span>()
+            .<span class="fn">sorted</span>()
+            .<span class="fn">toList</span>();
+    }
+}</pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java 17/21 — Problems 6–10 (Top-K, Joining, toMap Trap, First Non-Repeating, Frequency Map)</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">import</span> java.util.*;
+<span class="kw">import</span> java.util.function.<span class="type">Function</span>;
+<span class="kw">import</span> java.util.stream.<span class="type">Collectors</span>;
+
+<span class="kw">public class</span> <span class="type">StreamCodingPart2</span> {
+    <span class="kw">public static void</span> <span class="fn">problems6To10</span>(<span class="type">List</span>&lt;<span class="type">StreamCodingSuite.Employee</span>&gt; emps, <span class="type">String</span> input, <span class="type">List</span>&lt;<span class="type">String</span>&gt; words) {
+        <span class="comment">// 6. Top 2 highest-paid employees per department</span>
+        <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">List</span>&lt;<span class="type">StreamCodingSuite.Employee</span>&gt;&gt; top2PerDept = emps.<span class="fn">stream</span>()
+            .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">groupingBy</span>(
+                <span class="type">StreamCodingSuite.Employee</span>::dept,
+                <span class="type">Collectors</span>.<span class="fn">collectingAndThen</span>(
+                    <span class="type">Collectors</span>.<span class="fn">toList</span>(),
+                    list -&gt; list.<span class="fn">stream</span>()
+                        .<span class="fn">sorted</span>(<span class="type">Comparator</span>.<span class="fn">comparingDouble</span>(<span class="type">StreamCodingSuite.Employee</span>::salary).<span class="fn">reversed</span>())
+                        .<span class="fn">limit</span>(<span class="num">2</span>)
+                        .<span class="fn">toList</span>()
+                )
+            ));
+
+        <span class="comment">// 7. Joining employee names with delimiter, prefix, suffix</span>
+        <span class="type">String</span> joinedNames = emps.<span class="fn">stream</span>()
+            .<span class="fn">map</span>(<span class="type">StreamCodingSuite.Employee</span>::name)
+            .<span class="fn">sorted</span>()
+            .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">joining</span>(<span class="str">", "</span>, <span class="str">"["</span>, <span class="str">"]"</span>));
+
+        <span class="comment">// 8. Collectors.toMap duplicate key trap — ALWAYS pass merge function on non-unique keys!</span>
+        <span class="comment">// Without (existing, incoming) -&gt; ..., duplicate dept throws IllegalStateException: Duplicate key!</span>
+        <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">StreamCodingSuite.Employee</span>&gt; bestByDeptSafe = emps.<span class="fn">stream</span>()
+            .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">toMap</span>(
+                <span class="type">StreamCodingSuite.Employee</span>::dept,
+                <span class="type">Function</span>.<span class="fn">identity</span>(),
+                (e1, e2) -&gt; e1.<span class="fn">salary</span>() &gt;= e2.<span class="fn">salary</span>() ? e1 : e2,
+                <span class="type">LinkedHashMap</span>::<span class="kw">new</span>
+            ));
+
+        <span class="comment">// 9. First non-repeating character in a String (preserving insertion order with LinkedHashMap)</span>
+        <span class="type">Optional</span>&lt;<span class="type">Character</span>&gt; firstUnique = input.<span class="fn">chars</span>()
+            .<span class="fn">mapToObj</span>(c -&gt; (<span class="type">char</span>) c)
+            .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">groupingBy</span>(<span class="type">Function</span>.<span class="fn">identity</span>(), <span class="type">LinkedHashMap</span>::<span class="kw">new</span>, <span class="type">Collectors</span>.<span class="fn">counting</span>()))
+            .<span class="fn">entrySet</span>().<span class="fn">stream</span>()
+            .<span class="fn">filter</span>(e -&gt; e.<span class="fn">getValue</span>() == <span class="num">1L</span>)
+            .<span class="fn">map</span>(<span class="type">Map.Entry</span>::getKey)
+            .<span class="fn">findFirst</span>();
+
+        <span class="comment">// 10. Frequency map (word -&gt; count), plus sorted descending entry list</span>
+        <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">Long</span>&gt; freqMap = words.<span class="fn">stream</span>()
+            .<span class="fn">collect</span>(<span class="type">Collectors</span>.<span class="fn">groupingBy</span>(<span class="type">Function</span>.<span class="fn">identity</span>(), <span class="type">Collectors</span>.<span class="fn">counting</span>()));
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Section 5: Exception Handling & Try-With-Resources -->
+    <section class="content-section">
+      <h2>🛡️ 5. Exception Best Practices &amp; Suppressed Exceptions</h2>
+      <p>
+        In legacy <code>try-finally</code> blocks, if the <code>try</code> block threw a <code>SQLException</code> and the <code>finally { conn.close(); }</code> block also threw an <code>IOException</code>, the <code>IOException</code> <strong>completely overwrote and hid</strong> the real <code>SQLException</code>!
+      </p>
+      <p>
+        <strong><code>try-with-resources</code> (<code>AutoCloseable</code>):</strong> Closes resources in <strong>reverse declaration order</strong> and flips that behavior—the primary exception from the <code>try</code> block is thrown, while any exception thrown inside <code>close()</code> is attached cleanly via <code>addSuppressed()</code> and inspectable with <code>ex.getSuppressed()</code>.
+      </p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Java — Try-With-Resources Suppressed Exception Preservation</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><span class="kw">class</span> <span class="type">FaultyResource</span> <span class="kw">implements</span> <span class="type">AutoCloseable</span> {
+    <span class="kw">void</span> <span class="fn">work</span>() { <span class="kw">throw new</span> <span class="type">IllegalStateException</span>(<span class="str">"Primary business/DB failure"</span>); }
+    @<span class="type">Override</span>
+    <span class="kw">public void</span> <span class="fn">close</span>() { <span class="kw">throw new</span> <span class="type">RuntimeException</span>(<span class="str">"Secondary close() failure"</span>); }
+}
+
+<span class="kw">public class</span> <span class="type">SuppressedDemo</span> {
+    <span class="kw">public static void</span> <span class="fn">main</span>(<span class="type">String</span>[] args) {
+        <span class="kw">try</span> (<span class="type">var</span> res = <span class="kw">new</span> <span class="type">FaultyResource</span>()) {
+            res.<span class="fn">work</span>();
+        } <span class="kw">catch</span> (<span class="type">Exception</span> primary) {
+            <span class="type">System</span>.out.<span class="fn">println</span>(<span class="str">"Primary: "</span> + primary.<span class="fn">getMessage</span>());
+            <span class="kw">for</span> (<span class="type">Throwable</span> sup : primary.<span class="fn">getSuppressed</span>()) {
+                <span class="type">System</span>.out.<span class="fn">println</span>(<span class="str">"Suppressed: "</span> + sup.<span class="fn">getMessage</span>());
+            }
+        }
+    }
+}</pre>
+      </div>
+
+      <div class="info-box tip">
+        <div class="box-title">💡 Production Exception Rules for Spring Boot Services</div>
+        <p>
+          Model domain failures (<code>InsufficientFundsException</code>, <code>KycRejectedException</code>) as focused <strong>unchecked</strong> exceptions mapped centrally in <code>@RestControllerAdvice</code> to RFC 9457 <code>ProblemDetail</code>. Never log-and-rethrow at every layer (creates duplicate stacktraces in Datadog/New Relic), and never catch <code>Throwable</code> or swallow <code>InterruptedException</code> (always restore interrupt status via <code>Thread.currentThread().interrupt()</code>!).
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 6: Interview Flashcards -->
+    <section class="content-section">
+      <h2>🎯 6. Worst-Case Interview Questions (Click to Reveal)</h2>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q1: Why should you never make a Java <code>record</code> a JPA <code>@Entity</code>, yet use it heavily for Spring Data JPA projections?</div>
+          <div class="answer">
+            Hibernate requires entities to be non-final (to generate lazy subclass proxies), have a no-arg constructor, and keep mutable fields for dirty checking and lifecycle transitions (<code>transient</code> &rarr; <code>managed</code> &rarr; <code>detached</code>). Java <code>record</code>s are implicitly <code>final</code> with all-final fields and canonical-only constructors. For <strong>read-only DTO projections</strong> (<code>SELECT new com.app.UserSummary(...)</code>), however, records bypass Hibernate's dirty-checking overhead completely and slash heap usage!
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q2: What happens if you call <code>Collectors.toMap(Employee::dept, Function.identity())</code> when two employees share a department?</div>
+          <div class="answer">
+            It throws <code>IllegalStateException: Duplicate key</code> at runtime! The 2-arg <code>Collectors.toMap</code> uses a throwing merger internally. Fix it by supplying a 3rd merge argument, e.g., <code>(existing, incoming) -&gt; existing</code>, or switch to <code>Collectors.groupingBy(Employee::dept)</code> when you want a <code>List</code> per key.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q3: What is the hidden bug in <code>userRepo.findById(id).orElse(createGuestUser())</code> vs <code>orElseGet(() -&gt; createGuestUser())</code>?</div>
+          <div class="answer">
+            Java evaluates method arguments eagerly before calling <code>orElse()</code>. Therefore, <code>createGuestUser()</code> executes on <strong>100% of calls</strong>—even when <code>findById(id)</code> found the user! Switching to <code>orElseGet(this::createGuestUser)</code> delays execution inside a <code>Supplier</code> so it only runs when the <code>Optional</code> is empty.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q4: Why did adding <code>.parallelStream()</code> to an endpoint calling 10 external REST services slow down the entire microservice?</div>
+          <div class="answer">
+            <code>.parallelStream()</code> runs tasks on the global <code>ForkJoinPool.commonPool()</code>, which defaults to <code>CPU cores - 1</code> threads (e.g., 3 threads on a 4-vCPU container). Blocking those threads on network I/O starves every other <code>parallelStream()</code> and un-configured <code>CompletableFuture</code> across the whole JVM! Use Java 21+ Virtual Threads or a dedicated bounded executor for I/O.
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard">
+          <div class="question">Q5: In a Stream pipeline <code>list.stream().filter(...).map(...).findFirst()</code> with 1,000,000 items where item #2 matches, how many times does <code>map()</code> run?</div>
+          <div class="answer">
+            <strong>At most once (only on item #2)!</strong> Streams evaluate lazily element-by-element via vertical loop fusion for stateless operations (<code>filter</code>, <code>map</code>), and <code>findFirst()</code> is a short-circuiting terminal operation that stops pulling from the <code>Spliterator</code> immediately upon finding the first match. (Wait: if you placed <code>sorted()</code> before <code>findFirst()</code>, all 1M passing elements would be buffered first!).
+          </div>
+          <div class="hint">Click to reveal answer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Recap -->
+    <div class="recap-box">
+      <h3>🔑 Quick Recap — Modern Java (8–25) &amp; Streams Coding</h3>
+      <ul>
+        <li><strong>Domain Modeling:</strong> Combine <code>record</code> (with compact validation) + <code>sealed interface</code> + exhaustive <code>switch</code> pattern matching for bug-proof business logic; keep records out of JPA <code>@Entity</code>.</li>
+        <li><strong>Streams Internals:</strong> Lazy loop-fused pipelines over <code>Spliterator</code>; never run blocking I/O on <code>.parallelStream()</code> due to <code>ForkJoinPool.commonPool()</code> starvation.</li>
+        <li><strong>Collectors &amp; Optional:</strong> Pass merge functions to <code>Collectors.toMap</code>, preserve order via <code>LinkedHashMap::new</code>, and use <code>orElseGet()</code> for non-constant defaults.</li>
+        <li><strong>Exceptions:</strong> Always prefer <code>try-with-resources</code> so secondary <code>close()</code> errors become <code>getSuppressed()</code> instead of masking the primary root cause.</li>
+      </ul>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    <nav class="detail-nav" aria-label="Module navigation">
+      <a href="java-core-collections.html" class="nav-btn prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">02 · Collections, HashMap, CHM &amp; Generics</span>
+      </a>
+      <a href="concurrency-virtual-threads.html" class="nav-btn next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">04 · Multithreading, Virtual Threads &amp; JEP 491</span>
+      </a>
+    </nav>
+
+  </main>
+
+  <footer class="footer">
+    <p>Java &amp; Spring Boot SDE-2 Mastery Hub · Module 03 of 26 · OpenDesignMD (linear.app)</p>
+  </footer>
+
+  <script src="../js/sync-config.js"></script>
+  <script src="../js/cloud-sync.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/audio-player.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
