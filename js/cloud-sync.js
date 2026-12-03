@@ -22,6 +22,8 @@
   let gisLoadPromise = null;
   let tokenClient = null;
   let tokenClientIdUsed = null;
+  let pendingSignInResolve = null;
+  let pendingSignInPrompt = '';
   let syncTimer = null;
   let periodicTimer = null;
   let syncInFlight = false;
@@ -424,6 +426,14 @@
     schedulePush(1200);
   }
 
+  function recordLastPlayed(slug) {
+    if (!slug) return;
+    const meta = getMeta();
+    meta.lastPlayedUpdatedAt = Date.now();
+    saveMeta(meta);
+    schedulePush(1200);
+  }
+
   // ===== Google Identity Services & Google Drive appDataFolder REST API =====
   function loadGisScript() {
     if (window.google?.accounts?.oauth2) return Promise.resolve();
@@ -470,14 +480,22 @@
     }
   }
 
+  function settlePendingSignIn(result) {
+    const resolve = pendingSignInResolve;
+    pendingSignInResolve = null;
+    if (resolve) resolve(result);
+  }
+
   async function signIn(options = {}) {
     const clientId = getClientId();
     if (!clientId) {
+      settlePendingSignIn(false);
       openSyncModal();
       setUiStatus('error', 'Google Sign-In is currently unavailable.');
       return false;
     }
     if (!window.location.protocol.startsWith('http')) {
+      settlePendingSignIn(false);
       openSyncModal();
       setUiStatus('error', 'Google Sign-In works on localhost or HTTPS websites (not file://).');
       return false;
@@ -487,57 +505,106 @@
     try {
       await loadGisScript();
     } catch (err) {
+      settlePendingSignIn(false);
       setUiStatus('error', err.message || 'Offline — cannot load Google Sign-In.');
       return false;
     }
 
     return new Promise((resolve) => {
+      settlePendingSignIn(false);
+      pendingSignInResolve = resolve;
+
       if (!tokenClient || tokenClientIdUsed !== clientId) {
         tokenClientIdUsed = clientId;
         tokenClient = window.google.accounts.oauth2.initTokenClient({
           client_id: clientId,
           scope: DRIVE_SCOPES,
           callback: async (resp) => {
-            if (resp.error || !resp.access_token) {
-              setUiStatus('error', resp.error_description || resp.error || 'Google sign-in was cancelled.');
-              resolve(false);
-              return;
+            try {
+              if (resp.error || !resp.access_token) {
+                setUiStatus('error', resp.error_description || resp.error || 'Google sign-in was cancelled.');
+                settlePendingSignIn(false);
+                return;
+              }
+              const expiresIn = Number(resp.expires_in) || 3500;
+              const prevAuth = getAuth() || {};
+              const profile = await fetchUserProfile(resp.access_token);
+              const emailChanged = Boolean(
+                profile.email &&
+                prevAuth.email &&
+                profile.email.toLowerCase() !== prevAuth.email.toLowerCase()
+              );
+              const switchingAccount = pendingSignInPrompt === 'select_account' || emailChanged;
+              const canReusePrev = !switchingAccount;
+
+              if (switchingAccount) {
+                removeStorage(FILE_ID_KEY);
+                removeStorage(LAST_SYNC_KEY);
+              }
+
+              setAuth({
+                accessToken: resp.access_token,
+                expiresAt: Date.now() + expiresIn * 1000,
+                clientId,
+                email: profile.email || (canReusePrev ? prevAuth.email : '') || '',
+                name: profile.name || (canReusePrev ? prevAuth.name : '') || 'Google Account',
+                picture: profile.picture || (canReusePrev ? prevAuth.picture : '') || ''
+              });
+              await syncNow({ reason: 'signin' });
+              renderSyncUI();
+              settlePendingSignIn(true);
+            } catch (err) {
+              setUiStatus('error', err?.message || 'Google sign-in failed.');
+              settlePendingSignIn(false);
             }
-            const expiresIn = Number(resp.expires_in) || 3500;
-            const prevAuth = getAuth() || {};
-            const profile = await fetchUserProfile(resp.access_token);
-            setAuth({
-              accessToken: resp.access_token,
-              expiresAt: Date.now() + expiresIn * 1000,
-              clientId,
-              email: profile.email || prevAuth.email || '',
-              name: profile.name || prevAuth.name || 'Google Account',
-              picture: profile.picture || prevAuth.picture || ''
-            });
-            await syncNow({ reason: 'signin' });
-            renderSyncUI();
-            resolve(true);
           },
           error_callback: (err) => {
             setUiStatus('error', err?.message || 'Google sign-in popup blocked or closed.');
-            resolve(false);
+            settlePendingSignIn(false);
           }
         });
       }
 
       const prevEmail = getAuth()?.email;
       const prompt = options.prompt ?? (prevEmail ? '' : 'select_account');
-      tokenClient.requestAccessToken({ prompt, hint: prevEmail || undefined });
+      pendingSignInPrompt = prompt;
+      const tokenReq = { prompt };
+      if (prompt !== 'select_account' && prevEmail) {
+        tokenReq.login_hint = prevEmail;
+      }
+      try {
+        tokenClient.requestAccessToken(tokenReq);
+      } catch (err) {
+        setUiStatus('error', err?.message || 'Could not open Google sign-in.');
+        settlePendingSignIn(false);
+      }
     });
   }
 
   function signOut() {
+    clearTimeout(syncTimer);
+    syncTimer = null;
+    pendingResync = false;
+    pendingKeepalive = false;
+    settlePendingSignIn(false);
+
     const auth = getAuth();
-    if (auth?.accessToken && window.google?.accounts?.oauth2?.revoke) {
-      try {
-        window.google.accounts.oauth2.revoke(auth.accessToken, () => {});
-      } catch {
-        // Ignore
+    if (auth?.accessToken) {
+      if (window.google?.accounts?.oauth2?.revoke) {
+        try {
+          window.google.accounts.oauth2.revoke(auth.accessToken, () => {});
+        } catch {
+          // Ignore
+        }
+      } else {
+        try {
+          fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(auth.accessToken)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+          }).catch(() => {});
+        } catch {
+          // Ignore
+        }
       }
     }
     setAuth(null);
@@ -681,6 +748,7 @@
     try {
       const local = buildLocalSnapshot();
       const { fileId, data: remote } = await findOrReadRemoteFile();
+      if (!isSignedInSession()) return false;
       const { merged, changedLocal, changedRemote } = mergeSnapshots(local, remote);
 
       if (changedLocal) {
@@ -690,12 +758,14 @@
       if (!fileId || changedRemote || !remote) {
         await writeRemoteFile(fileId, merged, keepalive);
       }
+      if (!isSignedInSession()) return false;
 
       lastPullAt = Date.now();
       writeStorage(LAST_SYNC_KEY, String(lastPullAt));
       setUiStatus('synced', `Live synced just now`);
       return true;
     } catch (err) {
+      if (!isSignedInSession()) return false;
       if (err.message === 'TOKEN_EXPIRED' || err.message === 'UNAUTHENTICATED') {
         setUiStatus('reconnect', 'Google authorization expired — tap Reconnect.');
       } else {
@@ -704,11 +774,14 @@
       return false;
     } finally {
       syncInFlight = false;
-      if (pendingResync) {
+      if (pendingResync && isSignedInSession()) {
         const ka = pendingKeepalive;
         pendingResync = false;
         pendingKeepalive = false;
         syncNow({ reason: 'queued', keepalive: ka });
+      } else {
+        pendingResync = false;
+        pendingKeepalive = false;
       }
     }
   }
@@ -717,6 +790,7 @@
     if (!hasValidToken()) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
+      syncTimer = null;
       syncNow({ reason: 'mutation' });
     }, delayMs);
   }
@@ -1007,6 +1081,7 @@
     recordTheme,
     recordSpeed,
     recordAutoNext,
+    recordLastPlayed,
     buildLocalSnapshot,
     mergeSnapshots,
     applySnapshotToLocal

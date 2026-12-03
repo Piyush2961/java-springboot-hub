@@ -96,7 +96,7 @@
 
       <div class="code-block">
         <div class="code-header">
-          <span class="lang-label">Java 21+ — Compact Record Constructor, Sealed Hierarchy &amp; Exhaustive Switch</span>
+          <span class="lang-label">Java 22+ — Compact Record Constructor, Sealed Hierarchy &amp; Exhaustive Switch</span>
           <button class="copy-btn">Copy</button>
         </div>
         <pre><span class="kw">import</span> java.math.<span class="type">BigDecimal</span>;
@@ -122,8 +122,8 @@
             <span class="kw">case</span> <span class="type">Approved</span>(<span class="kw">var</span> id, <span class="kw">var</span> amt, _) <span class="kw">when</span> amt.<span class="fn">compareTo</span>(<span class="kw">new</span> <span class="type">BigDecimal</span>(<span class="str">"10000"</span>)) &gt; <span class="num">0</span> -&gt;
                 <span class="str">"SETTLE_VIP:"</span> + id;
             <span class="kw">case</span> <span class="type">Approved</span>(<span class="kw">var</span> id, _, _) -&gt; <span class="str">"SETTLE:"</span> + id;
-            <span class="kw">case</span> <span class="type">Declined</span>(<span class="kw">var</span> code, <span class="kw">true</span>) -&gt; <span class="str">"RETRY:"</span> + code;
-            <span class="kw">case</span> <span class="type">Declined</span>(<span class="kw">var</span> code, <span class="kw">false</span>) -&gt; <span class="str">"FAIL:"</span> + code;
+            <span class="kw">case</span> <span class="type">Declined</span>(<span class="kw">var</span> code, <span class="kw">var</span> retryable) <span class="kw">when</span> retryable -&gt; <span class="str">"RETRY:"</span> + code;
+            <span class="kw">case</span> <span class="type">Declined</span>(<span class="kw">var</span> code, _) -&gt; <span class="str">"FAIL:"</span> + code;
             <span class="kw">case</span> <span class="type">Review</span>(<span class="kw">var</span> q) -&gt; <span class="str">"MANUAL_QUEUE:"</span> + q;
             <span class="comment">// No default needed — compiler proves exhaustiveness across sealed permits!</span>
         };
@@ -220,17 +220,18 @@
             <!-- Starvation Trap Panel -->
             <rect x="26" y="142" width="352" height="150" rx="8" fill="rgba(251,113,133,0.08)" stroke="var(--hld)" stroke-width="1.5"/>
             <text x="202" y="164" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">TRAP: .parallelStream() + Blocking HTTP/DB I/O</text>
-            <text x="202" y="186" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="10.5">Shares JVM-wide ForkJoinPool.commonPool() (CPU - 1 threads)</text>
+            <text x="202" y="186" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="10">Shares JVM-wide ForkJoinPool.commonPool() (CPU - 1 threads)</text>
             <rect x="46" y="200" width="312" height="36" rx="4" fill="var(--surface)" stroke="var(--border)"/>
-            <text x="202" y="222" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">7 slow DB calls freeze ALL CompletableFuture &amp; streams!</text>
+            <text x="202" y="222" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">7 slow DB calls freeze CompletableFuture &amp; streams!</text>
             <text x="202" y="266" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">Also poor splitting on LinkedList / Stream.iterate</text>
 
             <!-- Safe Alternative Panel -->
             <rect x="394" y="142" width="340" height="150" rx="8" fill="var(--success-tint)" stroke="var(--success-border)" stroke-width="1.5"/>
             <text x="564" y="164" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">FIX: Virtual Threads / Dedicated Bounded Pool</text>
-            <text x="564" y="186" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="10.5">Isolate I/O from commonPool(); reserve parallelStream for CPU</text>
-            <rect x="414" y="200" width="300" height="36" rx="4" fill="var(--surface)" stroke="var(--border)"/>
-            <text x="564" y="222" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">Executors.newVirtualThreadPerTaskExecutor() / Executor</text>
+            <text x="564" y="186" text-anchor="middle" fill="var(--ink)" font-family="Inter, sans-serif" font-size="9.5">Isolate I/O from commonPool(); reserve parallelStream for CPU</text>
+            <rect x="414" y="198" width="300" height="42" rx="4" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="564" y="215" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">Executors.newVirtualThreadPerTaskExecutor()</text>
+            <text x="564" y="231" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">or dedicated bounded ExecutorService</text>
             <text x="564" y="266" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="10">parallelStream() only for CPU math on &gt;10k array elements</text>
           </svg>
         </div>

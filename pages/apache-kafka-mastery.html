@@ -99,10 +99,10 @@
             <!-- Producers -->
             <rect x="26" y="78" width="142" height="156" rx="8" fill="var(--surface)" stroke="var(--action)" stroke-width="1.5"/>
             <text x="97" y="102" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">PRODUCERS</text>
-            <rect x="38" y="116" width="118" height="44" rx="5" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <rect x="32" y="116" width="130" height="44" rx="5" fill="var(--action-tint)" stroke="var(--action-border)"/>
             <text x="97" y="135" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10">key = driver_id</text>
-            <text x="97" y="151" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9.5">murmur2(key) % 3</text>
-            <rect x="38" y="172" width="118" height="48" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="97" y="151" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">toPositive(murmur2) % 3</text>
+            <rect x="32" y="172" width="130" height="48" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
             <text x="97" y="192" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10">idempotence=true</text>
             <text x="97" y="209" text-anchor="middle" fill="var(--ink-muted)" font-family="JetBrains Mono, monospace" font-size="9.5">PID + Seq# dedup</text>
 
@@ -222,7 +222,7 @@
 
       <ul>
         <li><strong><code>enable.idempotence=true</code> (Default in Kafka 3.0+):</strong> Each producer gets a <strong>Producer ID (PID)</strong> and tags every batch per partition with a monotonically increasing <strong>sequence number</strong>. If a network glitch drops an ACK and the producer retries, the broker recognizes the duplicate <code>(PID, partition, seq)</code> and returns ACK without appending a second copy! Works up to <code>max.in.flight.requests.per.connection=5</code> with strict ordering preserved. <em>Limitation:</em> PID is scoped to a single producer session—on pod restart a new PID is issued, so cross-restart duplicates still require an Idempotent Consumer!</li>
-        <li><strong>Partition Keying vs Hot-Partition Skew:</strong> Kafka computes <code>Utils.murmur2(keyBytes) % numPartitions</code> so all events for the same <code>driver_id</code> (OneKYC) or <code>payment_id</code> (Ledger) land in the same partition in strict chronological order. <strong>Trap:</strong> Keying by a coarse key like <code>country_code</code> or a mega-merchant <code>merchant_id="CARREFOUR"</code> generating 70% of traffic creates a <strong>Hot Partition</strong>—one broker and one consumer pod peg at 100% CPU while 11 peer pods sit idle! Fix: key by high-cardinality IDs (<code>payment_id</code> / <code>order_id</code>) or add a deterministic salt (<code>merchant_id + ":" + (orderSeq % 8)</code>) when only shard-level parallelism is needed.</li>
+        <li><strong>Partition Keying vs Hot-Partition Skew:</strong> Kafka computes <code>Utils.toPositive(Utils.murmur2(keyBytes)) % numPartitions</code> so all events for the same <code>driver_id</code> (OneKYC) or <code>payment_id</code> (Ledger) land in the same partition in strict chronological order. <strong>Trap:</strong> Keying by a coarse key like <code>country_code</code> or a mega-merchant <code>merchant_id="CARREFOUR"</code> generating 70% of traffic creates a <strong>Hot Partition</strong>—one broker and one consumer pod peg at 100% CPU while 11 peer pods sit idle! Fix: key by high-cardinality IDs (<code>payment_id</code> / <code>order_id</code>) or add a deterministic salt (<code>merchant_id + ":" + (orderSeq % 8)</code>) when only shard-level parallelism is needed.</li>
       </ul>
     </section>
 
@@ -274,7 +274,7 @@
           </tr>
           <tr>
             <td><strong>At-Least-Once</strong></td>
-            <td>Commit offsets <em>after</em> DB write succeeds (<code>AckMode.MANUAL_IMMEDIATE</code> or <code>RECORD</code>).</td>
+            <td>Commit offsets <em>after</em> DB write succeeds (<code>AckMode.RECORD</code> after <code>@Transactional</code> returns—recommended for <code>@RetryableTopic</code>—or <code>MANUAL_IMMEDIATE</code> after DB commit).</td>
             <td><strong>Production standard</strong> for payments/KYC—never loses data, pairs with Idempotent Consumer.</td>
           </tr>
           <tr>
@@ -319,7 +319,7 @@
         <span class="kw">partition.assignment.strategy</span>: <span class="type">org.apache.kafka.clients.consumer.CooperativeStickyAssignor</span>
         <span class="kw">max.poll.interval.ms</span>: <span class="num">300000</span>
     <span class="kw">listener</span>:
-      <span class="kw">ack-mode</span>: <span class="str">MANUAL_IMMEDIATE</span>
+      <span class="kw">ack-mode</span>: <span class="str">RECORD</span> <span class="comment"># Recommended for @RetryableTopic; commits offset only after @Transactional commits</span>
       <span class="kw">concurrency</span>: <span class="num">4</span></pre>
       </div>
 
@@ -343,15 +343,14 @@
     )
     <span class="kw">@KafkaListener</span>(topics = <span class="str">"kyc.verification.requested"</span>, groupId = <span class="str">"kyc-orchestrator"</span>)
     <span class="kw">@Transactional</span>
-    <span class="kw">public void</span> <span class="fn">onKycEvent</span>(<span class="type">KycEvent</span> event, <span class="type">Acknowledgment</span> ack) {
+    <span class="kw">public void</span> <span class="fn">onKycEvent</span>(<span class="type">KycEvent</span> event) {
         <span class="comment">// Atomic DB insert on PK(event_id): deduplicates Kafka at-least-once &amp; producer restarts!</span>
         <span class="kw">int</span> inserted = dedupRepo.<span class="fn">insertIfAbsent</span>(event.<span class="fn">eventId</span>(), <span class="str">"kyc-orchestrator"</span>);
         <span class="kw">if</span> (inserted == <span class="num">0</span>) {
-            ack.<span class="fn">acknowledge</span>();
-            <span class="kw">return</span>;
+            <span class="kw">return</span>; <span class="comment">// AckMode.RECORD commits offset after @Transactional commits &amp; returns</span>
         }
         kycService.<span class="fn">runVendorChecks</span>(event);
-        ack.<span class="fn">acknowledge</span>();
+        <span class="comment">// Never call ack.acknowledge() inside @Transactional (offset would commit BEFORE DB COMMIT!)</span>
     }
 
     <span class="kw">@DltHandler</span>
@@ -383,7 +382,7 @@
         <div class="flashcard">
           <div class="question">Q2: Grafana shows consumer lag climbing on Partition 3 only, while Partitions 0, 1, and 2 have zero lag and 9 other pods sit idle. Why, and how do you fix it?</div>
           <div class="answer">
-            <strong>Hot-Partition Skew!</strong> A single high-volume partition key (like one mega-merchant or a null/constant key) hashes repeatedly to Partition 3 via <code>murmur2</code>, bottlenecking a single consumer thread while peer pods starve. Fix: choose a higher-cardinality partition key (e.g., <code>payment_id</code> instead of <code>merchant_id</code>), or shard hot tenants with bounded key salting (<code>merchantId + "#" + (seq % 8)</code>) if strict global single-key ordering isn't mandatory.
+            <strong>Hot-Partition Skew!</strong> A single high-volume partition key (like one mega-merchant or a null/constant key) hashes repeatedly to Partition 3 via positive-masked <code>murmur2</code> (<code>Utils.toPositive(Utils.murmur2(...))</code>), bottlenecking a single consumer thread while peer pods starve. Fix: choose a higher-cardinality partition key (e.g., <code>payment_id</code> instead of <code>merchant_id</code>), or shard hot tenants with bounded key salting (<code>merchantId + "#" + (seq % 8)</code>) if strict global single-key ordering isn't mandatory.
           </div>
           <div class="hint">Click to reveal answer</div>
         </div>

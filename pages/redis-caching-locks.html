@@ -113,7 +113,7 @@
           </tr>
           <tr>
             <td><code>Hash</code></td>
-            <td>Listpack (&le;128 entries) &rarr; Hash Table</td>
+            <td>Listpack (&le;512 entries, &le;64B fields/values) &rarr; Hash Table</td>
             <td>User sessions, merchant config profiles, Token Bucket state (<code>tokens</code> + <code>last_refill_ms</code>).</td>
           </tr>
           <tr>
@@ -220,7 +220,7 @@
         <li><strong>Why naive <code>SETNX</code> + <code>EXPIRE</code> fails:</strong> Two separate commands are NOT atomic—if the pod crashes between <code>SETNX</code> and <code>EXPIRE</code>, the lock lives forever and deadlocks all nodes! Always acquire in one command: <code>SET lock:order:42 &lt;uuid_token&gt; NX PX 30000</code>.</li>
         <li><strong>Why plain <code>DEL</code> on unlock corrupts mutual exclusion:</strong> Thread A acquires lock (30s TTL), stalls for 35s in a Stop-The-World GC pause &rarr; lock expires &rarr; Thread B acquires lock &rarr; Thread A wakes up and calls <code>DEL lock:order:42</code>, <strong>deleting Thread B's active lock!</strong> Fix: execute an <strong>atomic Lua script</strong> comparing <code>ARGV[1]</code> ownership UUID before deleting!</li>
         <li><strong>Redisson <code>RLock</code> Watchdog:</strong> When you call <code>lock.lock()</code> (without passing a fixed <code>leaseTime</code>), Redisson sets a <code>30s</code> default TTL (<code>lockWatchdogTimeout</code>) and spawns a background Netty <code>HashedWheelTimer</code> renewing the TTL every <strong><code>10s</code></strong> (one-third of timeout) while the thread works. If the pod gets <code>SIGKILL</code>ed, renewal halts and the lock auto-expires cleanly.</li>
-        <li><strong>Martin Kleppmann's Redlock Critique &amp; Monotonic Fencing Tokens:</strong> Even with Redisson Watchdog or multi-master Redlock, if Thread A freezes inside a 40-second GC pause <em>after</em> passing its lock check and <em>before</em> writing to MySQL, Thread B acquires the expired lock and writes first—then Thread A wakes up and overwrites Thread B's DB state! <strong>True safety requires a Monotonic Fencing Token:</strong> Redis/ZooKeeper increments a monotonic counter (<code>INCR fence:order:42</code>) upon lock grant, and MySQL rejects stale writes conditionally: <code>UPDATE orders SET state = ?, fencing_token = ? WHERE id = ? AND fencing_token &lt; ?</code>!</li>
+        <li><strong>Martin Kleppmann's Redlock Critique &amp; Monotonic Fencing Tokens:</strong> Even with Redisson Watchdog or multi-master Redlock, if Thread A freezes inside a 40-second GC pause <em>after</em> passing its lock check and <em>before</em> writing to MySQL, Thread B acquires the expired lock and writes first—then Thread A wakes up and overwrites Thread B's DB state! <strong>True safety requires an atomically issued Monotonic Fencing Token:</strong> Redis/ZooKeeper increments a monotonic counter atomically inside the lock-grant step itself (e.g., Redisson <code>RFencedLock</code> or a single Lua <code>SET NX PX</code> + <code>INCR</code>—never a separate call after locking!), and MySQL rejects stale writes conditionally (with <code>fencing_token NOT NULL DEFAULT 0</code> or <code>COALESCE</code>): <code>UPDATE orders SET state = ?, fencing_token = ? WHERE id = ? AND COALESCE(fencing_token, 0) &lt; ?</code>!</li>
       </ul>
 
       <div class="code-block">
@@ -235,12 +235,12 @@
     <span class="kw">return</span> <span class="num">0</span>
 <span class="kw">end</span>
 
-<span class="comment">// Java + Redisson RLock (Watchdog active when leaseTime omitted) + Fencing Token</span>
-<span class="type">RLock</span> lock = redisson.<span class="fn">getLock</span>(<span class="str">"lock:payout:"</span> + payoutId);
-<span class="kw">if</span> (lock.<span class="fn">tryLock</span>(<span class="num">2</span>, <span class="type">TimeUnit</span>.SECONDS)) { <span class="comment">// No leaseTime =&gt; Watchdog renews every 10s!</span>
+<span class="comment">// Java + Redisson RFencedLock: atomic lock + monotonic fencing token (leaseTime = -1 =&gt; Watchdog active!)</span>
+<span class="type">RFencedLock</span> lock = redisson.<span class="fn">getFencedLock</span>(<span class="str">"lock:payout:"</span> + payoutId);
+<span class="type">Long</span> fenceToken = lock.<span class="fn">tryLockAndGetToken</span>(<span class="num">2</span>, -<span class="num">1</span>, <span class="type">TimeUnit</span>.SECONDS);
+<span class="kw">if</span> (fenceToken != <span class="kw">null</span>) {
     <span class="kw">try</span> {
-        <span class="kw">long</span> fenceToken = redisson.<span class="fn">getAtomicLong</span>(<span class="str">"fence:payout:"</span> + payoutId).<span class="fn">incrementAndGet</span>();
-        <span class="comment">// DB enforces: WHERE id = :id AND last_fence_token &lt; :fenceToken</span>
+        <span class="comment">// DB enforces (last_fence_token NOT NULL DEFAULT 0): WHERE id = :id AND COALESCE(last_fence_token, 0) &lt; :fenceToken</span>
         payoutRepo.<span class="fn">updateWithFencingToken</span>(payoutId, <span class="str">"SETTLED"</span>, fenceToken);
     } <span class="kw">finally</span> {
         <span class="kw">if</span> (lock.<span class="fn">isHeldByCurrentThread</span>()) lock.<span class="fn">unlock</span>();

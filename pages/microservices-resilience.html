@@ -381,19 +381,22 @@
 <span class="kw">public class</span> <span class="type">CybersourceGatewayClient</span> {
 
     <span class="kw">private final</span> <span class="type">RestClient</span> restClient;
+    <span class="kw">private final</span> <span class="type">CheckoutComGatewayClient</span> checkoutComFallbackClient;
 
-    <span class="kw">public</span> <span class="fn">CybersourceGatewayClient</span>(<span class="type">RestClient.Builder</span> builder) {
+    <span class="kw">public</span> <span class="fn">CybersourceGatewayClient</span>(<span class="type">RestClient.Builder</span> builder,
+                                    <span class="type">CheckoutComGatewayClient</span> checkoutComFallbackClient) {
         <span class="comment">// Transport timeouts MUST be configured directly on the HTTP client!</span>
         <span class="kw">var</span> factory = <span class="kw">new</span> <span class="type">JdkClientHttpRequestFactory</span>(
             <span class="type">HttpClient</span>.<span class="fn">newBuilder</span>().<span class="fn">connectTimeout</span>(<span class="type">Duration</span>.<span class="fn">ofSeconds</span>(<span class="num">2</span>)).<span class="fn">build</span>()
         );
         factory.<span class="fn">setReadTimeout</span>(<span class="type">Duration</span>.<span class="fn">ofSeconds</span>(<span class="num">4</span>));
         <span class="kw">this</span>.restClient = builder.<span class="fn">baseUrl</span>(<span class="str">"https://api.cybersource.com"</span>).<span class="fn">requestFactory</span>(factory).<span class="fn">build</span>();
+        <span class="kw">this</span>.checkoutComFallbackClient = checkoutComFallbackClient;
     }
 
-    <span class="comment">// Annotation source order is ignored; aspectOrder props enforce Retry -> CB -> RateLimiter -> Bulkhead</span>
-    <span class="kw">@Retry</span>(name = <span class="str">"cybersourcePsp"</span>)
-    <span class="kw">@CircuitBreaker</span>(name = <span class="str">"cybersourcePsp"</span>, fallbackMethod = <span class="str">"routeToFallbackPsp"</span>)
+    <span class="comment">// Annotation source order is ignored; aspectOrder props enforce Retry -&gt; CB -&gt; RateLimiter -&gt; Bulkhead</span>
+    <span class="kw">@Retry</span>(name = <span class="str">"cybersourcePsp"</span>, fallbackMethod = <span class="str">"routeToFallbackPsp"</span>)
+    <span class="kw">@CircuitBreaker</span>(name = <span class="str">"cybersourcePsp"</span>)
     <span class="kw">@RateLimiter</span>(name = <span class="str">"cybersourcePsp"</span>)
     <span class="kw">@Bulkhead</span>(name = <span class="str">"cybersourcePsp"</span>, type = <span class="type">Bulkhead.Type</span>.SEMAPHORE)
     <span class="kw">public</span> <span class="type">PspAuthResponse</span> <span class="fn">authorize</span>(<span class="type">ChargeRequest</span> req) {

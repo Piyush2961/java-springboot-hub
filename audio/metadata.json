@@ -1,7 +1,7 @@
 {
   "apache-kafka-mastery": {
-    "bytes": 3256992,
-    "duration": 542.8
+    "bytes": 3267936,
+    "duration": 544.7
   },
   "behavioral-troubleshooting": {
     "bytes": 3515472,
@@ -20,8 +20,8 @@
     "duration": 621.3
   },
   "coding-spring-machine": {
-    "bytes": 3412656,
-    "duration": 568.8
+    "bytes": 3531888,
+    "duration": 588.6
   },
   "concurrency-virtual-threads": {
     "bytes": 3173472,
@@ -48,16 +48,16 @@
     "duration": 505.7
   },
   "java-core-collections": {
-    "bytes": 3567168,
-    "duration": 594.5
+    "bytes": 3579408,
+    "duration": 596.6
   },
   "jpa-hibernate-tuning": {
     "bytes": 3930912,
     "duration": 655.2
   },
   "jvm-internals": {
-    "bytes": 2448576,
-    "duration": 408.1
+    "bytes": 2479968,
+    "duration": 413.3
   },
   "microservices-resilience": {
     "bytes": 3669696,
@@ -68,16 +68,16 @@
     "duration": 560.3
   },
   "mongodb-nosql": {
-    "bytes": 3257424,
-    "duration": 542.9
+    "bytes": 3381840,
+    "duration": 563.6
   },
   "mysql-innodb-internals": {
     "bytes": 3060720,
     "duration": 510.1
   },
   "redis-caching-locks": {
-    "bytes": 3060432,
-    "duration": 510.1
+    "bytes": 3105072,
+    "duration": 517.5
   },
   "spring-aop-proxies": {
     "bytes": 3801744,
@@ -92,15 +92,15 @@
     "duration": 572.2
   },
   "spring-observability-testing": {
-    "bytes": 3356928,
-    "duration": 559.5
+    "bytes": 3412512,
+    "duration": 568.8
   },
   "spring-security": {
     "bytes": 3486240,
     "duration": 581.0
   },
   "transactions-locking": {
-    "bytes": 3195648,
-    "duration": 532.6
+    "bytes": 3283488,
+    "duration": 547.2
   }
 }

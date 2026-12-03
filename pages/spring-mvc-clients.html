@@ -97,63 +97,89 @@
             <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">SPRING MVC REQUEST LIFECYCLE (SERVLET CONTAINER → DISPATCHERSERVLET → AOP)</text>
 
             <!-- Row 1: Ingress -->
-            <rect x="24" y="54" width="88" height="46" rx="6" fill="var(--surface)" stroke="var(--border)"/>
-            <text x="68" y="81" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">HTTP Client</text>
+            <rect x="24" y="48" width="88" height="52" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="68" y="78" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">HTTP Client</text>
 
-            <path d="M112 77 H138" stroke="var(--action)" stroke-width="1.8"/>
-            <rect x="140" y="50" width="142" height="54" rx="6" fill="var(--surface-elevated)" stroke="var(--distributed)" stroke-width="1.4"/>
-            <text x="211" y="72" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Servlet Filter Chain</text>
-            <text x="211" y="90" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">CORS · Security · RateLimit</text>
+            <path d="M112 74 H134" stroke="var(--action)" stroke-width="1.8"/>
+            <polygon points="134,70 140,74 134,78" fill="var(--action)"/>
+            <rect x="140" y="46" width="142" height="54" rx="6" fill="var(--surface-elevated)" stroke="var(--distributed)" stroke-width="1.4"/>
+            <text x="211" y="68" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Servlet Filter Chain</text>
+            <text x="211" y="86" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">CORS · Security · RateLimit</text>
 
-            <path d="M282 77 H308" stroke="var(--action)" stroke-width="1.8"/>
-            <rect x="310" y="50" width="148" height="54" rx="6" fill="var(--action-tint)" stroke="var(--action-border)" stroke-width="1.4"/>
-            <text x="384" y="72" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">DispatcherServlet</text>
-            <text x="384" y="90" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Front Controller (doDispatch)</text>
+            <path d="M282 74 H304" stroke="var(--action)" stroke-width="1.8"/>
+            <polygon points="304,70 310,74 304,78" fill="var(--action)"/>
+            <rect x="310" y="46" width="148" height="54" rx="6" fill="var(--action-tint)" stroke="var(--action-border)" stroke-width="1.4"/>
+            <text x="384" y="68" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">DispatcherServlet</text>
+            <text x="384" y="86" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9">Front Controller (doDispatch)</text>
 
-            <path d="M458 77 H484" stroke="var(--action)" stroke-width="1.8"/>
-            <rect x="486" y="50" width="248" height="54" rx="6" fill="var(--surface)" stroke="var(--border)"/>
-            <text x="610" y="72" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">HandlerMapping &amp; HandlerAdapter</text>
-            <text x="610" y="90" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Resolves @RequestMapping HandlerMethod</text>
+            <path d="M458 74 H480" stroke="var(--action)" stroke-width="1.8"/>
+            <polygon points="480,70 486,74 480,78" fill="var(--action)"/>
+            <rect x="486" y="46" width="248" height="54" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="610" y="68" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">HandlerMapping &amp; HandlerAdapter</text>
+            <text x="610" y="86" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Resolves @RequestMapping HandlerMethod</text>
 
             <!-- Arrow down to Row 2 -->
-            <path d="M610 104 V134" stroke="var(--spring)" stroke-width="1.8"/>
+            <path d="M610 100 V114" stroke="var(--spring)" stroke-width="1.8"/>
+            <polygon points="606,114 610,120 614,114" fill="var(--spring)"/>
 
             <!-- Row 2: Interceptors & Controller -->
-            <rect x="494" y="136" width="240" height="58" rx="6" fill="var(--success-tint)" stroke="var(--success-border)" stroke-width="1.4"/>
-            <text x="614" y="158" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">HandlerInterceptor.preHandle()</text>
-            <text x="614" y="177" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Tenant ctx · Authz · false aborts chain</text>
+            <rect x="494" y="120" width="240" height="54" rx="6" fill="var(--success-tint)" stroke="var(--success-border)" stroke-width="1.4"/>
+            <text x="614" y="141" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">HandlerInterceptor.preHandle()</text>
+            <text x="614" y="160" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Tenant ctx · Authz · false aborts chain</text>
 
-            <path d="M494 165 H468" stroke="var(--spring)" stroke-width="1.8"/>
-            <rect x="260" y="136" width="206" height="58" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
-            <text x="363" y="158" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">HttpMessageConverter + @Valid</text>
-            <text x="363" y="177" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Jackson JSON ↔ DTO + Bean Validation</text>
+            <path d="M494 147 H472" stroke="var(--spring)" stroke-width="1.8"/>
+            <polygon points="472,143 466,147 472,151" fill="var(--spring)"/>
+            <rect x="260" y="120" width="206" height="54" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="363" y="141" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">HttpMessageConverter + @Valid</text>
+            <text x="363" y="160" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Jackson JSON ↔ DTO + Bean Validation</text>
 
-            <path d="M260 165 H234" stroke="var(--spring)" stroke-width="1.8"/>
-            <rect x="24" y="136" width="208" height="58" rx="6" fill="var(--surface)" stroke="var(--spring)" stroke-width="1.5"/>
-            <text x="128" y="158" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">@RestController → Spring AOP</text>
-            <text x="128" y="177" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">@Service · @Transactional · @AuditLog</text>
+            <path d="M260 147 H238" stroke="var(--spring)" stroke-width="1.8"/>
+            <polygon points="238,143 232,147 238,151" fill="var(--spring)"/>
+            <rect x="24" y="120" width="208" height="54" rx="6" fill="var(--surface)" stroke="var(--spring)" stroke-width="1.5"/>
+            <text x="128" y="141" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">@RestController → Spring AOP</text>
+            <text x="128" y="160" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">@Service · @Transactional · @AuditLog</text>
 
-            <!-- Arrow down to Row 3 (Response / Exception path) -->
-            <path d="M128 194 V224" stroke="var(--action)" stroke-width="1.8"/>
+            <!-- Row 3: Split Normal vs Exception Paths -->
+            <!-- Normal branch from @RestController -->
+            <path d="M48 174 V215 H58" stroke="var(--success)" stroke-width="1.8"/>
+            <polygon points="58,211 64,215 58,219" fill="var(--success)"/>
+            <rect x="64" y="192" width="224" height="46" rx="6" fill="var(--success-tint)" stroke="var(--success-border)" stroke-width="1.4"/>
+            <text x="176" y="211" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">HttpMessageConverter</text>
+            <text x="176" y="227" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9">Writes JSON body (before postHandle)</text>
 
-            <!-- Row 3: postHandle, ControllerAdvice, afterCompletion -->
-            <rect x="24" y="226" width="218" height="58" rx="6" fill="rgba(251,113,133,0.1)" stroke="rgba(251,113,133,0.45)" stroke-width="1.4"/>
-            <text x="133" y="248" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">@RestControllerAdvice (if ex)</text>
-            <text x="133" y="267" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Maps Exception → RFC 9457 ProblemDetail</text>
+            <path d="M288 215 H314" stroke="var(--success)" stroke-width="1.8"/>
+            <polygon points="314,211 320,215 314,219" fill="var(--success)"/>
+            <rect x="320" y="192" width="204" height="46" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="422" y="211" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">Interceptor.postHandle()</text>
+            <text x="422" y="227" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">Runs only on normal return</text>
 
-            <path d="M242 255 H268" stroke="var(--action)" stroke-width="1.8"/>
-            <rect x="270" y="226" width="222" height="58" rx="6" fill="var(--surface)" stroke="var(--border)"/>
-            <text x="381" y="248" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">postHandle() → Write JSON</text>
-            <text x="381" y="267" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Skipped if exception occurred before return</text>
+            <path d="M524 215 H548" stroke="var(--success)" stroke-width="1.8"/>
+            <polygon points="548,211 554,215 548,219" fill="var(--success)"/>
 
-            <path d="M492 255 H518" stroke="var(--action)" stroke-width="1.8"/>
-            <rect x="520" y="226" width="214" height="58" rx="6" fill="var(--surface-elevated)" stroke="var(--spring)"/>
-            <text x="627" y="248" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">afterCompletion() → Filter</text>
-            <text x="627" y="267" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Always runs (if preHandle=true); MDC clear</text>
+            <!-- Exception branch from @RestController -->
+            <path d="M34 174 V271 H58" stroke="var(--hld)" stroke-width="1.8"/>
+            <polygon points="58,267 64,271 58,275" fill="var(--hld)"/>
+            <rect x="64" y="248" width="224" height="46" rx="6" fill="rgba(251,113,133,0.1)" stroke="rgba(251,113,133,0.45)" stroke-width="1.4"/>
+            <text x="176" y="267" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">@RestControllerAdvice (on ex)</text>
+            <text x="176" y="283" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9">Maps exception → ProblemDetail JSON</text>
+
+            <path d="M288 271 H336" stroke="var(--hld)" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <rect x="336" y="257" width="172" height="28" rx="14" fill="var(--surface)" stroke="rgba(251,113,133,0.45)" stroke-dasharray="4 3"/>
+            <text x="422" y="274" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">skips postHandle()</text>
+            <path d="M508 271 H548" stroke="var(--hld)" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <polygon points="548,267 554,271 548,275" fill="var(--hld)"/>
+
+            <!-- Converging afterCompletion box -->
+            <rect x="554" y="192" width="180" height="102" rx="6" fill="var(--surface-elevated)" stroke="var(--spring)" stroke-width="1.4"/>
+            <text x="644" y="226" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">afterCompletion()</text>
+            <text x="644" y="243" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">→ Servlet Filter</text>
+            <text x="644" y="262" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">Always runs if preHandle=true;</text>
+            <text x="644" y="276" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9">clears MDC &amp; ThreadLocals</text>
 
             <!-- Bottom Trap Banner -->
-            <rect x="24" y="300" width="710" height="38" rx="6" fill="var(--surface)" stroke="var(--border)"/>
-            <text x="379" y="324" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="10">TRAP: Exceptions thrown inside a Servlet Filter bypass @RestControllerAdvice — handle via AuthenticationEntryPoint or HandlerExceptionResolver!</text>
+            <rect x="24" y="304" width="710" height="42" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="379" y="321" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="9.5">TRAP: Exceptions thrown inside a Servlet Filter bypass @RestControllerAdvice —</text>
+            <text x="379" y="337" text-anchor="middle" fill="var(--warning)" font-family="JetBrains Mono, monospace" font-size="9.5">handle inside Filter, AuthenticationEntryPoint, or HandlerExceptionResolver!</text>
           </svg>
         </div>
         <div class="diagram-label">Figure 1: Complete Spring MVC request lifecycle showing exact boundaries of Servlet Filters, DispatcherServlet, HandlerInterceptors, MessageConverters, AOP, and ControllerAdvice.</div>
@@ -304,7 +330,7 @@
           <tr>
             <td><strong><code>RestClient</code></strong></td>
             <td>Synchronous fluent API (Spring 6.1+)</td>
-            <td><strong>Recommended Default</strong> (Pairs with Boot 3.4 <code>ClientHttpRequestFactorySettings</code>)</td>
+            <td><strong>Recommended Default</strong> (Pairs with Boot 3.4+ <code>ClientHttpRequestFactoryBuilder</code> &amp; <code>ClientHttpRequestFactorySettings.defaults()</code>)</td>
             <td>90% of Spring MVC services, especially with <strong>Java 21+ Virtual Threads</strong> enabled (blocking unmounts cleanly!).</td>
           </tr>
           <tr>
@@ -330,14 +356,14 @@
 
       <div class="code-block">
         <div class="code-header">
-          <span class="lang-label">Java — Fluent RestClient with .onStatus() + Declarative @HttpExchange Client</span>
+          <span class="lang-label">Java — Fluent RestClient with .defaultStatusHandler() + Declarative @HttpExchange Client</span>
           <button class="copy-btn">Copy</button>
         </div>
-        <pre><span class="comment">// 1. Modern Fluent RestClient (Spring Boot 3.4+ auto-configures timeouts &amp; Micrometer spans)</span>
+        <pre><span class="comment">// 1. Modern Fluent RestClient (Spring Boot 3.4+ org.springframework.boot.http.client.*)</span>
 <span class="kw">@Bean</span>
 <span class="type">RestClient</span> <span class="fn">pspRestClient</span>(<span class="type">RestClient.Builder</span> builder) {
-    <span class="type">ClientHttpRequestFactory</span> factory = <span class="type">ClientHttpRequestFactories</span>.<span class="fn">get</span>(
-            <span class="type">ClientHttpRequestFactorySettings</span>.DEFAULTS
+    <span class="type">ClientHttpRequestFactory</span> factory = <span class="type">ClientHttpRequestFactoryBuilder</span>.<span class="fn">detect</span>().<span class="fn">build</span>(
+            <span class="type">ClientHttpRequestFactorySettings</span>.<span class="fn">defaults</span>()
                     .<span class="fn">withConnectTimeout</span>(<span class="type">Duration</span>.<span class="fn">ofSeconds</span>(<span class="num">2</span>))
                     .<span class="fn">withReadTimeout</span>(<span class="type">Duration</span>.<span class="fn">ofSeconds</span>(<span class="num">5</span>)));
     <span class="kw">return</span> builder

@@ -103,7 +103,8 @@
             <rect x="46" y="88" width="110" height="36" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
             <text x="101" y="110" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5">Controller</text>
 
-            <path d="M156 106 H186" stroke="var(--action)" stroke-width="1.8" marker-end="url(#arrow)"/>
+            <path d="M156 106 H182" stroke="var(--action)" stroke-width="1.8"/>
+            <polygon points="182,102 190,106 182,110" fill="var(--action)"/>
             <rect x="190" y="84" width="160" height="48" rx="6" fill="var(--action-tint)" stroke="var(--action-border)"/>
             <text x="270" y="104" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">$Proxy0</text>
             <text x="270" y="120" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">implements PaymentService</text>
@@ -114,10 +115,11 @@
             <text x="198" y="192" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Runs MethodInterceptor chain (Tx, Audit, Retry)</text>
 
             <path d="M270 202 V224" stroke="var(--action)" stroke-width="1.8"/>
-            <rect x="46" y="226" width="304" height="82" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
-            <text x="198" y="247" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Target: PaymentServiceImpl</text>
-            <text x="198" y="266" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Composed via reference (not subclassed)</text>
-            <text x="198" y="286" text-anchor="middle" fill="var(--accent-warm)" font-family="JetBrains Mono, monospace" font-size="9.5">Injecting Impl class throws BeanNotOfRequiredTypeException!</text>
+            <rect x="46" y="226" width="304" height="88" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="198" y="246" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Target: PaymentServiceImpl</text>
+            <text x="198" y="264" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Composed via reference (not subclassed)</text>
+            <text x="198" y="283" text-anchor="middle" fill="var(--accent-warm)" font-family="JetBrains Mono, monospace" font-size="9.5">Injecting Impl class throws</text>
+            <text x="198" y="299" text-anchor="middle" fill="var(--accent-warm)" font-family="JetBrains Mono, monospace" font-size="9.5">BeanNotOfRequiredTypeException!</text>
 
             <!-- Right Panel: CGLIB Proxy & Self-Invocation -->
             <rect x="390" y="50" width="344" height="274" rx="8" fill="var(--surface)" stroke="var(--spring)" stroke-width="1.5"/>
@@ -126,22 +128,24 @@
             <rect x="410" y="88" width="96" height="36" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
             <text x="458" y="110" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5">Caller Bean</text>
 
-            <path d="M506 106 H532" stroke="var(--spring)" stroke-width="1.8"/>
+            <path d="M506 106 H528" stroke="var(--spring)" stroke-width="1.8"/>
+            <polygon points="528,102 536,106 528,110" fill="var(--spring)"/>
             <rect x="536" y="84" width="180" height="48" rx="6" fill="var(--success-tint)" stroke="var(--success-border)"/>
             <text x="626" y="104" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">OrderService$$SpringCGLIB</text>
-            <text x="626" y="120" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">extends OrderService (ASM bytecode)</text>
+            <text x="626" y="120" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9">extends OrderService (ASM bytecode)</text>
 
             <path d="M626 132 V154" stroke="var(--spring)" stroke-width="1.8"/>
             <rect x="410" y="156" width="306" height="46" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
             <text x="563" y="176" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="10.5">ObjenesisCglibAopProxy (MethodInterceptor)</text>
-            <text x="563" y="192" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Skips 2nd constructor call via Objenesis; fails on final/private</text>
+            <text x="563" y="192" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Skips 2nd ctor via Objenesis; fails on final/private</text>
 
             <path d="M626 202 V224" stroke="var(--spring)" stroke-width="1.8"/>
-            <rect x="410" y="226" width="306" height="82" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
-            <text x="563" y="246" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Target Bean Instance (raw this)</text>
-            <text x="563" y="265" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">placeOrder() ──▶ this.saveAuditLog()</text>
-            <rect x="424" y="274" width="278" height="24" rx="4" fill="rgba(251,113,133,0.14)" stroke="rgba(251,113,133,0.45)"/>
-            <text x="563" y="290" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">BUG: this bypasses Proxy! @Transactional/@Async IGNORED</text>
+            <rect x="410" y="226" width="306" height="88" rx="6" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="563" y="245" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Target Bean Instance (raw this)</text>
+            <text x="563" y="262" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">placeOrder() ──▶ this.saveAuditLog()</text>
+            <rect x="420" y="271" width="286" height="35" rx="4" fill="rgba(251,113,133,0.14)" stroke="rgba(251,113,133,0.45)"/>
+            <text x="563" y="286" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">BUG: this bypasses Proxy!</text>
+            <text x="563" y="300" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">@Transactional / @Async IGNORED</text>
           </svg>
         </div>
         <div class="diagram-label">Figure 1: JDK Dynamic Proxy (interface composition) vs CGLIB Subclass Proxy (ASM + Objenesis) and how <code>this.method()</code> skips interception.</div>
@@ -417,7 +421,7 @@
         <div class="flashcard">
           <div class="question">Q3: In <code>@Around</code> advice, if you catch an exception to log an audit entry and forget to rethrow it, what happens to <code>@Transactional</code>?</div>
           <div class="answer">
-            Your <code>@Transactional</code> method will <strong>commit broken/partial data</strong>! Because <code>@Around</code> with lower order wraps <code>@Transactional</code> (or even inside the same chain), swallowing the exception makes Spring's <code>TransactionInterceptor</code> think the method returned normally, triggering a commit instead of a rollback. Always rethrow the exception cleanly in <code>@Around</code> logging/audit aspects.
+            If <code>TransactionInterceptor</code> wraps <strong>outside</strong> your <code>@Around</code> aspect (e.g., <code>@Transactional</code> has higher precedence / a lower <code>@Order</code> number, or both sit at default <code>Ordered.LOWEST_PRECEDENCE</code> with the transaction advisor ordered earlier), swallowing the exception hides it from <code>TransactionInterceptor</code>—so Spring sees a normal return and <strong>commits broken/partial data</strong> instead of rolling back! Conversely, when <code>@Around</code> is the outer layer (like <code>@Order(1)</code>), <code>TransactionInterceptor</code> runs inside it, marks rollback first, and rethrows—yet swallowing in the outer <code>@Around</code> still breaks <code>@ControllerAdvice</code> and returns bogus/null values to callers. Always rethrow cleanly in <code>@Around</code> logging/audit aspects.
           </div>
           <div class="hint">Click to reveal answer</div>
         </div>

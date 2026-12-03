@@ -339,7 +339,7 @@
 
       <div class="flashcard-container">
         <div class="flashcard">
-          <div class="question">Q1: In the Outbox pattern, what happens if a pod crashes AFTER inserting <code>PROCESSING</code> in <code>idempotency_keys</code> and calling the PSP, BEFORE updating status to <code>SUCCESS</code>?</div>
+          <div class="question">Q1: In the API Idempotency-Key pattern, what happens if a pod crashes AFTER inserting <code>PROCESSING</code> in <code>idempotency_keys</code> and calling the PSP, BEFORE updating status to <code>SUCCESS</code>?</div>
           <div class="answer">
             If the row stays stuck in <code>PROCESSING</code> forever, all future client retries receive <code>409 Conflict</code> forever! Fix: track <code>locked_at</code> timestamp. When a subsequent retry sees <code>PROCESSING</code> older than a stale-lease threshold (e.g., <code>&gt; 90 seconds</code>), a recovery path queries the downstream PSP's <code>GET /payments?idempotency_key=...</code> endpoint first to verify whether the charge actually succeeded, updates <code>idempotency_keys</code> atomically, and never blindly re-charges!
           </div>

@@ -415,7 +415,7 @@ redis.<span class="fn">call</span>(<span class="str">"EXPIRE"</span>, key, ttlSe
           </tr>
           <tr>
             <td><strong>UUIDv7 (128-bit RFC 9562)</strong></td>
-            <td><code>48</code> Unix epoch ms + <code>4</code> ver + <code>12</code> rand_a/counter + <code>62</code> rand_b</td>
+            <td><code>48</code> Unix epoch ms + <code>4</code> ver + <code>12</code> rand_a/counter + <code>2</code> var + <code>62</code> rand_b</td>
             <td><strong>Great</strong> (time-ordered prefix avoids random B+Tree page splits).</td>
             <td>Zero coordination needed! Slightly wider (16 bytes vs 8 bytes); watch monotonicity within the same ms.</td>
           </tr>

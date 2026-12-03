@@ -106,11 +106,11 @@
 
             <rect x="38" y="130" width="84" height="44" rx="4" fill="var(--action-tint)" stroke="var(--action-border)"/>
             <text x="80" y="149" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">[1] Head</text>
-            <text x="80" y="164" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">len &lt; 8</text>
+            <text x="80" y="164" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9.5">len &#8804; 8</text>
 
             <rect x="38" y="184" width="84" height="62" rx="4" fill="var(--success-tint)" stroke="var(--success-border)"/>
-            <text x="80" y="206" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">[2] TreeBin</text>
-            <text x="80" y="222" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">len &#8805; 8 &amp;</text>
+            <text x="80" y="206" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">[2] TreeNode</text>
+            <text x="80" y="222" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">len &gt; 8 &amp;</text>
             <text x="80" y="235" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">cap &#8805; 64</text>
 
             <rect x="38" y="256" width="84" height="34" rx="4" fill="var(--surface-elevated)" stroke="var(--border)"/>
@@ -128,7 +128,7 @@
             <text x="400" y="156" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="10">O(n) Tail Insert</text>
 
             <!-- Red-Black Tree diagram -->
-            <line x1="122" y1="215" x2="225" y2="215" stroke="var(--success)" stroke-width="1.5"/>
+            <line x1="122" y1="215" x2="272" y2="204" stroke="var(--success)" stroke-width="1.5"/>
             <circle cx="286" cy="204" r="14" fill="var(--surface-elevated)" stroke="var(--ink)" stroke-width="1.5"/>
             <text x="286" y="208" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">B</text>
             <line x1="274" y1="213" x2="242" y2="236" stroke="var(--ink-secondary)" stroke-width="1.3"/>
@@ -158,7 +158,7 @@
 
             <rect x="500" y="196" width="220" height="52" rx="5" fill="rgba(251,146,60,0.12)" stroke="rgba(251,146,60,0.45)"/>
             <text x="610" y="216" text-anchor="middle" fill="var(--distributed)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Collision &#8594; synchronized(head)</text>
-            <text x="610" y="232" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">Per-bin lock only; parallelizes across N bins</text>
+            <text x="610" y="232" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="8.5">Per-bin lock only; parallelizes across N bins</text>
 
             <rect x="500" y="258" width="220" height="52" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
             <text x="610" y="278" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">baseCount + CounterCell[]</text>
@@ -173,8 +173,8 @@
         <li><strong>Why Capacity Must Be Power of 2:</strong> When <code>n = 2^k</code>, <code>n - 1</code> is a bitmask of all <code>1</code>s, making <code>(n - 1) &amp; hash</code> equivalent to <code>hash % n</code> in a single CPU instruction. Even if you call <code>new HashMap&lt;&gt;(10)</code>, <code>tableSizeFor(10)</code> rounds up to <strong>16</strong>. (Pro tip: in Guava/Java 19+ use <code>HashMap.newHashMap(expectedSize)</code> so you don't trigger a resize at 75%!).</li>
         <li><strong>Treeification Constants &amp; Why Not Treeify at Capacity 16:</strong>
           <ul>
-            <li><code>TREEIFY_THRESHOLD = 8</code>: Under a well-distributed hash function (Poisson &lambda; = 0.5), reaching 8 collisions in a single bucket has probability &lt; 1 in 10 million—meaning 8+ elements signals a poor <code>hashCode()</code> or HashDoS attack, justifying Red-Black Tree worst-case <strong>O(log n)</strong> lookup instead of O(n).</li>
-            <li><code>MIN_TREEIFY_CAPACITY = 64</code>: If a bucket hits 8 items while <code>table.length &lt; 64</code>, <code>treeifyBin()</code> <strong>resizes the table instead of building a tree</strong>, because doubling a tiny table usually scatters collisions cheaply.</li>
+            <li><code>TREEIFY_THRESHOLD = 8</code>: Under a well-distributed hash function (Poisson &lambda; = 0.5), exceeding 8 items in a single bucket has probability &lt; 1 in 10 million—so when adding the 9th entry (<code>binCount &gt;= TREEIFY_THRESHOLD - 1</code>, i.e., bucket length <code>&gt; 8</code>), <code>putVal()</code> calls <code>treeifyBin()</code> for Red-Black Tree worst-case <strong>O(log n)</strong> lookup instead of O(n).</li>
+            <li><code>MIN_TREEIFY_CAPACITY = 64</code>: If a bucket exceeds 8 items (on adding the 9th entry) while <code>table.length &lt; 64</code>, <code>treeifyBin()</code> <strong>resizes the table instead of building a tree</strong>, because doubling a tiny table usually scatters collisions cheaply.</li>
             <li><code>UNTREEIFY_THRESHOLD = 6</code>: During resize or removal, a tree collapses back to a linked list only when size drops to <code>&le; 6</code>. The hysteresis gap (6 vs 8) stops pathological thrashing when items are repeatedly added/deleted right at size 7&ndash;8.</li>
           </ul>
         </li>
@@ -444,7 +444,7 @@
     <div class="recap-box">
       <h3>🔑 Quick Recap — Collections, HashMap, CHM &amp; Generics</h3>
       <ul>
-        <li><strong>HashMap (Java 8+):</strong> <code>h ^ (h &gt;&gt;&gt; 16)</code> + <code>(n - 1) &amp; hash</code>; treeifies at <code>&ge; 8</code> only when capacity <code>&ge; 64</code>, untreeifies at <code>&le; 6</code>; resizes in-place via <code>(e.hash &amp; oldCap) == 0</code>.</li>
+        <li><strong>HashMap (Java 8+):</strong> <code>h ^ (h &gt;&gt;&gt; 16)</code> + <code>(n - 1) &amp; hash</code>; treeifies when bucket length <code>&gt; 8</code> (9th entry) only when capacity <code>&ge; 64</code>, untreeifies at <code>&le; 6</code>; resizes in-place via <code>(e.hash &amp; oldCap) == 0</code>.</li>
         <li><strong>ConcurrentHashMap:</strong> Lock-free volatile reads, CAS empty inserts, per-bin <code>synchronized</code> on collisions, <code>CounterCell[]</code> for size; never call slow I/O or recursive map updates inside <code>computeIfAbsent</code>.</li>
         <li><strong>Contracts &amp; Strings:</strong> Never mutate fields used in <code>hashCode()</code> while a key sits in a map; Java 9 Compact Strings save ~50% heap using <code>byte[] + coder</code>.</li>
         <li><strong>Generics:</strong> Type erasure emits synthetic bridge methods; follow <strong>PECS</strong> (<code>? extends T</code> to read/produce, <code>? super T</code> to write/consume).</li>

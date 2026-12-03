@@ -261,7 +261,7 @@
 
       <div class="code-block">
         <div class="code-header">
-          <span class="lang-label">Java 21/25 — ScopedValue, StructuredTaskScope, Semaphore Guard &amp; CompletableFuture</span>
+          <span class="lang-label">Java 21–24 (--enable-preview) — ScopedValue, StructuredTaskScope, Semaphore Guard &amp; CompletableFuture</span>
           <button class="copy-btn">Copy</button>
         </div>
         <pre><span class="kw">import</span> java.util.concurrent.*;
@@ -273,6 +273,7 @@
 
     <span class="kw">public</span> <span class="type">String</span> <span class="fn">fetchProfileAndLedger</span>(<span class="type">String</span> userId, <span class="type">String</span> traceId) <span class="kw">throws</span> <span class="type">Exception</span> {
         <span class="kw">return</span> <span class="type">ScopedValue</span>.<span class="fn">where</span>(TRACE_ID, traceId).<span class="fn">call</span>(() -&gt; {
+            <span class="comment">// Java 25 (JEP 505) uses StructuredTaskScope.open() + scope.join()</span>
             <span class="kw">try</span> (<span class="kw">var</span> scope = <span class="kw">new</span> <span class="type">StructuredTaskScope.ShutdownOnFailure</span>()) {
                 <span class="kw">var</span> profileTask = scope.<span class="fn">fork</span>(() -&gt; <span class="fn">queryDbSafely</span>(userId));
                 <span class="kw">var</span> ledgerTask  = scope.<span class="fn">fork</span>(() -&gt; <span class="fn">callLedgerRpc</span>(userId));

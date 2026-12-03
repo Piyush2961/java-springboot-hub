@@ -116,9 +116,10 @@
 
             <rect x="568" y="54" width="168" height="164" rx="7" fill="var(--surface)" stroke="var(--hld)" stroke-width="1.4"/>
             <text x="652" y="76" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">Fintech Float Bug</text>
-            <text x="652" y="102" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5">0.1 + 0.2 = 0.30000004</text>
-            <text x="652" y="124" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="9.5">BigDecimal("0.1")</text>
-            <text x="652" y="160" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Or long minorUnits</text>
+            <text x="652" y="100" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5">0.1 + 0.2 != 0.3</text>
+            <text x="652" y="116" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9">0.30000000000000004</text>
+            <text x="652" y="142" text-anchor="middle" fill="var(--success)" font-family="JetBrains Mono, monospace" font-size="9.5">BigDecimal("0.1")</text>
+            <text x="652" y="166" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="9.5">Or long minorUnits</text>
           </svg>
         </div>
         <div class="diagram-label">Figure 1: Memory &amp; precision traps tested repeatedly in Java code-review and live debugging interviews.</div>

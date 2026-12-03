@@ -222,6 +222,7 @@ body {
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ink);
+  white-space: nowrap;
   flex-shrink: 0;
 }
 
@@ -652,6 +653,18 @@ body {
 /* ===== Section Headers ===== */
 .topic-section {
   margin-bottom: 3rem;
+}
+
+.topic-section,
+.content-section[id],
+#core-java,
+#spring,
+#data,
+#distributed,
+#coding,
+#hld,
+#uml {
+  scroll-margin-top: 76px;
 }
 
 .section-header {
@@ -1292,6 +1305,7 @@ body {
   margin: 1.5rem 0;
   overflow-x: auto;
   max-width: 100%;
+  text-align: center;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -1302,8 +1316,9 @@ body {
   white-space: pre;
   line-height: 1.68;
   display: inline-block;
-  min-width: 100%;
-  text-align: center;
+  max-width: 100%;
+  overflow-x: auto;
+  text-align: left;
 }
 
 .diagram-box .diagram-svg-wrap {
@@ -1862,9 +1877,12 @@ body.has-audio-player {
 }
 
 /* ===== Responsive Breakpoints (Mobile & Tablet) ===== */
-@media (max-width: 1024px) {
+@media (max-width: 1180px) {
   .nav-search input {
-    width: 135px;
+    width: 145px;
+  }
+  .nav-search input:focus {
+    width: 175px;
   }
   .nav-links a {
     padding: 0.34rem 0.5rem;
@@ -1872,22 +1890,7 @@ body.has-audio-player {
   }
 }
 
-@media (max-width: 900px) {
-  .studio-progress-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 768px) {
-  .navbar {
-    padding: 0 1rem;
-  }
-
-  .main-content,
-  .detail-page {
-    padding: 74px 1rem 3.5rem;
-  }
-
+@media (max-width: 1024px) {
   .nav-links {
     display: none;
   }
@@ -1907,15 +1910,69 @@ body.has-audio-player {
     padding: 0.85rem 1rem;
     border-bottom: 1px solid var(--border);
     gap: 0.35rem;
+    z-index: 999;
+  }
+
+  .nav-actions {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+    flex-shrink: 1;
+  }
+
+  .nav-search {
+    flex: 0 1 185px;
+    min-width: 0;
   }
 
   .nav-search input {
-    width: 118px;
-    font-size: 0.8rem;
+    width: 100%;
+    min-width: 0;
   }
 
   .nav-search input:focus {
-    width: 145px;
+    width: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .studio-progress-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 0 1rem;
+  }
+
+  .nav-content {
+    gap: 0.5rem;
+  }
+
+  .main-content,
+  .detail-page {
+    padding: 74px 1rem 3.5rem;
+  }
+
+  .nav-actions {
+    gap: 0.35rem;
+  }
+
+  .nav-search {
+    flex: 0 1 140px;
+    min-width: 0;
+  }
+
+  .nav-search input {
+    width: 100%;
+    min-width: 0;
+    font-size: 0.78rem;
+    padding: 0.38rem 0.55rem 0.38rem 1.85rem;
+  }
+
+  .nav-search input:focus {
+    width: 100%;
   }
 
   .theme-toggle {
@@ -1997,7 +2054,7 @@ body.has-audio-player {
   }
 
   body.has-audio-player {
-    padding-bottom: 138px;
+    padding-bottom: 160px;
   }
 
   .audio-player-content {
@@ -2019,17 +2076,27 @@ body.has-audio-player {
   }
 
   .audio-controls {
-    justify-content: space-between;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+    flex-shrink: 1;
+    width: 100%;
   }
 
   .audio-btn {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
   }
 
   .audio-btn.audio-play-pause {
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
+    margin: 0 0.1rem;
+  }
+
+  .audio-btn.audio-speed {
+    padding: 0 0.5rem;
+    height: 28px;
   }
 
   .audio-queue-list {
@@ -2474,19 +2541,57 @@ body.has-audio-player .floating-lecture-dock {
   .sync-btn-label {
     display: none;
   }
+}
+
+@media (max-width: 420px) {
+  .navbar {
+    padding: 0 0.75rem;
+  }
+
+  .nav-content {
+    gap: 0.4rem;
+  }
+
+  .nav-logo {
+    gap: 0.4rem;
+    font-size: 0.92rem;
+  }
 
   .nav-actions {
-    gap: 0.35rem;
+    gap: 0.25rem;
+  }
+
+  .sync-nav-btn {
+    padding: 0 0.35rem;
+    min-width: 34px;
+    height: 34px;
+    gap: 0.2rem;
+  }
+
+  .theme-toggle,
+  .mobile-toggle {
+    width: 34px;
+    height: 34px;
+  }
+
+  .nav-search {
+    flex: 0 1 115px;
   }
 
   .nav-search input {
-    width: 96px;
-    font-size: 0.78rem;
-    padding-left: 1.85rem;
-    padding-right: 0.55rem;
+    font-size: 0.75rem;
+    padding: 0.35rem 0.45rem 0.35rem 1.65rem;
   }
 
-  .nav-search input:focus {
-    width: 112px;
+  .nav-search .search-icon {
+    left: 8px;
+  }
+
+  body.has-audio-player {
+    padding-bottom: 184px;
+  }
+
+  body.has-audio-player .floating-lecture-dock {
+    bottom: calc(11.25rem + env(safe-area-inset-bottom, 0px));
   }
 }

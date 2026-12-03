@@ -327,8 +327,8 @@
 
     <span class="comment">// 2. Atomic invariant in InnoDB: two concurrent $60 refunds on a $100 capture CANNOT over-refund!</span>
     <span class="kw">int</span> reserved = paymentRepo.<span class="fn">reserveRefundableBalance</span>(paymentId, requestMinor);
-    <span class="comment">// SQL: UPDATE payments SET refunded_minor = refunded_minor + :req,</span>
-    <span class="comment">//      status = IF(refunded_minor + :req = captured_minor, 'REFUNDED', 'PARTIALLY_REFUNDED'),</span>
+    <span class="comment">// SQL (MySQL L-&gt;R SET): UPDATE payments SET refunded_minor = refunded_minor + :req,</span>
+    <span class="comment">//      status = IF(refunded_minor = captured_minor, 'REFUNDED', 'PARTIALLY_REFUNDED'),</span>
     <span class="comment">//      version = version + 1</span>
     <span class="comment">//      WHERE id = :id AND (captured_minor - refunded_minor) &gt;= :req AND status IN ('CAPTURED','PARTIALLY_REFUNDED')</span>
     <span class="kw">if</span> (reserved == <span class="num">0</span>) {

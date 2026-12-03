@@ -316,7 +316,7 @@
         <div class="box-title">💡 Wallet Transfer Deadlock Rule &amp; Lock Timeouts</div>
         <p>
           <strong>1. Deterministic Lock Ordering:</strong> When transferring money from Wallet A to Wallet B using <code>SELECT ... FOR UPDATE</code>, always lock the smaller ID first (<code>long first = Math.min(fromId, toId); long second = Math.max(fromId, toId);</code>). If Thread 1 locks A&rarr;B while Thread 2 locks B&rarr;A, you get an instant DB deadlock!<br>
-          <strong>2. Fail Fast with Timeouts / <code>NOWAIT</code>:</strong> Set <code>@QueryHint(name = "jakarta.persistence.lock.timeout", value = "2000")</code> (or <code>"0"</code> for <code>FOR UPDATE NOWAIT</code> in Postgres/MySQL 8+) so blocked requests never tie up HTTP threads waiting 50 seconds on MySQL's default <code>innodb_lock_wait_timeout</code>!
+          <strong>2. Fail Fast with <code>NOWAIT</code> / DB Lock Timeouts:</strong> Set <code>@QueryHint(name = "jakarta.persistence.lock.timeout", value = "0")</code> (<code>FOR UPDATE NOWAIT</code> in Postgres/MySQL 8+) so blocked requests fail immediately instead of tying up HTTP threads for 50 seconds on MySQL's default <code>innodb_lock_wait_timeout</code>. Note: Hibernate ignores positive <code>jakarta.persistence.lock.timeout</code> values on MySQL 8+ and Postgres (neither supports <code>FOR UPDATE WAIT n</code>), so for bounded waits configure session/transaction timeouts directly (<code>SET SESSION innodb_lock_wait_timeout = 2</code> on MySQL or <code>SET LOCAL lock_timeout = '2s'</code> on Postgres) or set <code>jakarta.persistence.query.timeout</code>!
         </p>
       </div>
     </section>

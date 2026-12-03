@@ -75,7 +75,7 @@
             <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
             <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
           </svg>
-          <span>▶ Listen · 9m</span>
+          <span>▶ Listen · 10m</span>
         </button>
         <button type="button" class="secondary-audio-btn restart-audio-btn" data-lecture-restart="coding-spring-machine" title="Restart audio from beginning" style="display:none">↻ Restart</button>
         <button type="button" class="secondary-audio-btn offline-lecture-btn" data-lecture-offline="coding-spring-machine">📥 Save Offline</button>
@@ -94,7 +94,7 @@
         <div class="diagram-svg-wrap">
           <svg viewBox="0 0 760 260" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect x="10" y="10" width="740" height="240" rx="10" fill="var(--surface-quiet)" stroke="var(--border-strong)" stroke-width="1.5"/>
-            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">IDEMPOTENT WALLET TRANSFER PIPELINE (@Transactional READ_COMMITTED)</text>
+            <text x="380" y="34" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">IDEMPOTENT WALLET TRANSFER PIPELINE (REQUIRES_NEW CLAIM + READ_COMMITTED TX)</text>
 
             <rect x="24" y="58" width="150" height="122" rx="7" fill="var(--surface)" stroke="var(--coding)" stroke-width="1.5"/>
             <text x="99" y="80" text-anchor="middle" fill="var(--coding)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">1. REST Controller</text>
@@ -264,13 +264,17 @@
 <span class="kw">import</span> org.springframework.data.repository.query.<span class="type">Param</span>;
 <span class="kw">import</span> org.springframework.http.*;
 <span class="kw">import</span> org.springframework.stereotype.<span class="type">Service</span>;
+<span class="kw">import</span> org.springframework.transaction.<span class="type">PlatformTransactionManager</span>;
+<span class="kw">import</span> org.springframework.transaction.<span class="type">TransactionDefinition</span>;
 <span class="kw">import</span> org.springframework.transaction.annotation.*;
+<span class="kw">import</span> org.springframework.transaction.support.<span class="type">TransactionTemplate</span>;
 <span class="kw">import</span> org.springframework.validation.annotation.<span class="type">Validated</span>;
 <span class="kw">import</span> org.springframework.web.bind.<span class="type">MethodArgumentNotValidException</span>;
 <span class="kw">import</span> org.springframework.web.bind.annotation.*;
 
 <span class="kw">import</span> java.nio.charset.<span class="type">StandardCharsets</span>;
 <span class="kw">import</span> java.security.<span class="type">MessageDigest</span>;
+<span class="kw">import</span> java.time.<span class="type">Duration</span>;
 <span class="kw">import</span> java.time.<span class="type">Instant</span>;
 <span class="kw">import</span> java.util.*;
 
@@ -286,14 +290,28 @@
 <span class="kw">public</span> <span class="kw">interface</span> <span class="type">IdempotencyKeyRepository</span> <span class="kw">extends</span> <span class="type">JpaRepository</span>&lt;<span class="type">IdempotencyKeyEntity</span>, <span class="type">String</span>&gt; {
     <span class="type">@Modifying</span>
     <span class="type">@Query</span>(value = <span class="str">"""
+            DELETE FROM idempotency_keys
+            WHERE idempotency_key = :key AND status = 'IN_PROGRESS' AND created_at &lt; :cutoff
+            """</span>, nativeQuery = <span class="kw">true</span>)
+    <span class="kw">int</span> <span class="fn">deleteExpiredInProgress</span>(<span class="type">@Param</span>(<span class="str">"key"</span>) <span class="type">String</span> key, <span class="type">@Param</span>(<span class="str">"cutoff"</span>) <span class="type">Instant</span> cutoff);
+
+    <span class="type">@Modifying</span>
+    <span class="type">@Query</span>(value = <span class="str">"""
             INSERT INTO idempotency_keys (idempotency_key, request_hash, status, created_at)
             VALUES (:key, :hash, 'IN_PROGRESS', NOW())
             ON CONFLICT (idempotency_key) DO NOTHING
             """</span>, nativeQuery = <span class="kw">true</span>)
     <span class="kw">int</span> <span class="fn">tryClaimKey</span>(<span class="type">@Param</span>(<span class="str">"key"</span>) <span class="type">String</span> key, <span class="type">@Param</span>(<span class="str">"hash"</span>) <span class="type">String</span> hash);
+
+    <span class="type">@Modifying</span>
+    <span class="type">@Query</span>(value = <span class="str">"""
+            DELETE FROM idempotency_keys
+            WHERE idempotency_key = :key AND status = 'IN_PROGRESS'
+            """</span>, nativeQuery = <span class="kw">true</span>)
+    <span class="kw">int</span> <span class="fn">deleteInProgress</span>(<span class="type">@Param</span>(<span class="str">"key"</span>) <span class="type">String</span> key);
 }
 
-<span class="comment">// 4. Controller + Service + RFC 9457 ProblemDetail Handler</span>
+<span class="comment">// 4. Controller + Claim Helper (REQUIRES_NEW) + Transfer Service + RFC 9457 Handler</span>
 <span class="type">@RestController</span>
 <span class="type">@RequestMapping</span>(<span class="str">"/api/v1/transfers"</span>)
 <span class="type">@Validated</span>
@@ -315,25 +333,75 @@
 }
 
 <span class="type">@Service</span>
+<span class="kw">class</span> <span class="type">IdempotencyClaimService</span> {
+    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">final</span> <span class="type">Duration</span> <span class="type">IN_PROGRESS_TTL</span> = <span class="type">Duration</span>.<span class="fn">ofSeconds</span>(<span class="num">30</span>);
+
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">IdempotencyKeyRepository</span> idempotencyRepo;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">ObjectMapper</span> objectMapper;
+
+    <span class="type">IdempotencyClaimService</span>(<span class="type">IdempotencyKeyRepository</span> idempotencyRepo, <span class="type">ObjectMapper</span> objectMapper) {
+        <span class="kw">this</span>.idempotencyRepo = idempotencyRepo;
+        <span class="kw">this</span>.objectMapper = objectMapper;
+    }
+
+    <span class="comment">// Commits IN_PROGRESS in its own short REQUIRES_NEW tx so concurrent retries fast-fail 409</span>
+    <span class="type">@Transactional</span>(propagation = <span class="type">Propagation</span>.<span class="type">REQUIRES_NEW</span>)
+    <span class="type">Optional</span>&lt;<span class="type">WalletTransferService</span>.<span class="type">TransferOutcome</span>&gt; <span class="fn">claimOrReplay</span>(<span class="type">String</span> key, <span class="type">String</span> requestHash) {
+        idempotencyRepo.<span class="fn">deleteExpiredInProgress</span>(key, <span class="type">Instant</span>.<span class="fn">now</span>().<span class="fn">minus</span>(<span class="type">IN_PROGRESS_TTL</span>));
+
+        <span class="comment">// Atomic insert avoids Postgres transaction-abort on duplicate key!</span>
+        <span class="kw">int</span> inserted = idempotencyRepo.<span class="fn">tryClaimKey</span>(key, requestHash);
+        <span class="kw">if</span> (inserted == <span class="num">1</span>) {
+            <span class="kw">return</span> <span class="type">Optional</span>.<span class="fn">empty</span>();
+        }
+        <span class="type">IdempotencyKeyEntity</span> existing = idempotencyRepo.<span class="fn">findById</span>(key).<span class="fn">orElseThrow</span>();
+        <span class="kw">if</span> (!existing.<span class="fn">getRequestHash</span>().<span class="fn">equals</span>(requestHash)) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IdempotencyMismatchException</span>(<span class="str">"Idempotency-Key reused with different payload"</span>);
+        }
+        <span class="kw">if</span> (existing.<span class="fn">getStatus</span>() == <span class="type">IdempotencyKeyEntity</span>.<span class="type">Status</span>.<span class="type">IN_PROGRESS</span>) {
+            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">ConcurrentTransferException</span>(<span class="str">"Transfer with this key is still processing"</span>);
+        }
+        <span class="kw">return</span> <span class="type">Optional</span>.<span class="fn">of</span>(<span class="kw">new</span> <span class="type">WalletTransferService</span>.<span class="type">TransferOutcome</span>(
+                <span class="fn">deserialize</span>(existing.<span class="fn">getResponseJson</span>()), <span class="kw">true</span>));
+    }
+
+    <span class="type">@Transactional</span>(propagation = <span class="type">Propagation</span>.<span class="type">REQUIRES_NEW</span>)
+    <span class="kw">void</span> <span class="fn">releaseInProgress</span>(<span class="type">String</span> key) {
+        idempotencyRepo.<span class="fn">deleteInProgress</span>(key);
+    }
+
+    <span class="kw">private</span> <span class="type">TransferResponse</span> <span class="fn">deserialize</span>(<span class="type">String</span> json) {
+        <span class="kw">try</span> { <span class="kw">return</span> objectMapper.<span class="fn">readValue</span>(json, <span class="type">TransferResponse</span>.<span class="kw">class</span>); }
+        <span class="kw">catch</span> (<span class="type">Exception</span> e) { <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalStateException</span>(<span class="str">"Deserialization failed"</span>, e); }
+    }
+}
+
+<span class="type">@Service</span>
 <span class="kw">public</span> <span class="kw">class</span> <span class="type">WalletTransferService</span> {
     <span class="kw">public</span> <span class="kw">record</span> <span class="type">TransferOutcome</span>(<span class="type">TransferResponse</span> response, <span class="kw">boolean</span> replayed) {}
 
     <span class="kw">private</span> <span class="kw">final</span> <span class="type">WalletRepository</span> walletRepo;
     <span class="kw">private</span> <span class="kw">final</span> <span class="type">JournalEntryRepository</span> journalRepo;
     <span class="kw">private</span> <span class="kw">final</span> <span class="type">IdempotencyKeyRepository</span> idempotencyRepo;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">IdempotencyClaimService</span> claimService;
+    <span class="kw">private</span> <span class="kw">final</span> <span class="type">TransactionTemplate</span> transferTxTemplate;
     <span class="kw">private</span> <span class="kw">final</span> <span class="type">ObjectMapper</span> objectMapper;
 
     <span class="kw">public</span> <span class="type">WalletTransferService</span>(<span class="type">WalletRepository</span> walletRepo,
                                  <span class="type">JournalEntryRepository</span> journalRepo,
                                  <span class="type">IdempotencyKeyRepository</span> idempotencyRepo,
+                                 <span class="type">IdempotencyClaimService</span> claimService,
+                                 <span class="type">PlatformTransactionManager</span> txManager,
                                  <span class="type">ObjectMapper</span> objectMapper) {
         <span class="kw">this</span>.walletRepo = walletRepo;
         <span class="kw">this</span>.journalRepo = journalRepo;
         <span class="kw">this</span>.idempotencyRepo = idempotencyRepo;
+        <span class="kw">this</span>.claimService = claimService;
+        <span class="kw">this</span>.transferTxTemplate = <span class="kw">new</span> <span class="type">TransactionTemplate</span>(txManager);
+        <span class="kw">this</span>.transferTxTemplate.<span class="fn">setIsolationLevel</span>(<span class="type">TransactionDefinition</span>.<span class="type">ISOLATION_READ_COMMITTED</span>);
         <span class="kw">this</span>.objectMapper = objectMapper;
     }
 
-    <span class="type">@Transactional</span>(isolation = <span class="type">Isolation</span>.<span class="type">READ_COMMITTED</span>)
     <span class="kw">public</span> <span class="type">TransferOutcome</span> <span class="fn">executeTransfer</span>(<span class="type">String</span> idempotencyKey, <span class="type">TransferRequest</span> req) {
         <span class="kw">if</span> (req.<span class="fn">fromWalletId</span>().<span class="fn">equals</span>(req.<span class="fn">toWalletId</span>())) {
             <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Source and destination wallets must differ"</span>);
@@ -342,68 +410,66 @@
         <span class="type">String</span> requestHash = <span class="fn">sha256</span>(req.<span class="fn">fromWalletId</span>() + <span class="str">"|"</span> + req.<span class="fn">toWalletId</span>()
                 + <span class="str">"|"</span> + req.<span class="fn">amountMinorUnits</span>() + <span class="str">"|"</span> + req.<span class="fn">currency</span>());
 
-        <span class="comment">// Atomic insert avoids Postgres transaction-abort on duplicate key!</span>
-        <span class="kw">int</span> inserted = idempotencyRepo.<span class="fn">tryClaimKey</span>(idempotencyKey, requestHash);
-        <span class="kw">if</span> (inserted == <span class="num">0</span>) {
-            <span class="type">IdempotencyKeyEntity</span> existing = idempotencyRepo.<span class="fn">findById</span>(idempotencyKey).<span class="fn">orElseThrow</span>();
-            <span class="kw">if</span> (!existing.<span class="fn">getRequestHash</span>().<span class="fn">equals</span>(requestHash)) {
-                <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IdempotencyMismatchException</span>(<span class="str">"Idempotency-Key reused with different payload"</span>);
+        <span class="type">Optional</span>&lt;<span class="type">TransferOutcome</span>&gt; replay = claimService.<span class="fn">claimOrReplay</span>(idempotencyKey, requestHash);
+        <span class="kw">if</span> (replay.<span class="fn">isPresent</span>()) {
+            <span class="kw">return</span> replay.<span class="fn">get</span>();
+        }
+
+        <span class="kw">try</span> {
+            <span class="kw">return</span> <span class="type">Objects</span>.<span class="fn">requireNonNull</span>(transferTxTemplate.<span class="fn">execute</span>(status -&gt; {
+                <span class="comment">// Deterministic UUID lock order eliminates DB deadlocks across concurrent reverse transfers</span>
+                <span class="type">UUID</span> firstId = req.<span class="fn">fromWalletId</span>().<span class="fn">compareTo</span>(req.<span class="fn">toWalletId</span>()) &lt; <span class="num">0</span>
+                        ? req.<span class="fn">fromWalletId</span>() : req.<span class="fn">toWalletId</span>();
+                <span class="type">UUID</span> secondId = firstId.<span class="fn">equals</span>(req.<span class="fn">fromWalletId</span>())
+                        ? req.<span class="fn">toWalletId</span>() : req.<span class="fn">fromWalletId</span>();
+
+                <span class="type">WalletEntity</span> first = walletRepo.<span class="fn">findByIdForUpdate</span>(firstId)
+                        .<span class="fn">orElseThrow</span>(() -&gt; <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Wallet not found: "</span> + firstId));
+                <span class="type">WalletEntity</span> second = walletRepo.<span class="fn">findByIdForUpdate</span>(secondId)
+                        .<span class="fn">orElseThrow</span>(() -&gt; <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Wallet not found: "</span> + secondId));
+
+                <span class="type">WalletEntity</span> from = req.<span class="fn">fromWalletId</span>().<span class="fn">equals</span>(firstId) ? first : second;
+                <span class="type">WalletEntity</span> to = req.<span class="fn">toWalletId</span>().<span class="fn">equals</span>(firstId) ? first : second;
+
+                <span class="kw">if</span> (!from.<span class="fn">getCurrency</span>().<span class="fn">equals</span>(req.<span class="fn">currency</span>()) || !to.<span class="fn">getCurrency</span>().<span class="fn">equals</span>(req.<span class="fn">currency</span>())) {
+                    <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Wallet currency mismatch"</span>);
+                }
+                <span class="kw">if</span> (from.<span class="fn">getBalanceMinor</span>() &lt; req.<span class="fn">amountMinorUnits</span>()) {
+                    <span class="kw">throw</span> <span class="kw">new</span> <span class="type">InsufficientFundsException</span>(<span class="str">"Insufficient wallet balance"</span>);
+                }
+
+                from.<span class="fn">debit</span>(req.<span class="fn">amountMinorUnits</span>());
+                to.<span class="fn">credit</span>(req.<span class="fn">amountMinorUnits</span>());
+
+                <span class="type">UUID</span> transferId = <span class="type">UUID</span>.<span class="fn">randomUUID</span>();
+                journalRepo.<span class="fn">saveAll</span>(<span class="type">List</span>.<span class="fn">of</span>(
+                        <span class="type">JournalEntryEntity</span>.<span class="fn">of</span>(transferId, from.<span class="fn">getId</span>(), <span class="type">JournalEntryEntity</span>.<span class="type">EntryType</span>.<span class="type">DEBIT</span>,
+                                req.<span class="fn">amountMinorUnits</span>(), req.<span class="fn">currency</span>()),
+                        <span class="type">JournalEntryEntity</span>.<span class="fn">of</span>(transferId, to.<span class="fn">getId</span>(), <span class="type">JournalEntryEntity</span>.<span class="type">EntryType</span>.<span class="type">CREDIT</span>,
+                                req.<span class="fn">amountMinorUnits</span>(), req.<span class="fn">currency</span>())
+                ));
+
+                <span class="type">TransferResponse</span> response = <span class="kw">new</span> <span class="type">TransferResponse</span>(
+                        transferId, from.<span class="fn">getId</span>(), to.<span class="fn">getId</span>(),
+                        req.<span class="fn">amountMinorUnits</span>(), req.<span class="fn">currency</span>(), <span class="str">"COMPLETED"</span>, <span class="type">Instant</span>.<span class="fn">now</span>());
+
+                <span class="type">IdempotencyKeyEntity</span> keyRecord = idempotencyRepo.<span class="fn">findById</span>(idempotencyKey).<span class="fn">orElseThrow</span>();
+                keyRecord.<span class="fn">markCompleted</span>(<span class="fn">serialize</span>(response));
+                <span class="kw">return</span> <span class="kw">new</span> <span class="type">TransferOutcome</span>(response, <span class="kw">false</span>);
+            }));
+        } <span class="kw">catch</span> (<span class="type">RuntimeException</span> | <span class="type">Error</span> ex) {
+            <span class="kw">try</span> {
+                claimService.<span class="fn">releaseInProgress</span>(idempotencyKey);
+            } <span class="kw">catch</span> (<span class="type">RuntimeException</span> cleanupEx) {
+                ex.<span class="fn">addSuppressed</span>(cleanupEx);
             }
-            <span class="kw">if</span> (existing.<span class="fn">getStatus</span>() == <span class="type">IdempotencyKeyEntity</span>.<span class="type">Status</span>.<span class="type">IN_PROGRESS</span>) {
-                <span class="kw">throw</span> <span class="kw">new</span> <span class="type">ConcurrentTransferException</span>(<span class="str">"Transfer with this key is still processing"</span>);
-            }
-            <span class="kw">return</span> <span class="kw">new</span> <span class="type">TransferOutcome</span>(<span class="fn">deserialize</span>(existing.<span class="fn">getResponseJson</span>()), <span class="kw">true</span>);
+            <span class="kw">throw</span> ex;
         }
-
-        <span class="comment">// Deterministic UUID lock order eliminates DB deadlocks across concurrent reverse transfers</span>
-        <span class="type">UUID</span> firstId = req.<span class="fn">fromWalletId</span>().<span class="fn">compareTo</span>(req.<span class="fn">toWalletId</span>()) &lt; <span class="num">0</span>
-                ? req.<span class="fn">fromWalletId</span>() : req.<span class="fn">toWalletId</span>();
-        <span class="type">UUID</span> secondId = firstId.<span class="fn">equals</span>(req.<span class="fn">fromWalletId</span>())
-                ? req.<span class="fn">toWalletId</span>() : req.<span class="fn">fromWalletId</span>();
-
-        <span class="type">WalletEntity</span> first = walletRepo.<span class="fn">findByIdForUpdate</span>(firstId)
-                .<span class="fn">orElseThrow</span>(() -&gt; <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Wallet not found: "</span> + firstId));
-        <span class="type">WalletEntity</span> second = walletRepo.<span class="fn">findByIdForUpdate</span>(secondId)
-                .<span class="fn">orElseThrow</span>(() -&gt; <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Wallet not found: "</span> + secondId));
-
-        <span class="type">WalletEntity</span> from = req.<span class="fn">fromWalletId</span>().<span class="fn">equals</span>(firstId) ? first : second;
-        <span class="type">WalletEntity</span> to = req.<span class="fn">toWalletId</span>().<span class="fn">equals</span>(firstId) ? first : second;
-
-        <span class="kw">if</span> (!from.<span class="fn">getCurrency</span>().<span class="fn">equals</span>(req.<span class="fn">currency</span>()) || !to.<span class="fn">getCurrency</span>().<span class="fn">equals</span>(req.<span class="fn">currency</span>())) {
-            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalArgumentException</span>(<span class="str">"Wallet currency mismatch"</span>);
-        }
-        <span class="kw">if</span> (from.<span class="fn">getBalanceMinor</span>() &lt; req.<span class="fn">amountMinorUnits</span>()) {
-            <span class="kw">throw</span> <span class="kw">new</span> <span class="type">InsufficientFundsException</span>(<span class="str">"Insufficient wallet balance"</span>);
-        }
-
-        from.<span class="fn">debit</span>(req.<span class="fn">amountMinorUnits</span>());
-        to.<span class="fn">credit</span>(req.<span class="fn">amountMinorUnits</span>());
-
-        <span class="type">UUID</span> transferId = <span class="type">UUID</span>.<span class="fn">randomUUID</span>();
-        journalRepo.<span class="fn">saveAll</span>(<span class="type">List</span>.<span class="fn">of</span>(
-                <span class="type">JournalEntryEntity</span>.<span class="fn">of</span>(transferId, from.<span class="fn">getId</span>(), <span class="type">JournalEntryEntity</span>.<span class="type">EntryType</span>.<span class="type">DEBIT</span>,
-                        req.<span class="fn">amountMinorUnits</span>(), req.<span class="fn">currency</span>()),
-                <span class="type">JournalEntryEntity</span>.<span class="fn">of</span>(transferId, to.<span class="fn">getId</span>(), <span class="type">JournalEntryEntity</span>.<span class="type">EntryType</span>.<span class="type">CREDIT</span>,
-                        req.<span class="fn">amountMinorUnits</span>(), req.<span class="fn">currency</span>())
-        ));
-
-        <span class="type">TransferResponse</span> response = <span class="kw">new</span> <span class="type">TransferResponse</span>(
-                transferId, from.<span class="fn">getId</span>(), to.<span class="fn">getId</span>(),
-                req.<span class="fn">amountMinorUnits</span>(), req.<span class="fn">currency</span>(), <span class="str">"COMPLETED"</span>, <span class="type">Instant</span>.<span class="fn">now</span>());
-
-        <span class="type">IdempotencyKeyEntity</span> keyRecord = idempotencyRepo.<span class="fn">findById</span>(idempotencyKey).<span class="fn">orElseThrow</span>();
-        keyRecord.<span class="fn">markCompleted</span>(<span class="fn">serialize</span>(response));
-        <span class="kw">return</span> <span class="kw">new</span> <span class="type">TransferOutcome</span>(response, <span class="kw">false</span>);
     }
 
     <span class="kw">private</span> <span class="type">String</span> <span class="fn">serialize</span>(<span class="type">TransferResponse</span> res) {
         <span class="kw">try</span> { <span class="kw">return</span> objectMapper.<span class="fn">writeValueAsString</span>(res); }
         <span class="kw">catch</span> (<span class="type">Exception</span> e) { <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalStateException</span>(<span class="str">"Serialization failed"</span>, e); }
-    }
-
-    <span class="kw">private</span> <span class="type">TransferResponse</span> <span class="fn">deserialize</span>(<span class="type">String</span> json) {
-        <span class="kw">try</span> { <span class="kw">return</span> objectMapper.<span class="fn">readValue</span>(json, <span class="type">TransferResponse</span>.<span class="kw">class</span>); }
-        <span class="kw">catch</span> (<span class="type">Exception</span> e) { <span class="kw">throw</span> <span class="kw">new</span> <span class="type">IllegalStateException</span>(<span class="str">"Deserialization failed"</span>, e); }
     }
 
     <span class="kw">private</span> <span class="kw">static</span> <span class="type">String</span> <span class="fn">sha256</span>(<span class="type">String</span> input) {
@@ -469,7 +535,7 @@
       <div class="info-box important">
         <div class="box-title">🛑 Subtle Postgres Bug Avoided: <code>ON CONFLICT DO NOTHING</code></div>
         <p>
-          Never call <code>idempotencyRepo.saveAndFlush(...)</code> and catch <code>DataIntegrityViolationException</code> inside the same PostgreSQL <code>@Transactional</code> block! In PostgreSQL, any SQL constraint error marks the active transaction as <em>aborted</em>, causing subsequent queries in that transaction to fail with <code>current transaction is aborted, commands ignored until end of transaction block</code>. Native <code>INSERT ... ON CONFLICT DO NOTHING</code> returns <code>0</code> rows cleanly without tainting the transaction!
+          Never call <code>idempotencyRepo.saveAndFlush(...)</code> and catch <code>DataIntegrityViolationException</code> inside the same PostgreSQL <code>@Transactional</code> block! In PostgreSQL, any SQL constraint error marks the active transaction as <em>aborted</em>, causing subsequent queries in that transaction to fail with <code>current transaction is aborted, commands ignored until end of transaction block</code>. Native <code>INSERT ... ON CONFLICT DO NOTHING</code> returns <code>0</code> rows cleanly without tainting the transaction—and running that claim in a dedicated <code>Propagation.REQUIRES_NEW</code> transaction (with failure and TTL cleanup) commits <code>IN_PROGRESS</code> immediately so concurrent duplicate retries fast-fail with <code>409 Conflict</code> instead of blocking on an uncommitted index lock!
         </p>
       </div>
     </section>
@@ -920,7 +986,7 @@
         <div class="flashcard">
           <div class="question">Q2: What happens if a pod crashes after publishing a message to Kafka inside <code>OutboxRelayWorker</code>, right before <code>txTemplate</code> commits <code>PUBLISHED</code>?</div>
           <div class="answer">
-            The DB transaction rolls back, leaving the outbox event in <code>PENDING</code> state. When another pod picks it up, Kafka receives the event a second time (**at-least-once delivery**). That is exactly why our <code>LedgerEventConsumer</code> uses an atomic <code>INSERT INTO processed_events ... ON CONFLICT DO NOTHING</code> deduplication table to achieve **effectively-once processing**!
+            The DB transaction rolls back, leaving the outbox event in <code>PENDING</code> state. When another pod picks it up, Kafka receives the event a second time (<strong>at-least-once delivery</strong>). That is exactly why our <code>LedgerEventConsumer</code> uses an atomic <code>INSERT INTO processed_events ... ON CONFLICT DO NOTHING</code> deduplication table to achieve <strong>effectively-once processing</strong>!
           </div>
           <div class="hint">Click to reveal answer</div>
         </div>

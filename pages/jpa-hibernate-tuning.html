@@ -364,7 +364,7 @@
       <ul>
         <li><strong>The <code>HashSet</code> Bug:</strong> If your entity implements <code>hashCode()</code> using the database-generated <code>id</code>, a newly constructed <code>Order</code> has <code>id == null</code> (hash = <code>0</code>) when inserted into a <code>Set&lt;Order&gt;</code>. Once <code>repository.save(order)</code> persists it, <code>id</code> mutates to <code>42L</code>—so its <code>hashCode()</code> changes! Calling <code>orders.contains(order)</code> now hashes to a different bucket and returns <strong><code>false</code></strong>!</li>
         <li><strong>Never Put Lombok <code>@Data</code> / <code>@EqualsAndHashCode</code> on <code>@Entity</code>:</strong> Lombok generates <code>equals/hashCode</code> over all fields (including mutable <code>id</code> and lazy collections), triggering unexpected lazy-load N+1 storms or <code>StackOverflowError</code> on bidirectional <code>toString()</code>!</li>
-        <li><strong>Two Safe Approaches:</strong> (1) Compare an immutable business <code>@NaturalId</code> generated before persistence (e.g., <code>UUID</code>), OR (2) return a constant class hash (<code>getClass().hashCode()</code>) and compare non-null IDs using <code>Hibernate.getClass(o)</code> so ByteBuddy lazy proxies still equal initialized entities.</li>
+        <li><strong>Two Safe Approaches:</strong> (1) Compare an immutable business <code>@NaturalId</code> generated before persistence (e.g., <code>UUID</code>), OR (2) return a constant class hash (<code>Hibernate.getClass(this).hashCode()</code>) and compare non-null IDs using <code>Hibernate.getClass(o)</code> so ByteBuddy lazy proxies still equal initialized entities.</li>
       </ul>
 
       <div class="code-block">
@@ -383,12 +383,14 @@
     <span class="kw">@SequenceGenerator</span>(name = <span class="str">"order_seq"</span>, sequenceName = <span class="str">"order_seq"</span>, allocationSize = <span class="num">50</span>)
     <span class="kw">private</span> <span class="type">Long</span> id;
 
+    <span class="kw">public</span> <span class="type">Long</span> <span class="fn">getId</span>() { <span class="kw">return</span> id; }
+
     <span class="kw">@Override</span>
     <span class="kw">public boolean</span> <span class="fn">equals</span>(<span class="type">Object</span> o) {
         <span class="kw">if</span> (<span class="kw">this</span> == o) <span class="kw">return true</span>;
         <span class="kw">if</span> (o == <span class="kw">null</span> || <span class="type">Hibernate</span>.<span class="fn">getClass</span>(<span class="kw">this</span>) != <span class="type">Hibernate</span>.<span class="fn">getClass</span>(o)) <span class="kw">return false</span>;
         <span class="type">Order</span> other = (<span class="type">Order</span>) o;
-        <span class="kw">return</span> id != <span class="kw">null</span> &amp;&amp; <span class="type">Objects</span>.<span class="fn">equals</span>(id, other.id);
+        <span class="kw">return</span> <span class="fn">getId</span>() != <span class="kw">null</span> &amp;&amp; <span class="type">Objects</span>.<span class="fn">equals</span>(<span class="fn">getId</span>(), other.<span class="fn">getId</span>());
     }
 
     <span class="kw">@Override</span>
@@ -409,7 +411,7 @@
         <div class="box-title">💡 Bulk Updates, <code>@Modifying</code> &amp; <code>StatelessSession</code></div>
         <p>
           <strong>1. Bulk JPQL Mutations:</strong> Always set <code>@Modifying(clearAutomatically = true, flushAutomatically = true)</code> on bulk <code>UPDATE</code>/<code>DELETE</code> queries. <code>flushAutomatically</code> pushes pending L1 writes before the bulk SQL executes; <code>clearAutomatically</code> clears stale cached entities in L1 afterward so subsequent reads don't see pre-update values!<br>
-          <strong>2. MySQL Batching Caveat:</strong> MySQL lacks native <code>SEQUENCE</code> objects in older patterns (or uses table-emulated sequences); for MySQL high-throughput batch inserts, prefer client-generated <strong>UUIDv7 / Snowflake IDs</strong> implementing <code>Persistable&lt;ID&gt;</code> (returning <code>isNew() == true</code> on creation so <code>saveAll()</code> doesn't waste a <code>SELECT</code> per row checking existence!) + <code>rewriteBatchedStatements=true</code>.<br>
+          <strong>2. MySQL Batching Caveat:</strong> MySQL lacks native <code>SEQUENCE</code> objects (Hibernate emulates them with a table); for MySQL high-throughput batch inserts, prefer client-generated <strong>UUIDv7 / Snowflake IDs</strong> implementing <code>Persistable&lt;ID&gt;</code> (returning <code>isNew() == true</code> on creation so <code>saveAll()</code> doesn't waste a <code>SELECT</code> per row checking existence!) + <code>rewriteBatchedStatements=true</code>.<br>
           <strong>3. Million-Row Backfills:</strong> Open Hibernate's <code>sessionFactory.openStatelessSession()</code>—no L1 cache, no dirty checking, direct batched SQL execution.
         </p>
       </div>
@@ -451,7 +453,7 @@
 
       <div class="flashcard-container">
         <div class="flashcard">
-          <div class="question">Q4: Inside a single <code>@Transactional</code> method, you call <code>repo.findById(1L)</code>, mutate <code>user.setName("A")</code>, and then run a JPQL query <code>repo.findById(1L)</code> or <code>findAll()</code>. What happens?</div>
+          <div class="question">Q4: Inside a single <code>@Transactional</code> method, you call <code>repo.findById(1L)</code>, mutate <code>user.setName("A")</code>, and then call <code>repo.findById(1L)</code> again or run a JPQL query like <code>repo.findAll()</code>. What happens?</div>
           <div class="answer">
             First, calling <code>findById(1L)</code> twice hits the L1 Persistence Context Identity Map, returning the exact same object reference (<code>u1 == u2</code>) with zero extra SQL. Second, before running a JPQL query (under default <code>FlushMode.AUTO</code>), Hibernate flushes pending dirty changes (<code>UPDATE users SET name = 'A'</code>) to the DB so the query sees consistent state, executes the SQL, and still reconciles returned IDs back to the existing L1 managed instance!
           </div>

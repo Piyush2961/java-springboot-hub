@@ -90,7 +90,8 @@
         Production Spring Boot services on Azure must contain <strong>zero hardcoded secrets, storage account keys, or long-lived client secrets</strong> in Git or Helm values. Use <strong><code>DefaultAzureCredential</code></strong> from Azure SDK for Java, which walks a deterministic authentication chain:
       </p>
       <ol>
-        <li><strong>EnvironmentCredential:</strong> Reads <code>AZURE_CLIENT_ID</code> / <code>AZURE_TENANT_ID</code> / <code>AZURE_FEDERATED_TOKEN_FILE</code> (automatically injected into AKS pods by <strong>Azure Workload Identity</strong> via OIDC!).</li>
+        <li><strong>EnvironmentCredential:</strong> Reads static service-principal env vars (<code>AZURE_CLIENT_SECRET</code> or certificate path alongside <code>AZURE_CLIENT_ID</code> / <code>AZURE_TENANT_ID</code>)—typically unset in production pods so the chain continues.</li>
+        <li><strong>WorkloadIdentityCredential:</strong> Follows next in <code>DefaultAzureCredential</code> and reads <code>AZURE_CLIENT_ID</code> / <code>AZURE_TENANT_ID</code> / <code>AZURE_FEDERATED_TOKEN_FILE</code> (automatically injected into AKS pods by <strong>Azure Workload Identity</strong> via OIDC!).</li>
         <li><strong>ManagedIdentityCredential:</strong> Falls back to Azure IMDS (<code>169.254.169.254</code>) for App Service / VM / legacy AKS Pod Identity.</li>
         <li><strong>Developer Local Auth:</strong> IntelliJ / VS Code / <strong>Azure CLI (<code>az login</code>)</strong> on your Mac—allowing identical Java code to run both locally and in AKS!</li>
       </ol>
@@ -162,6 +163,12 @@
     <span class="kw">private final</span> <span class="type">BlobServiceClient</span> blobServiceClient;
     <span class="kw">private final</span> <span class="type">BlobContainerAsyncClient</span> asyncContainer;
 
+    <span class="kw">public</span> <span class="fn">AzureDocumentService</span>(<span class="type">BlobServiceClient</span> blobServiceClient,
+                                <span class="type">BlobContainerAsyncClient</span> asyncContainer) {
+        <span class="kw">this</span>.blobServiceClient = blobServiceClient;
+        <span class="kw">this</span>.asyncContainer = asyncContainer;
+    }
+
     <span class="comment">// Pattern A: Time-bounded Write-Only User Delegation SAS (uses Managed Identity, NO Storage Key!)</span>
     <span class="kw">public</span> <span class="type">String</span> <span class="fn">generateDirectUploadSasUrl</span>(<span class="type">String</span> blobPath) {
         <span class="type">OffsetDateTime</span> now = <span class="type">OffsetDateTime</span>.<span class="fn">now</span>(<span class="type">ZoneOffset</span>.UTC);
@@ -169,17 +176,17 @@
 
         <span class="type">BlobSasPermission</span> perms = <span class="kw">new</span> <span class="type">BlobSasPermission</span>().<span class="fn">setCreatePermission</span>(<span class="kw">true</span>).<span class="fn">setWritePermission</span>(<span class="kw">true</span>);
         <span class="type">BlobServiceSasSignatureValues</span> sas = <span class="kw">new</span> <span class="type">BlobServiceSasSignatureValues</span>(now.<span class="fn">plusMinutes</span>(<span class="num">5</span>), perms)
-            .<span class="fn">setProtocol</span>(<span class="type">SasProtocol</span>.HTTPS_ONLY)
-            .<span class="fn">setContentType</span>(<span class="str">"application/pdf"</span>);
+            .<span class="fn">setProtocol</span>(<span class="type">SasProtocol</span>.HTTPS_ONLY);
 
         <span class="type">BlobClient</span> blobClient = blobServiceClient.<span class="fn">getBlobContainerClient</span>(<span class="str">"kyc-docs"</span>).<span class="fn">getBlobClient</span>(blobPath);
         <span class="kw">return</span> blobClient.<span class="fn">getBlobUrl</span>() + <span class="str">"?"</span> + blobClient.<span class="fn">generateUserDelegationSas</span>(sas, key);
     }
 
     <span class="comment">// Pattern B1: Blocking Virtual-Thread streaming via InputStream + ParallelTransferOptions</span>
-    <span class="kw">public void</span> <span class="fn">streamUploadSync</span>(<span class="type">String</span> blobPath, <span class="type">InputStream</span> stream, <span class="kw">long</span> length) {
+    <span class="kw">public void</span> <span class="fn">streamUploadSync</span>(<span class="type">String</span> blobPath, <span class="type">InputStream</span> stream) {
         <span class="type">BlobClient</span> blob = blobServiceClient.<span class="fn">getBlobContainerClient</span>(<span class="str">"kyc-docs"</span>).<span class="fn">getBlobClient</span>(blobPath);
-        blob.<span class="fn">uploadWithResponse</span>(<span class="kw">new</span> <span class="type">BlobParallelUploadOptions</span>(stream, length)
+        blob.<span class="fn">uploadWithResponse</span>(<span class="kw">new</span> <span class="type">BlobParallelUploadOptions</span>(stream)
+            .<span class="fn">setHeaders</span>(<span class="kw">new</span> <span class="type">BlobHttpHeaders</span>().<span class="fn">setContentType</span>(<span class="str">"application/pdf"</span>))
             .<span class="fn">setParallelTransferOptions</span>(<span class="kw">new</span> <span class="type">ParallelTransferOptions</span>().<span class="fn">setBlockSizeLong</span>(<span class="num">4L</span> * <span class="num">1024</span> * <span class="num">1024</span>)),
             <span class="type">Duration</span>.<span class="fn">ofSeconds</span>(<span class="num">30</span>), <span class="type">Context</span>.NONE);
     }
@@ -213,7 +220,7 @@
           <tr>
             <td><strong>Ordering &amp; Delivery</strong></td>
             <td><strong>Message Sessions</strong> (strict FIFO per <code>sessionId</code>), <strong>Peek-Lock</strong> (<code>complete</code> / <code>abandon</code> / <code>deadLetter</code>), built-in <strong><code>$DeadLetterQueue</code> subqueue</strong>, scheduled delivery.</td>
-            <td>Partition-level ordering (`murmur2` key), retention replay (1–90 days), consumer-group offset tracking.</td>
+            <td>Partition-level ordering (<code>murmur2</code> key), retention replay (1–90 days), consumer-group offset tracking.</td>
           </tr>
           <tr>
             <td><strong>Spring Kafka Compatibility</strong></td>
@@ -269,7 +276,7 @@
       <span class="kw">resources</span>:
         <span class="kw">requests</span>: { <span class="kw">memory</span>: <span class="str">"2Gi"</span>, <span class="kw">cpu</span>: <span class="str">"1000m"</span> }
         <span class="kw">limits</span>:   { <span class="kw">memory</span>: <span class="str">"2Gi"</span> }   <span class="comment"># Omit tight limits.cpu to eliminate CFS throttling spikes!</span>
-      <span class="kw">startupProbe</span>:   { <span class="kw">httpGet</span>: { <span class="kw">path</span>: <span class="str">/actuator/health/readiness</span>, <span class="kw">port</span>: <span class="num">8080</span> }, <span class="kw">failureThreshold</span>: <span class="num">12</span>, <span class="kw">periodSeconds</span>: <span class="num">5</span> }
+      <span class="kw">startupProbe</span>:   { <span class="kw">httpGet</span>: { <span class="kw">path</span>: <span class="str">/actuator/health/liveness</span>,  <span class="kw">port</span>: <span class="num">8080</span> }, <span class="kw">failureThreshold</span>: <span class="num">12</span>, <span class="kw">periodSeconds</span>: <span class="num">5</span> }
       <span class="kw">livenessProbe</span>:  { <span class="kw">httpGet</span>: { <span class="kw">path</span>: <span class="str">/actuator/health/liveness</span>,  <span class="kw">port</span>: <span class="num">8080</span> }, <span class="kw">periodSeconds</span>: <span class="num">10</span> }
       <span class="kw">readinessProbe</span>: { <span class="kw">httpGet</span>: { <span class="kw">path</span>: <span class="str">/actuator/health/readiness</span>, <span class="kw">port</span>: <span class="num">8080</span> }, <span class="kw">periodSeconds</span>: <span class="num">5</span> }
       <span class="kw">lifecycle</span>:

@@ -131,7 +131,7 @@
     <section class="content-section">
       <h2>🧭 2. Indexing Mastery: ESR Rule, Multikey, TTL, Partial &amp; Covered Queries</h2>
       <p>
-        Most MongoDB latency incidents happen because a compound index has fields in the wrong order—forcing MongoDB to scan tens of thousands of keys or hit its hard <strong>32MB in-memory blocking sort limit</strong> (<code>QueryExceededMemoryLimitNoDiskUseAllowed</code>). Always order compound indexes using the <strong>ESR Rule</strong>.
+        Most MongoDB latency incidents happen because a compound index has fields in the wrong order—forcing MongoDB to scan tens of thousands of keys or hit its hard <strong>100MB in-memory blocking sort limit</strong> (<code>QueryExceededMemoryLimitNoDiskUseAllowed</code>; 32MB prior to MongoDB 4.4). Always order compound indexes using the <strong>ESR Rule</strong>.
       </p>
 
       <div class="diagram-box">
@@ -142,9 +142,7 @@
 
             <!-- Query box -->
             <rect x="28" y="50" width="704" height="44" rx="6" fill="var(--surface)" stroke="var(--border)"/>
-            <text x="380" y="76" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11.5">
-              db.kyc_docs.find({ tenantId: "ID", status: "PENDING", createdAt: { $gte: T0 } }).sort({ priority: -1 })
-            </text>
+            <text x="380" y="76" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10">db.kyc_docs.find({ tenantId: "ID", status: "PENDING", createdAt: { $gte: T0 } }).sort({ priority: -1 })</text>
 
             <!-- E -->
             <rect x="28" y="112" width="222" height="92" rx="8" fill="var(--success-tint)" stroke="var(--success-border)" stroke-width="1.5"/>
@@ -158,7 +156,7 @@
             <text x="380" y="136" text-anchor="middle" fill="var(--data)" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">2. S — SORT SECOND</text>
             <text x="380" y="158" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11">priority: -1</text>
             <text x="380" y="182" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">Results arrive pre-sorted;</text>
-            <text x="380" y="196" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">avoids 32MB SORT stage!</text>
+            <text x="380" y="196" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="10">avoids 100MB SORT stage!</text>
 
             <!-- R -->
             <rect x="510" y="112" width="222" height="92" rx="8" fill="rgba(251, 191, 36, 0.1)" stroke="var(--warning)" stroke-width="1.5"/>
@@ -169,9 +167,7 @@
 
             <!-- Footer bar -->
             <rect x="28" y="218" width="704" height="36" rx="6" fill="var(--action-tint)" stroke="var(--action-border)"/>
-            <text x="380" y="240" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">
-              COVERED QUERY CHECK: .explain("executionStats") -&gt; IXSCAN + PROJECTION_COVERED + totalDocsExamined === 0!
-            </text>
+            <text x="380" y="240" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">COVERED QUERY CHECK: .explain("executionStats") -&gt; IXSCAN + PROJECTION_COVERED + totalDocsExamined === 0!</text>
           </svg>
         </div>
         <div class="diagram-label">Figure 1: ESR Compound Index construction ensures index-backed sorting and zero-document-fetch Covered Queries.</div>
@@ -249,14 +245,14 @@
     <section class="content-section">
       <h2>🛡️ 4. Write Concern, Read Concern, Multi-Doc ACID &amp; Sharding Keys</h2>
       <p>
-        Using default MongoDB settings for financial or KYC verification state transitions can silently lose committed writes during a Replica Set primary failover! Know which durability knobs to tune explicitly.
+        Using legacy or relaxed MongoDB settings (like <code>w: 1</code> or default <code>readConcern: "local"</code>) for financial or KYC verification state transitions can silently lose or expose uncommitted writes during a Replica Set primary failover! Know which durability knobs to tune explicitly.
       </p>
 
       <table class="comparison-table">
         <thead>
           <tr>
             <th>Setting</th>
-            <th>Default / Fast Option</th>
+            <th>Fast / Pre-5.0 Default</th>
             <th>Fintech / KYC Durable Option</th>
             <th>Trade-off &amp; Behavior</th>
           </tr>
@@ -264,7 +260,7 @@
         <tbody>
           <tr>
             <td><strong>Write Concern</strong></td>
-            <td><code>w: 1</code> (Primary RAM ack)</td>
+            <td><code>w: 1</code> (Primary RAM ack; pre-5.0 &amp; PSA default—5.0+ defaults to <code>w: "majority"</code>)</td>
             <td><strong><code>w: "majority", j: true</code></strong></td>
             <td>Wait for majority replica-set members + WiredTiger on-disk journal sync. Prevents primary-crash write rollback!</td>
           </tr>
@@ -299,9 +295,9 @@
 
       <div class="flashcard-container">
         <div class="flashcard">
-          <div class="question">Q1: A query filters <code>tenantId = 'X'</code>, <code>createdAt &gt;= lastWeek</code>, and sorts by <code>priority DESC</code>. You created <code>{ tenantId: 1, createdAt: 1, priority: -1 }</code>—why did it crash with a 32MB Sort Memory Limit error?</div>
+          <div class="question">Q1: A query filters <code>tenantId = 'X'</code>, <code>createdAt &gt;= lastWeek</code>, and sorts by <code>priority DESC</code>. You created <code>{ tenantId: 1, createdAt: 1, priority: -1 }</code>—why did it crash with a 100MB Sort Memory Limit error?</div>
           <div class="answer">
-            It violated the <strong>ESR Rule (Equality &rarr; Sort &rarr; Range)</strong>! Placing the range predicate <code>createdAt</code> before the sort field <code>priority</code> means documents matching <code>createdAt &gt;= lastWeek</code> are ordered by timestamp, NOT priority—forcing MongoDB to add an expensive blocking in-memory <code>SORT</code> stage capped at 32MB. Reorder the index to <strong><code>{ tenantId: 1, priority: -1, createdAt: 1 }</code></strong> so results stream straight out of the index already sorted!
+            It violated the <strong>ESR Rule (Equality &rarr; Sort &rarr; Range)</strong>! Placing the range predicate <code>createdAt</code> before the sort field <code>priority</code> means documents matching <code>createdAt &gt;= lastWeek</code> are ordered by timestamp, NOT priority—forcing MongoDB to add an expensive blocking in-memory <code>SORT</code> stage capped at 100MB (32MB prior to MongoDB 4.4). Reorder the index to <strong><code>{ tenantId: 1, priority: -1, createdAt: 1 }</code></strong> so results stream straight out of the index already sorted!
           </div>
           <div class="hint">Click to reveal answer</div>
         </div>
@@ -321,7 +317,7 @@
         <div class="flashcard">
           <div class="question">Q3: Why do MongoDB architects warn against relying heavily on Multi-Document ACID Transactions, even though MongoDB supports them?</div>
           <div class="answer">
-            Unlike single-document atomic operations, multi-document transactions acquire WiredTiger snapshot pins and distributed locks across documents/shards, hold open cache pressure and oplog entries (increasing eviction/stalls under load), suffer <code>TransientTransactionError</code> / <code>WriteConflict</code> retries under contention, and are bounded by a 60s lifetime &amp; 16MB oplog limits. Use single-document embedding + optimistic <code>@Version</code> whenever possible, saving multi-doc transactions for rare cross-entity invariants.
+            Unlike single-document atomic operations, multi-document transactions acquire WiredTiger snapshot pins and distributed locks across documents/shards, hold open cache pressure and oplog entries (increasing eviction/stalls under load), suffer <code>TransientTransactionError</code> / <code>WriteConflict</code> retries under contention, and are bounded by a 60s default lifetime (since MongoDB 4.2, transactions can span multiple linked oplog entries, though each individual oplog entry / BSON document remains capped at 16MB). Use single-document embedding + optimistic <code>@Version</code> whenever possible, saving multi-doc transactions for rare cross-entity invariants.
           </div>
           <div class="hint">Click to reveal answer</div>
         </div>
@@ -331,7 +327,7 @@
         <div class="flashcard">
           <div class="question">Q4: Your KYC document stores an unbounded <code>auditEvents</code> array via <code>$push</code>. After 6 months, write latency spikes and large merchants fail inserts. What happened and how do you redesign it?</div>
           <div class="answer">
-            An unbounded <code>$push</code> array causes WiredTiger to repeatedly relocate/rewrite ever-larger BSON documents, fragmenting memory/disk, blowing past cache, and eventually hitting the hard <strong>16MB BSON document limit</strong> (<code>DocumentTooLargeException</code>). Redesign using the <code>1:Squillions</code> pattern: extract audit logs into a dedicated <code>kyc_audit_events</code> collection referencing <code>documentId</code> (indexed with <code>{ documentId: 1, createdAt: -1 }</code>), or keep only the latest 5 summaries on the parent via the Subset Pattern!
+            An unbounded <code>$push</code> array causes WiredTiger to repeatedly relocate/rewrite ever-larger BSON documents, fragmenting memory/disk, blowing past cache, and eventually hitting the hard <strong>16MB BSON document limit</strong> (<code>BsonMaximumSizeExceededException</code> on client serialization, or server <code>BSONObjectTooLarge</code> via <code>MongoWriteException</code> / <code>UncategorizedMongoDbException</code>). Redesign using the <code>1:Squillions</code> pattern: extract audit logs into a dedicated <code>kyc_audit_events</code> collection referencing <code>documentId</code> (indexed with <code>{ documentId: 1, createdAt: -1 }</code>), or keep only the latest 5 summaries on the parent via the Subset Pattern!
           </div>
           <div class="hint">Click to reveal answer</div>
         </div>

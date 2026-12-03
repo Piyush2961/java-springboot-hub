@@ -11,27 +11,27 @@
 
   // ===== Ordered Curriculum Playlist (26 Modules) =====
   const PLAYLIST = [
-    { slug: 'jvm-internals', title: '01 · JVM Internals, ClassLoaders, JMM & GC (G1/ZGC)', category: 'Core Java & JVM', duration: 408.1 },
-    { slug: 'java-core-collections', title: '02 · Collections, HashMap, ConcurrentHashMap, Strings & Generics', category: 'Core Java & JVM', duration: 594.5 },
+    { slug: 'jvm-internals', title: '01 · JVM Internals, ClassLoaders, JMM & GC (G1/ZGC)', category: 'Core Java & JVM', duration: 413.3 },
+    { slug: 'java-core-collections', title: '02 · Collections, HashMap, ConcurrentHashMap, Strings & Generics', category: 'Core Java & JVM', duration: 596.6 },
     { slug: 'modern-java', title: '03 · Java 8–21/25, Records, Sealed Types & Streams API Coding', category: 'Core Java & JVM', duration: 560.3 },
     { slug: 'concurrency-virtual-threads', title: '04 · Multithreading, Locks, CompletableFuture, Virtual Threads & JEP 491', category: 'Core Java & JVM', duration: 528.9 },
     { slug: 'spring-core-ioc', title: '05 · Spring IoC, 11-Step Bean Lifecycle, Scopes & Auto-Configuration', category: 'Spring Internals', duration: 577.9 },
     { slug: 'spring-aop-proxies', title: '06 · Spring AOP, JDK vs CGLIB Proxies & Self-Invocation Traps', category: 'Spring Internals', duration: 633.6 },
     { slug: 'spring-mvc-clients', title: '07 · Spring MVC, DispatcherServlet, ProblemDetail & RestClient/WebClient', category: 'Spring Internals', duration: 572.2 },
     { slug: 'spring-security', title: '08 · Spring Security 6, SecurityFilterChain, JWT, OAuth2 & HMAC', category: 'Spring Internals', duration: 581.0 },
-    { slug: 'spring-observability-testing', title: '09 · Actuator, Micrometer, OpenTelemetry, Mockito & Testcontainers', category: 'Spring Internals', duration: 559.5 },
+    { slug: 'spring-observability-testing', title: '09 · Actuator, Micrometer, OpenTelemetry, Mockito & Testcontainers', category: 'Spring Internals', duration: 568.8 },
     { slug: 'jpa-hibernate-tuning', title: '10 · Hibernate L1/L2 Cache, OSIV Off, N+1 Fixes & Batch Tuning', category: 'Data & Persistence', duration: 655.2 },
-    { slug: 'transactions-locking', title: '11 · @Transactional Propagation, Optimistic/Pessimistic Locks & HikariCP', category: 'Data & Persistence', duration: 532.6 },
+    { slug: 'transactions-locking', title: '11 · @Transactional Propagation, Optimistic/Pessimistic Locks & HikariCP', category: 'Data & Persistence', duration: 547.2 },
     { slug: 'mysql-innodb-internals', title: '12 · MySQL InnoDB, B+Tree, MVCC, Gap Locks, Deadlocks & Sharding', category: 'Data & Persistence', duration: 510.1 },
-    { slug: 'mongodb-nosql', title: '13 · MongoDB Document Modeling, ESR Indexing, Aggregation & Transactions', category: 'Data & Persistence', duration: 542.9 },
+    { slug: 'mongodb-nosql', title: '13 · MongoDB Document Modeling, ESR Indexing, Aggregation & Transactions', category: 'Data & Persistence', duration: 563.6 },
     { slug: 'microservices-resilience', title: '14 · Microservices, CAP/PACELC, Spring Cloud Gateway & Resilience4j', category: 'Distributed & Cloud', duration: 611.6 },
-    { slug: 'apache-kafka-mastery', title: '15 · Apache Kafka, ISR, Consumer Lag, Rebalancing, EOS & @RetryableTopic', category: 'Distributed & Cloud', duration: 542.8 },
-    { slug: 'redis-caching-locks', title: '16 · Redis Internals, Cache Stampede, Redisson Locks & Rate Limiters', category: 'Distributed & Cloud', duration: 510.1 },
+    { slug: 'apache-kafka-mastery', title: '15 · Apache Kafka, ISR, Consumer Lag, Rebalancing, EOS & @RetryableTopic', category: 'Distributed & Cloud', duration: 544.7 },
+    { slug: 'redis-caching-locks', title: '16 · Redis Internals, Cache Stampede, Redisson Locks & Rate Limiters', category: 'Distributed & Cloud', duration: 517.5 },
     { slug: 'distributed-transactions', title: '17 · Saga Pattern, Transactional Outbox, Debezium CDC & Idempotency', category: 'Distributed & Cloud', duration: 511.6 },
     { slug: 'java-cloud-azure-k8s', title: '18 · Azure Key Vault, Blob Storage SAS, Kubernetes cgroups & JVM Tuning', category: 'Distributed & Cloud', duration: 505.7 },
     { slug: 'coding-concurrency', title: '19 · Live Coding: Producer-Consumer, Custom ThreadPool & Deadlock Fix', category: 'Live Coding', duration: 574.4 },
     { slug: 'coding-caches-pools', title: '20 · Live Coding: LRU/LFU Cache, TTL Cache, Consistent Hashing & Pools', category: 'Live Coding', duration: 533.9 },
-    { slug: 'coding-spring-machine', title: '21 · Live Coding: Idempotent Payment API, Custom @RateLimited & Outbox', category: 'Live Coding', duration: 568.8 },
+    { slug: 'coding-spring-machine', title: '21 · Live Coding: Idempotent Payment API, Custom @RateLimited & Outbox', category: 'Live Coding', duration: 588.6 },
     { slug: 'coding-java-dsa-tricky', title: '22 · Live Coding: Tricky Java Puzzles, Memory Leaks & Streams Suite', category: 'Live Coding', duration: 621.3 },
     { slug: 'hld-kyc-document', title: '23 · HLD Case Study 1: Real-Time KYC Pipeline & Document Service (GoTo)', category: 'HLD & Resume', duration: 610.0 },
     { slug: 'hld-global-payments', title: '24 · HLD Case Study 2: Global Payment Gateway, Wallet & Ledger (MAF)', category: 'HLD & Resume', duration: 539.4 },
@@ -65,6 +65,7 @@
   let queueOpen = false;
   let isSeeking = false;
   let lastSavedTime = 0;
+  let batchDownloadFailure = null;
 
   // TTS fallback state
   let ttsChunks = [];
@@ -81,12 +82,28 @@
     return PLAYLIST.findIndex((t) => t.slug === slug);
   }
 
+  const AUDIO_REVISIONS = {
+    'apache-kafka-mastery': '2',
+    'coding-spring-machine': '2',
+    'java-core-collections': '2',
+    'jvm-internals': '2',
+    'mongodb-nosql': '2',
+    'redis-caching-locks': '2',
+    'spring-observability-testing': '2',
+    'transactions-locking': '2'
+  };
+
+  function withAudioRevision(slug, relPath) {
+    const rev = AUDIO_REVISIONS[slug];
+    return `${PREFIX}${relPath}${rev ? `?v=${rev}` : ''}`;
+  }
+
   function audioUrl(slug) {
-    return `${PREFIX}audio/${slug}.mp3`;
+    return withAudioRevision(slug, `audio/${slug}.mp3`);
   }
 
   function scriptUrl(slug) {
-    return `${PREFIX}audio-scripts/${slug}.txt`;
+    return withAudioRevision(slug, `audio-scripts/${slug}.txt`);
   }
 
   function absolutePath(relFromRoot) {
@@ -239,6 +256,7 @@
     if (!('caches' in window)) return;
     await caches.delete(AUDIO_CACHE);
     cachedSet.clear();
+    batchDownloadFailure = null;
     refreshAllBadges();
   }
 
@@ -266,7 +284,7 @@
     });
 
     audioEl.addEventListener('pause', () => {
-      if (!audioEl.ended) {
+      if (!audioEl.ended && currentSlug && currentMode === 'audio' && audioEl.getAttribute('src') && !audioEl.error) {
         savePosition(currentSlug, audioEl.currentTime, audioEl.duration, true);
         updateMediaSessionState('paused');
         updatePlayerUI();
@@ -317,8 +335,20 @@
     });
 
     audioEl.addEventListener('error', () => {
-      if (currentSlug && currentMode === 'audio') {
-        startTtsFallback(currentSlug);
+      const failedSlug = currentSlug;
+      const wasAudioMode = currentMode === 'audio';
+      audioEl.removeAttribute('src');
+      audioEl.removeAttribute('data-slug');
+      try {
+        audioEl.load();
+      } catch {
+        // Ignore
+      }
+      if (failedSlug && wasAudioMode) {
+        startTtsFallback(failedSlug);
+      } else {
+        updatePlayerUI();
+        refreshAllBadges();
       }
     });
 
@@ -424,15 +454,21 @@
     showPlayer();
     setupMediaSession(topic.slug);
 
-    if (el.getAttribute('data-slug') !== topic.slug) {
+    if (el.getAttribute('data-slug') !== topic.slug || el.error || !el.getAttribute('src')) {
+      if (el._seekOnLoad) {
+        el.removeEventListener('loadedmetadata', el._seekOnLoad);
+        el._seekOnLoad = null;
+      }
       el.setAttribute('data-slug', topic.slug);
       el.src = targetSrc;
       if (savedPos > 3) {
         const seekOnLoad = () => {
+          el._seekOnLoad = null;
           if (el.duration && savedPos < el.duration - 5) {
             el.currentTime = savedPos;
           }
         };
+        el._seekOnLoad = seekOnLoad;
         el.addEventListener('loadedmetadata', seekOnLoad, { once: true });
       }
       el.load();
@@ -456,6 +492,7 @@
     } catch {
       // Ignore
     }
+    window.HubCloudSync?.recordLastPlayed?.(topic.slug);
 
     updatePlayerUI();
     renderQueueList();
@@ -478,9 +515,15 @@
     refreshAllBadges();
   }
 
+  function canToggleCurrent(slug) {
+    if (!slug || currentSlug !== slug) return false;
+    if (currentMode === 'tts') return ttsPlaying;
+    return Boolean(audioEl && audioEl.getAttribute('src') && !audioEl.error);
+  }
+
   function resume() {
     if (currentMode === 'audio' && audioEl) {
-      if (!audioEl.src && currentSlug) {
+      if ((!audioEl.getAttribute('src') || audioEl.error) && currentSlug) {
         playSlug(currentSlug);
         return;
       }
@@ -495,7 +538,9 @@
       }
       updateMediaSessionState('playing');
       updatePlayerUI();
-    } else if (!currentSlug) {
+    } else if (currentSlug) {
+      playSlug(currentSlug);
+    } else {
       const last = localStorage.getItem(STORAGE_LAST) || PLAYLIST[0].slug;
       playSlug(last);
     }
@@ -512,12 +557,13 @@
 
   function stop() {
     if (audioEl) {
-      if (currentSlug && audioEl.currentTime > 0) {
+      if (currentMode === 'audio' && currentSlug && audioEl.currentTime > 0) {
         savePosition(currentSlug, audioEl.currentTime, audioEl.duration);
       }
       audioEl.pause();
     }
     stopTtsOnly();
+    currentMode = 'audio';
     updateMediaSessionState('none');
     updatePlayerUI();
     refreshAllBadges();
@@ -604,13 +650,17 @@
 
   async function startTtsFallback(slug) {
     if (!('speechSynthesis' in window)) {
+      currentMode = 'audio';
       setStatusText('Audio unavailable offline');
+      updatePlayerUI();
+      refreshAllBadges();
       return;
     }
     try {
       const res = await fetch(scriptUrl(slug));
       if (!res.ok) throw new Error('Script missing');
       const text = await res.text();
+      if (currentSlug !== slug) return;
       currentMode = 'tts';
       ttsChunks = chunkTextForTts(text);
       ttsIndex = 0;
@@ -620,9 +670,14 @@
       setStatusText('Voice fallback');
       updateMediaSessionState('playing');
       updatePlayerUI();
+      refreshAllBadges();
       speakTtsChunk(0);
     } catch {
+      if (currentSlug !== slug) return;
+      currentMode = 'audio';
       setStatusText('Audio unavailable offline');
+      updatePlayerUI();
+      refreshAllBadges();
     }
   }
 
@@ -667,8 +722,22 @@
 
   function speakTtsChunk(idx) {
     if (!ttsPlaying || idx >= ttsChunks.length) {
+      const finished = ttsPlaying && idx >= ttsChunks.length;
       stopTtsOnly();
+      if (finished) {
+        currentMode = 'audio';
+        setStatusText('');
+        updateMediaSessionState('none');
+        if (autoNext && currentSlug) {
+          const topicIdx = getTopicIndex(currentSlug);
+          if (topicIdx >= 0 && topicIdx < PLAYLIST.length - 1) {
+            playSlug(PLAYLIST[topicIdx + 1].slug, { restart: true });
+            return;
+          }
+        }
+      }
       updatePlayerUI();
+      refreshAllBadges();
       return;
     }
     ttsIndex = idx;
@@ -886,7 +955,7 @@
     list.querySelectorAll('.audio-queue-item').forEach((btn) => {
       btn.addEventListener('click', () => {
         const slug = btn.getAttribute('data-queue-slug');
-        if (slug === currentSlug) {
+        if (canToggleCurrent(slug)) {
           togglePlayPause();
         } else {
           playSlug(slug);
@@ -945,8 +1014,8 @@
     }
 
     const offlineBtn = playerEl.querySelector('.audio-save-offline');
-    if (offlineBtn && currentSlug) {
-      offlineBtn.classList.toggle('saved', cachedSet.has(currentSlug));
+    if (offlineBtn) {
+      offlineBtn.classList.toggle('saved', Boolean(currentSlug && cachedSet.has(currentSlug)));
     }
 
     updateSpeedUI();
@@ -993,7 +1062,7 @@
       if (!btn || btn.dataset.audioBound) return;
       btn.dataset.audioBound = '1';
       btn.addEventListener('click', () => {
-        if (currentSlug === slug && (audioEl?.src || ttsPlaying)) {
+        if (canToggleCurrent(slug)) {
           togglePlayPause();
         } else {
           playSlug(slug);
@@ -1076,7 +1145,7 @@
         btn.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (currentSlug === slug && (audioEl?.src || ttsPlaying)) {
+          if (canToggleCurrent(slug)) {
             togglePlayPause();
           } else {
             playSlug(slug);
@@ -1093,7 +1162,7 @@
       playAllBtn.addEventListener('click', () => {
         const last = localStorage.getItem(STORAGE_LAST);
         const target = last && getTopicIndex(last) >= 0 ? last : PLAYLIST[0].slug;
-        if (currentSlug === target && (audioEl?.src || ttsPlaying)) {
+        if (canToggleCurrent(target)) {
           togglePlayPause();
         } else {
           playSlug(target);
@@ -1114,14 +1183,13 @@
           await clearAudioCache();
           return;
         }
+        batchDownloadFailure = null;
         downloadAllBtn.disabled = true;
         const res = await cacheAllLectures((done, total) => {
           downloadAllBtn.textContent = `📥 Downloading ${done} / ${total}...`;
         });
         downloadAllBtn.disabled = false;
-        downloadAllBtn.textContent = res.ok === res.total
-          ? `✓ All ${res.total} Saved Offline (Clear)`
-          : `Saved ${res.ok}/${res.total} — Retry`;
+        batchDownloadFailure = res.ok < res.total ? { ok: res.ok, total: res.total } : null;
         refreshAllBadges();
       });
     }
@@ -1145,8 +1213,8 @@
       if (span) {
         if (isThis && playing) {
           span.textContent = '⏸ Playing Audio';
-        } else if (isThis && !playing && audioEl?.src) {
-          span.textContent = `▶ Resume (${formatTime(audioEl.currentTime)})`;
+        } else if (isThis && !playing && canToggleCurrent(slug)) {
+          span.textContent = currentMode === 'audio' ? `▶ Resume (${formatTime(audioEl.currentTime)})` : '▶ Resume';
         } else if (pos > 5 && dur > 0 && pos < dur - 5) {
           span.textContent = `▶ Resume · ${formatMinsShort(dur - pos)} left`;
         } else if (dur > 0) {
@@ -1173,7 +1241,7 @@
 
       if (isThis && playing) {
         span.textContent = '⏸ Playing';
-      } else if (isThis && !playing && audioEl?.src) {
+      } else if (isThis && !playing && canToggleCurrent(slug)) {
         span.textContent = '▶ Resume';
       } else if (pos > 5 && dur > 0 && pos < dur - 5) {
         span.textContent = `▶ ${formatMinsShort(dur - pos)} left`;
@@ -1192,6 +1260,11 @@
         btn.textContent = saved ? '✓ Saved Offline' : '📥 Save Offline';
       }
     });
+
+    const playerOfflineBtn = playerEl?.querySelector('.audio-save-offline');
+    if (playerOfflineBtn) {
+      playerOfflineBtn.classList.toggle('saved', Boolean(currentSlug && cachedSet.has(currentSlug)));
+    }
 
     document.querySelectorAll('[data-lecture-complete]').forEach((btn) => {
       const slug = btn.getAttribute('data-lecture-complete');
@@ -1212,8 +1285,8 @@
 
       if (isThis && playing) {
         btn.textContent = '⏸ Playing Audio';
-      } else if (isThis && !playing && audioEl?.src) {
-        btn.textContent = `▶ Resume (${formatTime(audioEl.currentTime)})`;
+      } else if (isThis && !playing && canToggleCurrent(slug)) {
+        btn.textContent = currentMode === 'audio' ? `▶ Resume (${formatTime(audioEl.currentTime)})` : '▶ Resume';
       } else if (pos > 5 && dur > 0 && pos < dur - 5) {
         btn.textContent = `▶ Resume · ${formatMinsShort(dur - pos)} left`;
       } else if (dur > 0) {
@@ -1239,8 +1312,12 @@
     const downloadAllBtn = document.getElementById('walk-offline-btn');
     if (downloadAllBtn && !downloadAllBtn.disabled) {
       if (cachedSet.size === PLAYLIST.length) {
+        batchDownloadFailure = null;
         downloadAllBtn.textContent = `✓ All ${PLAYLIST.length} Saved Offline (Clear)`;
         downloadAllBtn.classList.add('saved');
+      } else if (batchDownloadFailure) {
+        downloadAllBtn.textContent = `Saved ${batchDownloadFailure.ok}/${batchDownloadFailure.total} — Retry`;
+        downloadAllBtn.classList.remove('saved');
       } else if (cachedSet.size > 0) {
         downloadAllBtn.textContent = `📥 Save All Offline (${cachedSet.size}/${PLAYLIST.length})`;
         downloadAllBtn.classList.remove('saved');

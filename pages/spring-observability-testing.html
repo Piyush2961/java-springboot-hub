@@ -232,7 +232,7 @@
             <td><strong>Full Integration</strong></td>
             <td><code>@SpringBootTest</code> + <code>@ServiceConnection</code> (Boot 3.1+)</td>
             <td>Full application + real Docker MySQL/Redis/Kafka</td>
-            <td>End-to-end AOP proxies, <code>@Transactional</code> rollbacks, Outbox + Kafka wiring. Share <code>static</code> singleton containers so CI stays fast!</td>
+            <td>End-to-end AOP proxies, <code>@Transactional</code> rollbacks, Outbox + Kafka wiring. Share <code>static</code> singleton containers started in a <code>static {}</code> block (without <code>@Testcontainers</code>) so CI stays fast!</td>
           </tr>
         </tbody>
       </table>
@@ -249,18 +249,28 @@
           <span class="lang-label">Java — Testcontainers @ServiceConnection (Boot 3.1+) &amp; JUnit 5 + Mockito ArgumentCaptor</span>
           <button class="copy-btn">Copy</button>
         </div>
-        <pre><span class="comment">// 1. Singleton Testcontainers + Boot 3.1+ @ServiceConnection (No @DynamicPropertySource needed for JDBC/Redis/Kafka!)</span>
-<span class="kw">@SpringBootTest</span>
-<span class="kw">@Testcontainers</span>
-<span class="kw">class</span> <span class="type">PaymentLedgerIntegrationTest</span> {
+        <pre><span class="comment">// 1. Singleton Testcontainers Base + Boot 3.1+ @ServiceConnection (No @Testcontainers/@Container—Ryuk stops on JVM exit!)</span>
+<span class="kw">abstract class</span> <span class="type">AbstractIntegrationTest</span> {
 
-    <span class="kw">@Container</span>
     <span class="kw">@ServiceConnection</span> <span class="comment">// Automatically injects spring.datasource.url/username/password</span>
     <span class="kw">static final</span> <span class="type">MySQLContainer</span>&lt;?&gt; MYSQL = <span class="kw">new</span> <span class="type">MySQLContainer</span>&lt;&gt;(<span class="str">"mysql:8.4"</span>);
 
-    <span class="kw">@Container</span>
     <span class="kw">@ServiceConnection</span>(name = <span class="str">"redis"</span>)
     <span class="kw">static final</span> <span class="type">GenericContainer</span>&lt;?&gt; REDIS = <span class="kw">new</span> <span class="type">GenericContainer</span>&lt;&gt;(<span class="str">"redis:7.2-alpine"</span>).<span class="fn">withExposedPorts</span>(<span class="num">6379</span>);
+
+    <span class="kw">static</span> {
+        MYSQL.<span class="fn">start</span>();
+        REDIS.<span class="fn">start</span>();
+    }
+}
+
+<span class="kw">@SpringBootTest</span>
+<span class="kw">class</span> <span class="type">PaymentLedgerIntegrationTest</span> <span class="kw">extends</span> <span class="type">AbstractIntegrationTest</span> {
+
+    <span class="kw">@RegisterExtension</span>
+    <span class="kw">static</span> <span class="type">WireMockExtension</span> wireMock = <span class="type">WireMockExtension</span>.<span class="fn">newInstance</span>()
+        .<span class="fn">options</span>(<span class="fn">wireMockConfig</span>().<span class="fn">dynamicPort</span>())
+        .<span class="fn">build</span>();
 
     <span class="comment">// Keep @DynamicPropertySource ONLY for custom app properties (e.g., WireMock PSP URL)</span>
     <span class="kw">@DynamicPropertySource</span>

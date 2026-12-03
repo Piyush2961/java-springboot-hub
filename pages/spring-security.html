@@ -109,7 +109,7 @@
             <path d="M292 80 H314" stroke="var(--action)" stroke-width="1.8"/>
             <rect x="316" y="54" width="160" height="52" rx="6" fill="var(--action-tint)" stroke="var(--action-border)"/>
             <text x="396" y="76" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">FilterChainProxy</text>
-            <text x="396" y="93" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9">Matches ordered SecurityFilterChain</text>
+            <text x="396" y="93" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9">Matches SecurityFilterChain</text>
 
             <path d="M476 80 H498" stroke="var(--action)" stroke-width="1.8"/>
             <rect x="500" y="54" width="234" height="52" rx="6" fill="var(--success-tint)" stroke="var(--success-border)"/>
@@ -120,38 +120,39 @@
             <rect x="24" y="126" width="710" height="122" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
             <text x="379" y="148" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">ORDERED SECURITY FILTERS INSIDE MATCHED CHAIN</text>
 
-            <rect x="40" y="162" width="122" height="68" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
-            <text x="101" y="185" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">CorsFilter &amp;</text>
-            <text x="101" y="200" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">SecurityContextFilter</text>
-            <text x="101" y="218" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="8.5">Clears ctx in finally</text>
+            <rect x="36" y="162" width="156" height="68" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="114" y="185" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">CorsFilter &amp;</text>
+            <text x="114" y="200" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600">SecurityContextHolderFilter</text>
+            <text x="114" y="218" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="8.5">Clears ctx in finally</text>
 
-            <path d="M162 196 H178" stroke="var(--spring)" stroke-width="1.6"/>
-            <rect x="180" y="162" width="136" height="68" rx="5" fill="var(--action-tint)" stroke="var(--action-border)"/>
-            <text x="248" y="185" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">JwtAuthFilter</text>
-            <text x="248" y="200" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="9">(OncePerRequestFilter)</text>
-            <text x="248" y="218" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="8.5">Validates JWT + Redis JTI</text>
+            <path d="M192 196 H204" stroke="var(--spring)" stroke-width="1.6"/>
+            <rect x="204" y="162" width="134" height="68" rx="5" fill="var(--action-tint)" stroke="var(--action-border)"/>
+            <text x="271" y="185" text-anchor="middle" fill="var(--action-text)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">JwtAuthFilter</text>
+            <text x="271" y="200" text-anchor="middle" fill="var(--ink-secondary)" font-family="JetBrains Mono, monospace" font-size="8.5">(OncePerRequestFilter)</text>
+            <text x="271" y="218" text-anchor="middle" fill="var(--ink-muted)" font-family="Inter, sans-serif" font-size="8.5">Validates JWT + Redis JTI</text>
 
-            <path d="M316 196 H332" stroke="var(--spring)" stroke-width="1.6"/>
-            <rect x="334" y="162" width="144" height="68" rx="5" fill="rgba(251,113,133,0.1)" stroke="rgba(251,113,133,0.45)"/>
-            <text x="406" y="185" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">ExceptionTranslationFilter</text>
-            <text x="406" y="202" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="8.5">401 AuthenticationEntryPoint</text>
-            <text x="406" y="217" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="8.5">403 AccessDeniedHandler</text>
+            <path d="M338 196 H350" stroke="var(--spring)" stroke-width="1.6"/>
+            <rect x="350" y="162" width="154" height="68" rx="5" fill="rgba(251,113,133,0.1)" stroke="rgba(251,113,133,0.45)"/>
+            <text x="427" y="185" text-anchor="middle" fill="var(--hld)" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">ExceptionTranslationFilter</text>
+            <text x="427" y="202" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="8.5">401 AuthenticationEntryPoint</text>
+            <text x="427" y="217" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="8.5">403 AccessDeniedHandler</text>
 
-            <path d="M478 196 H494" stroke="var(--spring)" stroke-width="1.6"/>
-            <rect x="496" y="162" width="120" height="68" rx="5" fill="var(--success-tint)" stroke="var(--success-border)"/>
-            <text x="556" y="185" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">AuthorizationFilter</text>
-            <text x="556" y="202" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="8.5">Checks URL matchers</text>
-            <text x="556" y="217" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="8.5">(replaces FilterSecurityInt.)</text>
+            <path d="M504 196 H516" stroke="var(--spring)" stroke-width="1.6"/>
+            <rect x="516" y="162" width="124" height="68" rx="5" fill="var(--success-tint)" stroke="var(--success-border)"/>
+            <text x="578" y="185" text-anchor="middle" fill="var(--spring)" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">AuthorizationFilter</text>
+            <text x="578" y="202" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="8.5">Checks URL matchers</text>
+            <text x="578" y="217" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="8">(old FilterSecurityInt.)</text>
 
-            <path d="M616 196 H632" stroke="var(--spring)" stroke-width="1.6"/>
-            <rect x="634" y="162" width="84" height="68" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
-            <text x="676" y="191" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">Dispatcher</text>
-            <text x="676" y="206" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">Servlet</text>
+            <path d="M640 196 H652" stroke="var(--spring)" stroke-width="1.6"/>
+            <rect x="652" y="162" width="72" height="68" rx="5" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="688" y="191" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">Dispatcher</text>
+            <text x="688" y="206" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">Servlet</text>
 
             <!-- SecurityContextHolder Box -->
-            <rect x="24" y="264" width="710" height="62" rx="7" fill="var(--surface-elevated)" stroke="var(--border)"/>
-            <text x="379" y="286" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">SecurityContextHolder Storage Strategies</text>
-            <text x="379" y="308" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">MODE_THREADLOCAL (default, safe per request) vs MODE_INHERITABLETHREADLOCAL (dangerous with thread pools!) → use DelegatingSecurityContextAsyncTaskExecutor</text>
+            <rect x="24" y="264" width="710" height="70" rx="7" fill="var(--surface-elevated)" stroke="var(--border)"/>
+            <text x="379" y="284" text-anchor="middle" fill="var(--ink)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">SecurityContextHolder Storage Strategies</text>
+            <text x="379" y="303" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">MODE_THREADLOCAL (default, safe per request) vs MODE_INHERITABLETHREADLOCAL (dangerous with thread pools!)</text>
+            <text x="379" y="319" text-anchor="middle" fill="var(--ink-secondary)" font-family="Inter, sans-serif" font-size="9.5">→ Use DelegatingSecurityContextAsyncTaskExecutor for @Async / executor pools</text>
           </svg>
         </div>
         <div class="diagram-label">Figure 1: Spring Security 6 filter delegation flow and <code>SecurityContextHolder</code> concurrency boundaries.</div>
@@ -357,6 +358,11 @@
 <span class="kw">public class</span> <span class="type">PspWebhookController</span> {
 
     <span class="kw">private static final long</span> MAX_SKEW_SECONDS = <span class="num">300</span>; <span class="comment">// 5-minute replay-attack window</span>
+    <span class="kw">private final byte</span>[] webhookSecretBytes;
+
+    <span class="kw">public</span> <span class="fn">PspWebhookController</span>(<span class="kw">@Value</span>(<span class="str">"${psp.webhook.secret}"</span>) <span class="type">String</span> secret) {
+        <span class="kw">this</span>.webhookSecretBytes = secret.<span class="fn">getBytes</span>(<span class="type">StandardCharsets</span>.UTF_8);
+    }
 
     <span class="kw">@PostMapping</span>(<span class="str">"/events"</span>)
     <span class="kw">public</span> <span class="type">ResponseEntity</span>&lt;<span class="type">Void</span>&gt; <span class="fn">onWebhook</span>(
@@ -375,7 +381,12 @@
         mac.<span class="fn">init</span>(<span class="kw">new</span> <span class="type">SecretKeySpec</span>(webhookSecretBytes, <span class="str">"HmacSHA256"</span>));
         mac.<span class="fn">update</span>((timestampSec + <span class="str">"."</span>).<span class="fn">getBytes</span>(<span class="type">StandardCharsets</span>.UTF_8));
         <span class="kw">byte</span>[] expectedSig = mac.<span class="fn">doFinal</span>(rawBody);
-        <span class="kw">byte</span>[] providedSig = <span class="type">HexFormat</span>.<span class="fn">of</span>().<span class="fn">parseHex</span>(signatureHex);
+        <span class="kw">byte</span>[] providedSig;
+        <span class="kw">try</span> {
+            providedSig = <span class="type">HexFormat</span>.<span class="fn">of</span>().<span class="fn">parseHex</span>(signatureHex);
+        } <span class="kw">catch</span> (<span class="type">IllegalArgumentException</span> ex) {
+            <span class="kw">return</span> <span class="type">ResponseEntity</span>.<span class="fn">status</span>(<span class="type">HttpStatus</span>.UNAUTHORIZED).<span class="fn">build</span>();
+        }
 
         <span class="comment">// 3. Constant-Time Comparison prevents byte-by-byte timing leaks!</span>
         <span class="kw">if</span> (!<span class="type">MessageDigest</span>.<span class="fn">isEqual</span>(expectedSig, providedSig)) {

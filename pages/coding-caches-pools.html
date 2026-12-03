@@ -760,8 +760,16 @@
             <span class="type">CompletableFuture</span>&lt;<span class="type">Long</span>&gt; bF = <span class="type">CompletableFuture</span>.<span class="fn">supplyAsync</span>(() -&gt; <span class="fn">loadWallet</span>(userId), vte);
             <span class="type">CompletableFuture</span>&lt;<span class="type">String</span>&gt; rF = <span class="type">CompletableFuture</span>.<span class="fn">supplyAsync</span>(() -&gt; <span class="fn">loadRiskTier</span>(userId), vte);
 
-            <span class="type">CompletableFuture</span>.<span class="fn">allOf</span>(pF, bF, rF).<span class="fn">get</span>(<span class="num">300</span>, <span class="type">TimeUnit</span>.<span class="type">MILLISECONDS</span>);
-            <span class="kw">return</span> <span class="kw">new</span> <span class="type">CustomerDashboard</span>(pF.<span class="fn">join</span>(), bF.<span class="fn">join</span>(), rF.<span class="fn">join</span>());
+            <span class="kw">try</span> {
+                <span class="type">CompletableFuture</span>.<span class="fn">allOf</span>(pF, bF, rF).<span class="fn">get</span>(<span class="num">300</span>, <span class="type">TimeUnit</span>.<span class="type">MILLISECONDS</span>);
+                <span class="kw">return</span> <span class="kw">new</span> <span class="type">CustomerDashboard</span>(pF.<span class="fn">join</span>(), bF.<span class="fn">join</span>(), rF.<span class="fn">join</span>());
+            } <span class="kw">catch</span> (<span class="type">TimeoutException</span> | <span class="type">ExecutionException</span> | <span class="type">InterruptedException</span> e) {
+                pF.<span class="fn">cancel</span>(<span class="kw">true</span>);
+                bF.<span class="fn">cancel</span>(<span class="kw">true</span>);
+                rF.<span class="fn">cancel</span>(<span class="kw">true</span>);
+                vte.<span class="fn">shutdownNow</span>(); <span class="comment">// Interrupt stalled virtual threads so close() won't block past the 300ms SLA</span>
+                <span class="kw">throw</span> e;
+            }
         }
     }
 
